@@ -21,6 +21,7 @@
 #include "gn/parse_tree.h"
 #include "gn/resolved_target_data.h"
 #include "gn/runtime_deps.h"
+#include "gn/rust_values.h"
 #include "gn/rust_variables.h"
 #include "gn/scope.h"
 #include "gn/settings.h"
@@ -73,6 +74,7 @@
 //   "rust_link_inputs" : [ native files rustc passes to the linker ]
 //   "clang_modules" : [ Clang modules that the target's compiles load ]
 //   "crate_name" : "name of a Rust target"
+//   "crate_type" : "crate type that rustc gets for a Rust target"
 //   "rebase" : true or false
 //   "output_conversion" : "string for output conversion"
 //   "response_file_contents": [ list of response file contents entries ]
@@ -95,6 +97,27 @@
 //   }
 
 namespace {
+
+// Returns the name that rustc's --crate-type takes, or null for CRATE_AUTO.
+const char* CrateTypeName(RustValues::CrateType type) {
+  switch (type) {
+    case RustValues::CRATE_AUTO:
+      return nullptr;
+    case RustValues::CRATE_BIN:
+      return "bin";
+    case RustValues::CRATE_CDYLIB:
+      return "cdylib";
+    case RustValues::CRATE_DYLIB:
+      return "dylib";
+    case RustValues::CRATE_PROC_MACRO:
+      return "proc-macro";
+    case RustValues::CRATE_RLIB:
+      return "rlib";
+    case RustValues::CRATE_STATICLIB:
+      return "staticlib";
+  }
+  return nullptr;
+}
 
 std::string FormatSourceDir(const SourceDir& dir) {
 #if defined(OS_WIN)
@@ -360,6 +383,13 @@ class TargetDescBuilder : public BaseDescBuilder {
       if (what(variables::kRustCrateName)) {
         res->SetKey(variables::kRustCrateName,
                     base::Value(target_->rust_values().crate_name()));
+      }
+      // The crate type of the target, or the one that GN infers from the
+      // target type when the target sets none.
+      const char* crate_type =
+          CrateTypeName(RustValues::InferredCrateType(target_));
+      if (what(variables::kRustCrateType) && crate_type) {
+        res->SetKey(variables::kRustCrateType, base::Value(crate_type));
       }
       // The crate names that aliased_deps give dependencies in --extern. Label
       // form matches "deps".

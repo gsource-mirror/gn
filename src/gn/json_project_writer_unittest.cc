@@ -359,6 +359,46 @@ TEST_F(JSONWriter, RustAliasedDepsAndLinkInputs) {
   commands::CommandSwitches::Set(commands::CommandSwitches());
 }
 
+// Tests that a Rust target exports the crate type that it sets, or else the
+// one that GN infers from its target type.
+TEST_F(JSONWriter, RustCrateType) {
+  Err err;
+  TestWithScope setup;
+  // Describing a target's deps reads the command switches.
+  commands::CommandSwitches::Init(
+      base::CommandLine(base::CommandLine::NO_PROGRAM));
+
+  Target shlib(setup.settings(), Label(SourceDir("//foo/"), "shlib"),
+               Target::SHARED_LIBRARY);
+  shlib.visibility().SetPublic();
+  SourceFile lib_rs("//foo/lib.rs");
+  shlib.sources().push_back(lib_rs);
+  shlib.source_types_used().Set(SourceFile::SOURCE_RS);
+  shlib.rust_values().set_crate_root(lib_rs);
+  shlib.rust_values().crate_name() = "shlib";
+  shlib.rust_values().set_crate_type(RustValues::CRATE_CDYLIB);
+  shlib.SetToolchain(setup.toolchain());
+  ASSERT_TRUE(shlib.OnResolved(&err));
+
+  Target exe(setup.settings(), Label(SourceDir("//foo/"), "bar"),
+             Target::EXECUTABLE);
+  exe.visibility().SetPublic();
+  SourceFile main_rs("//foo/main.rs");
+  exe.sources().push_back(main_rs);
+  exe.source_types_used().Set(SourceFile::SOURCE_RS);
+  exe.rust_values().set_crate_root(main_rs);
+  exe.rust_values().crate_name() = "bar";
+  exe.SetToolchain(setup.toolchain());
+  ASSERT_TRUE(exe.OnResolved(&err));
+
+  std::vector<const Target*> targets = {&shlib, &exe};
+  std::string out =
+      JSONProjectWriter::RenderJSON(setup.build_settings(), targets);
+  EXPECT_NE(out.find(R"_("crate_type": "cdylib")_"), std::string::npos) << out;
+  EXPECT_NE(out.find(R"_("crate_type": "bin")_"), std::string::npos) << out;
+  commands::CommandSwitches::Set(commands::CommandSwitches());
+}
+
 // Tests that source_outputs lists the outputs that a config adds to a
 // compile with c_additional_outputs, as the ninja writer does.
 TEST_F(JSONWriter, SourceOutputsWithAdditionalOutputs) {
@@ -478,6 +518,7 @@ TEST_F(JSONWriter, RustTarget) {
          "check_includes_strict": false,
          "crate_name": "foo",
          "crate_root": "//foo/lib.rs",
+         "crate_type": "rlib",
          "data_deps": [  ],
          "defined_from": "",
          "deps": [  ],

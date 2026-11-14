@@ -370,6 +370,81 @@ TEST(NinjaActionTargetWriter, ForEachWithDepfile) {
   EXPECT_EQ(expected_linux, out);
 }
 
+TEST(NinjaActionTargetWriter, ActionWithInputDirs) {
+  Err err;
+  TestWithScope setup;
+
+  Target target(setup.settings(), Label(SourceDir("//foo/"), "bar"),
+                Target::ACTION);
+  target.action_values().set_script(SourceFile("//foo/script.py"));
+  target.action_values().outputs() =
+      SubstitutionList::MakeForTest("//out/Debug/foo.out");
+  target.action_values().input_dirs().push_back(SourceDir("//foo/strings/"));
+  target.action_values().input_dirs().push_back(SourceDir("//bar/"));
+
+  target.SetToolchain(setup.toolchain());
+  ASSERT_TRUE(target.OnResolved(&err));
+
+  setup.build_settings()->SetPythonPath(
+      base::FilePath(FILE_PATH_LITERAL("/usr/bin/python")));
+
+  StringOutputBuffer out;
+  NinjaActionTargetWriter writer(&target, out);
+  writer.Run();
+
+  const char expected[] =
+      "rule __foo_bar___rule\n"
+      "  command = /usr/bin/python ../../foo/script.py\n"
+      "  description = ACTION //foo:bar()\n"
+      "  restat = 1\n"
+      "\n"
+      "build foo.out: __foo_bar___rule | ../../foo/script.py\n"
+      "  input_dirs = ../../foo/strings/ ../../bar/\n"
+      "\n"
+      "build phony/foo/bar: phony foo.out\n";
+  EXPECT_EQ(expected, out);
+}
+
+TEST(NinjaActionTargetWriter, ForEachWithInputDirs) {
+  Err err;
+  TestWithScope setup;
+
+  Target target(setup.settings(), Label(SourceDir("//foo/"), "bar"),
+                Target::ACTION_FOREACH);
+  target.sources().push_back(SourceFile("//foo/input1.txt"));
+  target.sources().push_back(SourceFile("//foo/input2.txt"));
+  target.action_values().set_script(SourceFile("//foo/script.py"));
+  target.action_values().outputs() =
+      SubstitutionList::MakeForTest("//out/Debug/{{source_name_part}}.out");
+  target.action_values().input_dirs().push_back(SourceDir("//foo/strings/"));
+
+  target.SetToolchain(setup.toolchain());
+  ASSERT_TRUE(target.OnResolved(&err));
+
+  setup.build_settings()->SetPythonPath(
+      base::FilePath(FILE_PATH_LITERAL("/usr/bin/python")));
+
+  StringOutputBuffer out;
+  NinjaActionTargetWriter writer(&target, out);
+  writer.Run();
+
+  const char expected[] =
+      "rule __foo_bar___rule\n"
+      "  command = /usr/bin/python ../../foo/script.py\n"
+      "  description = ACTION //foo:bar()\n"
+      "  restat = 1\n"
+      "\n"
+      "build input1.out: __foo_bar___rule ../../foo/input1.txt"
+      " | ../../foo/script.py\n"
+      "  input_dirs = ../../foo/strings/\n"
+      "build input2.out: __foo_bar___rule ../../foo/input2.txt"
+      " | ../../foo/script.py\n"
+      "  input_dirs = ../../foo/strings/\n"
+      "\n"
+      "build phony/foo/bar: phony input1.out input2.out\n";
+  EXPECT_EQ(expected, out);
+}
+
 TEST(NinjaActionTargetWriter, ForEachWithResponseFile) {
   Err err;
   TestWithScope setup;

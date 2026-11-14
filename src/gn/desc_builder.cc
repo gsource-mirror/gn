@@ -495,6 +495,12 @@ class TargetDescBuilder : public BaseDescBuilder {
         res->SetKey(variables::kDepfile,
                     base::Value(target_->action_values().depfile().AsString()));
       }
+      if (what(variables::kInputDirs) &&
+          !target_->action_values().input_dirs().empty()) {
+        res->SetWithoutPathExpansion(
+            variables::kInputDirs,
+            RenderValue(target_->action_values().input_dirs()));
+      }
     }
 
     if (target_->output_type() != Target::SOURCE_SET &&

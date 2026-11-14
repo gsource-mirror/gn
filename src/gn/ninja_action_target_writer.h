@@ -51,6 +51,9 @@ class NinjaActionTargetWriter : public NinjaTargetWriter {
 
   void WriteDepfile(const SourceFile& source);
 
+  // Writes the input_dirs variable when the target has input_dirs.
+  void WriteInputDirs();
+
   // Writes variables that we make available to all actions, irrespective
   // of whether they're associated with a specific source file.
   void WriteNinjaVariablesForAction();

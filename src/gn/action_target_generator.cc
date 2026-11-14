@@ -43,6 +43,9 @@ void ActionTargetGenerator::DoRun() {
   if (!FillInputs())
     return;
 
+  if (!FillInputDirs())
+    return;
+
   if (!FillPublicInputs())
     return;
 
@@ -243,6 +246,31 @@ bool ActionTargetGenerator::CheckOutputs() {
           "An action_foreach target should have a source expansion pattern in\n"
           "it to map source file to unique output file name. Otherwise, the\n"
           "build system can't determine when your script needs to be run.");
+      return false;
+    }
+  }
+  return true;
+}
+
+bool ActionTargetGenerator::FillInputDirs() {
+  const Value* value = scope_->GetValue(variables::kInputDirs, true);
+  if (!value)
+    return true;
+
+  std::vector<SourceDir>& dest = target_->action_values().input_dirs();
+  const BuildSettings* build_settings = scope_->settings()->build_settings();
+  if (!ExtractListOfRelativeDirs(build_settings, *value, scope_->GetSourceDir(),
+                                 &dest, err_))
+    return false;
+
+  const std::string& build_dir = build_settings->build_dir().value();
+  for (size_t i = 0; i < dest.size(); i++) {
+    const std::string& dir = dest[i].value();
+    if (!dest[i].is_source_absolute() || dir.starts_with(build_dir) ||
+        build_dir.starts_with(dir)) {
+      *err_ = Err(value->list_value()[i], "Not a source directory.",
+                  "input_dirs must name directories in the source tree that "
+                  "neither lie\nin nor contain the build directory.");
       return false;
     }
   }

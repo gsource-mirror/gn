@@ -137,6 +137,7 @@
     *   [friend: [label pattern list] Allow targets to include private headers.](#var_friend)
     *   [gen_deps: [label list] Declares targets that should generate when this one does.](#var_gen_deps)
     *   [include_dirs: [directory list] Additional include directories.](#var_include_dirs)
+    *   [input_dirs: [directory list] Source directories that an action may read.](#var_input_dirs)
     *   [inputs: [file list] Additional compile-time dependencies.](#var_inputs)
     *   [ldflags: [string list] Flags passed to the linker.](#var_ldflags)
     *   [lib_dirs: [directory list] Additional library directories.](#var_lib_dirs)
@@ -1615,6 +1616,10 @@
   input file changes) by writing a depfile when the script is run (see "gn help
   depfile"). This is more flexible than "inputs".
 
+  A script that reads files which the build cannot list, such as every file
+  of a directory, names the directories in "input_dirs" (see "gn help
+  input_dirs").
+
   If the command line length is very long, you can use response files to pass
   args to your script. See "gn help response_file_contents".
 
@@ -1681,9 +1686,10 @@
            output_extension, output_name, public, sources, testonly,
            visibility
   Action variables: args, bridge_header, configs, data, depfile,
-                    framework_dirs, inputs, mnemonic, module_deps,
-                    module_name, outputs*, pool, public_inputs,
-                    response_file_contents, script*, sources
+                    framework_dirs, input_dirs, inputs, mnemonic,
+                    module_deps, module_name, outputs*, pool,
+                    public_inputs, response_file_contents, script*,
+                    sources
   * = required
 ```
 
@@ -1731,6 +1737,10 @@
   You can dynamically write input dependencies (for incremental rebuilds if an
   input file changes) by writing a depfile when the script is run (see "gn help
   depfile"). This is more flexible than "inputs".
+
+  A script that reads files which the build cannot list, such as every file
+  of a directory, names the directories in "input_dirs" (see "gn help
+  input_dirs").
 
   The "deps" and "public_deps" for an action will always be
   completed before any part of the action is run so it can depend on
@@ -1782,9 +1792,10 @@
            output_extension, output_name, public, sources, testonly,
            visibility
   Action variables: args, bridge_header, configs, data, depfile,
-                    framework_dirs, inputs, mnemonic, module_deps,
-                    module_name, outputs*, pool, public_inputs,
-                    response_file_contents, script*, sources
+                    framework_dirs, input_dirs, inputs, mnemonic,
+                    module_deps, module_name, outputs*, pool,
+                    public_inputs, response_file_contents, script*,
+                    sources
   * = required
 ```
 
@@ -6421,6 +6432,41 @@
 
 ```
   include_dirs = [ "src/include", "//third_party/foo" ]
+```
+### <a name="var_input_dirs"></a>**input_dirs**: Source directories that an action may read.&nbsp;[Back to Top](#gn-reference)
+
+```
+  A list of directories in the source tree. The script of an action or
+  action_foreach target may read any file below them, including files that
+  nothing else in the build names.
+
+  Use input_dirs for a script that reads a directory whose files are not
+  known when GN runs, such as a script that walks a directory. Name the files
+  that the script reads in "inputs" instead whenever the build knows them.
+
+  GN does not list the files below these directories, and Ninja does not
+  depend on them. A script that reads them must write a depfile that names the
+  files it read, so that Ninja runs it again when one of them changes (see "gn
+  help depfile"). input_dirs only tells other tools the upper bound of what
+  the script reads: GN writes them to the Ninja file as the "input_dirs"
+  variable of the build statement, which an executor can use to send the
+  files to a remote worker, and "gn analyze" counts a change of a file below
+  them as a change of the target.
+
+  The directories must be in the source tree, and must neither lie in nor
+  contain the build directory.
+```
+
+#### **Example**
+
+```
+  action("collect_strings") {
+    script = "collect_strings.py"
+    input_dirs = [ "strings/" ]
+    depfile = "$target_gen_dir/strings.d"
+    outputs = [ "$target_gen_dir/strings.json" ]
+    args = [ rebase_path(depfile, root_build_dir) ]
+  }
 ```
 ### <a name="var_inputs"></a>**inputs**: Additional compile-time dependencies.&nbsp;[Back to Top](#gn-reference)
 

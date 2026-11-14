@@ -120,3 +120,40 @@ TEST_F(ActionTargetGenerator, ActionForeachSubstitutions) {
   input_bad_rsp.parsed()->Execute(setup.scope(), &err);
   ASSERT_TRUE(err.has_error()) << err.message();
 }
+
+TEST_F(ActionTargetGenerator, InputDirs) {
+  TestWithScope setup;
+  Scope::ItemVector items_;
+  setup.scope()->set_item_collector(&items_);
+  setup.scope()->set_source_dir(SourceDir("//foo/"));
+
+  TestParseInput input(
+      R"(action("foo") {
+           script = "//foo.py"
+           outputs = [ "//out/Debug/one.txt" ]
+           input_dirs = [ "strings", "//bar/baz/" ]
+         })");
+  ASSERT_FALSE(input.has_error());
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  ASSERT_EQ(1u, items_.size());
+  const std::vector<SourceDir>& dirs =
+      items_[0]->AsTarget()->action_values().input_dirs();
+  ASSERT_EQ(2u, dirs.size());
+  EXPECT_EQ("//foo/strings/", dirs[0].value());
+  EXPECT_EQ("//bar/baz/", dirs[1].value());
+
+  for (const char* bad : {"//out/Debug/gen/", "//", "/usr/include/"}) {
+    TestParseInput input_bad(std::string(R"(action("bad") {
+           script = "//foo.py"
+           outputs = [ "//out/Debug/two.txt" ]
+           input_dirs = [ ")") +
+                             bad + R"(" ]
+         })");
+    ASSERT_FALSE(input_bad.has_error());
+    Err err_bad;
+    input_bad.parsed()->Execute(setup.scope(), &err_bad);
+    EXPECT_TRUE(err_bad.has_error()) << bad;
+  }
+}

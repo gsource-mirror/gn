@@ -113,6 +113,7 @@ void NinjaActionTargetWriter::Run() {
     if (target_->action_values().has_depfile()) {
       WriteDepfile(SourceFile());
     }
+    WriteInputDirs();
 
     WriteNinjaVariablesForAction();
 
@@ -265,6 +266,7 @@ void NinjaActionTargetWriter::WriteSourceRules(
     if (target_->action_values().has_depfile()) {
       WriteDepfile(sources[i]);
     }
+    WriteInputDirs();
     if (target_->pool().ptr) {
       out_ << "  pool = ";
       out_ << target_->pool().ptr->GetNinjaName(
@@ -304,6 +306,18 @@ void NinjaActionTargetWriter::WriteDepfile(const SourceFile& source) {
       Version{1, 9, 0}) {
     out_ << "  deps = gcc\n";
   }
+}
+
+void NinjaActionTargetWriter::WriteInputDirs() {
+  const std::vector<SourceDir>& dirs = target_->action_values().input_dirs();
+  if (dirs.empty())
+    return;
+  out_ << "  input_dirs =";
+  for (const SourceDir& dir : dirs) {
+    out_ << " ";
+    path_output_.WriteDir(out_, dir, PathOutput::DIR_INCLUDE_LAST_SLASH);
+  }
+  out_ << '\n';
 }
 
 void NinjaActionTargetWriter::WriteNinjaVariablesForAction() {

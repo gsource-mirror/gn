@@ -298,6 +298,50 @@ TEST_F(AnalyzerTest, TargetRefersToData) {
       "}");
 }
 
+// Tests that an action is marked as affected if a file below its input_dirs is
+// modified.
+TEST_F(AnalyzerTest, TargetRefersToInputDirs) {
+  std::unique_ptr<Target> t =
+      MakeTarget("//dir", "target_name", Target::ACTION);
+  Target* t_raw = t.get();
+  builder_.ItemDefined(std::move(t));
+  RunAnalyzerTest(
+      R"({
+       "files": [ "//dir/strings/a/b.txt" ],
+       "additional_compile_targets": [ "all" ],
+       "test_targets": [ "//dir:target_name" ]
+       })",
+      "{"
+      R"("compile_targets":[],)"
+      R"/("status":"No dependency",)/"
+      R"("test_targets":[])"
+      "}");
+
+  t_raw->action_values().input_dirs().push_back(SourceDir("//dir/strings/"));
+  RunAnalyzerTest(
+      R"({
+       "files": [ "//dir/strings/a/b.txt" ],
+       "additional_compile_targets": [ "all" ],
+       "test_targets": [ "//dir:target_name" ]
+       })",
+      "{"
+      R"("compile_targets":["all"],)"
+      R"/("status":"Found dependency",)/"
+      R"("test_targets":["//dir:target_name"])"
+      "}");
+  RunAnalyzerTest(
+      R"({
+       "files": [ "//dir/strings.txt" ],
+       "additional_compile_targets": [ "all" ],
+       "test_targets": [ "//dir:target_name" ]
+       })",
+      "{"
+      R"("compile_targets":[],)"
+      R"/("status":"No dependency",)/"
+      R"("test_targets":[])"
+      "}");
+}
+
 // Tests that a target is marked as affected if the target is an action and its
 // action script is modified.
 TEST_F(AnalyzerTest, TargetRefersToActionScript) {

@@ -1443,6 +1443,43 @@ Example
   include_dirs = [ "src/include", "//third_party/foo" ]
 )";
 
+const char kInputDirs[] = "input_dirs";
+const char kInputDirs_HelpShort[] =
+    "input_dirs: [directory list] Source directories that an action may read.";
+const char kInputDirs_Help[] =
+    R"(input_dirs: Source directories that an action may read.
+
+  A list of directories in the source tree. The script of an action or
+  action_foreach target may read any file below them, including files that
+  nothing else in the build names.
+
+  Use input_dirs for a script that reads a directory whose files are not
+  known when GN runs, such as a script that walks a directory. Name the files
+  that the script reads in "inputs" instead whenever the build knows them.
+
+  GN does not list the files below these directories, and Ninja does not
+  depend on them. A script that reads them must write a depfile that names the
+  files it read, so that Ninja runs it again when one of them changes (see "gn
+  help depfile"). input_dirs only tells other tools the upper bound of what
+  the script reads: GN writes them to the Ninja file as the "input_dirs"
+  variable of the build statement, which an executor can use to send the
+  files to a remote worker, and "gn analyze" counts a change of a file below
+  them as a change of the target.
+
+  The directories must be in the source tree, and must neither lie in nor
+  contain the build directory.
+
+Example
+
+  action("collect_strings") {
+    script = "collect_strings.py"
+    input_dirs = [ "strings/" ]
+    depfile = "$target_gen_dir/strings.d"
+    outputs = [ "$target_gen_dir/strings.json" ]
+    args = [ rebase_path(depfile, root_build_dir) ]
+  }
+)";
+
 const char kInputs[] = "inputs";
 const char kInputs_HelpShort[] =
     "inputs: [file list] Additional compile-time dependencies.";
@@ -2734,6 +2771,7 @@ const VariableInfoMap& GetTargetVariables() {
     INSERT_VARIABLE(FrameworkDirs)
     INSERT_VARIABLE(Frameworks)
     INSERT_VARIABLE(IncludeDirs)
+    INSERT_VARIABLE(InputDirs)
     INSERT_VARIABLE(Inputs)
     INSERT_VARIABLE(Ldflags)
     INSERT_VARIABLE(Libs)

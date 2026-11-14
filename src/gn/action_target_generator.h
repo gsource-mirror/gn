@@ -28,6 +28,7 @@ class ActionTargetGenerator : public TargetGenerator {
   bool FillMnemonic();
   bool FillPool();
   bool FillInputs();
+  bool FillInputDirs();
 
   // Checks for errors in the outputs variable.
   bool CheckOutputs();

@@ -87,3 +87,26 @@ TEST(DescBuilder, TargetWithPublicInputs) {
     EXPECT_FALSE(desc->FindKey("public_inputs"));
   }
 }
+
+TEST(DescBuilder, ActionWithInputDirs) {
+  TestWithScope setup;
+  Err err;
+
+  Target target(setup.settings(), Label(SourceDir("//foo/"), "bar"),
+                Target::ACTION);
+  target.visibility().SetPublic();
+  target.SetToolchain(setup.toolchain());
+  target.action_values().set_script(SourceFile("//foo/script.py"));
+  target.action_values().outputs() =
+      SubstitutionList::MakeForTest("//out/Debug/out.txt");
+  target.action_values().input_dirs().push_back(SourceDir("//foo/strings/"));
+  ASSERT_TRUE(target.OnResolved(&err));
+
+  std::unique_ptr<base::DictionaryValue> desc =
+      DescBuilder::DescriptionForTarget(&target, "", false, false, false);
+  base::Value* input_dirs = desc->FindKey("input_dirs");
+  ASSERT_TRUE(input_dirs);
+  ASSERT_TRUE(input_dirs->is_list());
+  ASSERT_EQ(1u, input_dirs->GetList().size());
+  EXPECT_EQ("//foo/strings/", input_dirs->GetList()[0].GetString());
+}

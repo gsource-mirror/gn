@@ -230,6 +230,10 @@ extern const char kIncludeDirs[];
 extern const char kIncludeDirs_HelpShort[];
 extern const char kIncludeDirs_Help[];
 
+extern const char kInputDirs[];
+extern const char kInputDirs_HelpShort[];
+extern const char kInputDirs_Help[];
+
 extern const char kInputs[];
 extern const char kInputs_HelpShort[];
 extern const char kInputs_Help[];

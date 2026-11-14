@@ -457,6 +457,11 @@ bool Analyzer::ItemRefersToFile(const Item* item,
       return true;
   }
 
+  for (const auto& dir : target->action_values().input_dirs()) {
+    if (file->value().starts_with(dir.value()))
+      return true;
+  }
+
   if (target->action_values().script().value() == file->value())
     return true;
 

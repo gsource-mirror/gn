@@ -24,11 +24,12 @@
 #define RUST_VARS "  Rust variables: aliased_deps, crate_root, crate_name\n"
 #define RUST_SHARED_VARS \
   "  Rust variables: aliased_deps, crate_root, crate_name, crate_type\n"
-#define ACTION_VARS                                                      \
-  "  Action variables: args, bridge_header, configs, data, depfile,\n"   \
-  "                    framework_dirs, inputs, mnemonic, module_deps,\n" \
-  "                    module_name, outputs*, pool, public_inputs,\n"    \
-  "                    response_file_contents, script*, sources\n"
+#define ACTION_VARS                                                       \
+  "  Action variables: args, bridge_header, configs, data, depfile,\n"    \
+  "                    framework_dirs, input_dirs, inputs, mnemonic,\n"   \
+  "                    module_deps, module_name, outputs*, pool,\n"       \
+  "                    public_inputs, response_file_contents, script*,\n" \
+  "                    sources\n"
 
 namespace functions {
 
@@ -137,6 +138,10 @@ Inputs
   input file changes) by writing a depfile when the script is run (see "gn help
   depfile"). This is more flexible than "inputs".
 
+  A script that reads files which the build cannot list, such as every file
+  of a directory, names the directories in "input_dirs" (see "gn help
+  input_dirs").
+
   If the command line length is very long, you can use response files to pass
   args to your script. See "gn help response_file_contents".
 
@@ -232,6 +237,10 @@ Inputs
   You can dynamically write input dependencies (for incremental rebuilds if an
   input file changes) by writing a depfile when the script is run (see "gn help
   depfile"). This is more flexible than "inputs".
+
+  A script that reads files which the build cannot list, such as every file
+  of a directory, names the directories in "input_dirs" (see "gn help
+  input_dirs").
 )" ACTION_DEPS
     R"(
 Outputs

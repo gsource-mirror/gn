@@ -1280,7 +1280,12 @@ void Target::CheckSourcesGenerated() const {
   //
   // See Scheduler::AddUnknownGeneratedInput's declaration for more.
   CheckSourceGeneratedCursor cursor;
-  bool check_private_deps = !check_includes_strict_;
+  bool skip_public_headers_check =
+      settings()
+          ->build_settings()
+          ->temporary_skip_generated_public_headers_check();
+  bool check_private_deps =
+      skip_public_headers_check || !check_includes_strict_;
   // Cursor could be pointing to a private dep, in which case if you attempt to
   // call it with check_private_deps=false, it would still try to take the
   // shortcut and check the private dep.
@@ -1288,8 +1293,10 @@ void Target::CheckSourcesGenerated() const {
   CheckSourceGeneratedCursor public_cursor;
   CheckSourceGeneratedCursor* header_cursor =
       check_private_deps ? &cursor : &public_cursor;
-  for (const SourceFile& file : public_headers_) {
-    CheckSourceGenerated(this, file, check_private_deps, header_cursor);
+  if (!skip_public_headers_check) {
+    for (const SourceFile& file : public_headers_) {
+      CheckSourceGenerated(this, file, check_private_deps, header_cursor);
+    }
   }
 
   for (const SourceFile& file : sources_) {

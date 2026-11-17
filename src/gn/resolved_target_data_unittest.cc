@@ -579,6 +579,33 @@ TEST(ResolvedTargetDataTest, HardDepsStrictIncludes) {
   EXPECT_TRUE(exempted_hard_deps.contains(&priv_action));
 }
 
+TEST(ResolvedTargetDataTest, HardDepsStrictIncludesTemporarySkip) {
+  TestWithScope setup;
+  setup.build_settings()->set_temporary_skip_generated_public_headers_check(
+      true);
+  Err err;
+
+  TestTarget pub_action(setup, "//foo:pub_action", Target::ACTION);
+  TestTarget priv_action(setup, "//foo:priv_action", Target::ACTION);
+
+  TestTarget strict(setup, "//foo:strict", Target::SOURCE_SET);
+  strict.set_check_includes_strict(true);
+  strict.public_deps().push_back(LabelTargetPair(&pub_action));
+  strict.private_deps().push_back(LabelTargetPair(&priv_action));
+
+  ASSERT_TRUE(pub_action.OnResolved(&err));
+  ASSERT_TRUE(priv_action.OnResolved(&err));
+  ASSERT_TRUE(strict.OnResolved(&err));
+
+  EXPECT_FALSE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&strict));
+
+  ResolvedTargetData resolved;
+  const TargetSet& strict_hard_deps = resolved.GetHardDeps(&strict);
+  EXPECT_EQ(2u, strict_hard_deps.size());
+  EXPECT_TRUE(strict_hard_deps.contains(&pub_action));
+  EXPECT_TRUE(strict_hard_deps.contains(&priv_action));
+}
+
 TEST(ResolvedTargetDataTest, HardDepsRustLibrary) {
   TestWithScope setup;
   Err err;

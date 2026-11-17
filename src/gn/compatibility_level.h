@@ -39,9 +39,13 @@ class Value;
 class CompatibilityLevel {
  public:
   static constexpr int64_t kInitial = 0;
+  // Require generated public headers to be produced by dependencies (and by
+  // public_deps when check_includes_strict is enabled).
+  // https://gn.g-issues.chromium.org/issues/556959580
+  static constexpr int64_t kCheckGeneratedPublicHeaders = 1;
 
   static constexpr int64_t kMin = kInitial;
-  static constexpr int64_t kCurrent = kInitial;
+  static constexpr int64_t kCurrent = kCheckGeneratedPublicHeaders;
 
   constexpr CompatibilityLevel() = default;
   constexpr CompatibilityLevel(int64_t level) : level_(level) {}

@@ -1145,3 +1145,37 @@ action("act") {
   EXPECT_TRUE(toolchain_ninja.contains("command = python3 -s "));
 }
 #endif  // !defined(OS_WIN)
+
+TEST_F(SetupTest, CompatibilityLevelInDotfile) {
+  base::CommandLine cmdline(base::CommandLine::NO_PROGRAM);
+
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir,
+                       "buildconfig = \"//BUILDCONFIG.gn\"\n"
+                       "compatibility_level = " +
+                           std::to_string(CompatibilityLevel::kCurrent) + "\n");
+  cmdline.AppendSwitchPath(switches::kRoot, in_path);
+
+  base::ScopedTempDir build_temp_dir;
+  ASSERT_TRUE(build_temp_dir.CreateUniqueTempDir());
+
+  Setup setup;
+  Err err;
+  EXPECT_TRUE(setup.DoSetupWithErr(FilePathToUTF8(build_temp_dir.GetPath()),
+                                   true, cmdline, &err));
+  EXPECT_FALSE(err.has_error());
+  EXPECT_TRUE(setup.build_settings().SupportsCompatibilityLevel(
+      CompatibilityLevel::kCurrent));
+}
+
+TEST_F(SetupTest, InvalidCompatibilityLevelInDotfile) {
+  RunDotfileErrorTest(
+      "buildconfig = \"//BUILDCONFIG.gn\"\n"
+      "compatibility_level = \"x\"\n",
+      "This is not a integer.");
+  RunDotfileErrorTest(
+      "buildconfig = \"//BUILDCONFIG.gn\"\n"
+      "compatibility_level = -1\n",
+      "Invalid compatibility_level -1 (must be >= 0).");
+}

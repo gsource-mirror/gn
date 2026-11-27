@@ -19,6 +19,7 @@ rule action_TOOL
   restat = 1
   description = TOOL $out
 
+build phony/$:multi_output_copy_0: phony gen/first.txt gen/second.txt
 subninja toolchain.ninja
 
 build actions: phony obj/actions/actions.c
@@ -26,6 +27,7 @@ build custom_shared: phony ./libcustom_shared.so
 build dependencies: phony phony/$:dependencies_0
 build filegroup: phony ../first.txt
 build filegroups: phony phony/$:filegroups_0
+build multi_output_copy: phony phony/multi_output_copy
 build multiple: phony phony/$:multiple_0
 build non_starlark: phony ./libnon_starlark.so
 build $:actions: phony obj/actions/actions.c
@@ -33,6 +35,7 @@ build $:custom_shared: phony ./libcustom_shared.so
 build $:dependencies: phony phony/$:dependencies_0
 build $:filegroup: phony ../first.txt
 build $:filegroups: phony phony/$:filegroups_0
+build $:multi_output_copy: phony phony/multi_output_copy
 build $:multiple: phony phony/$:multiple_0
 build $:non_starlark: phony ./libnon_starlark.so
 
@@ -42,6 +45,7 @@ build all: phony $
     phony/$:dependencies_0 $
     ../first.txt $
     phony/$:filegroups_0 $
+    phony/multi_output_copy $
     phony/$:multiple_0 $
     ./libnon_starlark.so
 

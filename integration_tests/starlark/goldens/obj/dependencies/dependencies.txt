@@ -1,3 +1,4 @@
 //:custom_shared
+//:multi_output_copy
 //:non_starlark
 //:first.txt

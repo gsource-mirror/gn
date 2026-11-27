@@ -39,9 +39,18 @@ shared_library("non_starlark") {
   sources = [ "non_starlark.cc" ]
 }
 
+copy("multi_output_copy") {
+  sources = [
+    "first.txt",
+    "second.txt",
+  ]
+  outputs = [ "$target_gen_dir/{{source_file_part}}" ]
+}
+
 dependencies("dependencies") {
   deps = [
     ":custom_shared",
+    ":multi_output_copy",
     ":non_starlark",
     "first.txt",
   ]

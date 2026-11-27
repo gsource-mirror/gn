@@ -209,14 +209,12 @@ impl TypesSession for Session {
     ) -> starlark::values::Value<'v> {
         use types::TargetRef as _;
         let outputs = target.outputs();
-        // For builtin rules, this may run *after* the ninja file has been emitted.
-        // That means that the phony generated here may not be emitted into the ninja file.
-        // To solve this, we will need to attach the phony to the toolchain's ninja file.
-        assert!(
-            outputs.len() <= 1,
-            "Multi-output builtin rules are not yet supported"
-        );
         let default_info = self.builtin_providers.new_defaultinfo(
+            // Note: target.dependency_output() *may* be an existing phony which corresponds to
+            // outputs. However, it is not guarunteed.
+            // We may in the future do optimizations to sometimes use those instead.
+            // For example, shared_library has foo.o and libfoo.so as outputs, but
+            // dependency_output is just libfoo.so.
             heap.alloc(depset::Depset::new_file_depset(outputs, heap, state)),
             None,
             heap,

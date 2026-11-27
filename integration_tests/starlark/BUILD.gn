@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 load(":actions.scl", "action_rules")
-load(":filegroup.scl", "filegroup", "filegroups")
+load(":filegroup.scl", "default_info_files", "filegroup", "filegroups")
 load(":inputs.scl", "custom_shared_library")
 
 filegroup("filegroup") {
@@ -32,4 +32,16 @@ custom_shared_library("custom_shared") {
 }
 
 action_rules("actions") {
+}
+
+copy("multi_output_copy") {
+  sources = [
+    "first.txt",
+    "second.txt",
+  ]
+  outputs = [ "$target_gen_dir/{{source_file_part}}" ]
+}
+
+default_info_files("multi_output_group") {
+  deps = [ ":multi_output_copy" ]
 }

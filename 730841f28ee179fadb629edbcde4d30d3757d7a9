@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "c4bb1f6a_a71df6e7",
+        "filename": "integration_tests/starlark/goldens/obj/dependencies/dependencies.txt",
+        "patchSetId": 5
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-29T23:28:06Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "29ee36d3_27a01622",
+      "revId": "730841f28ee179fadb629edbcde4d30d3757d7a9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "1b57690f_aed10c56",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "Same here: because `deps` in `BUILD.gn` was reordered to `[\":custom_shared\", \":non_starlark\", \"first.txt\"]`, the `depset` phony expansion order will be `obj/dependencies/dependencies.txt libcustom_shared.so libnon_starlark.so ../first.txt`. Please regenerate this golden as well.",
       "isAi": true,
+      "revId": "730841f28ee179fadb629edbcde4d30d3757d7a9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "93639b15_0da0fcf4",
+        "filename": "integration_tests/starlark/goldens/toolchain.ninja",
+        "patchSetId": 5
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-29T23:28:06Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "1b57690f_aed10c56",
       "revId": "730841f28ee179fadb629edbcde4d30d3757d7a9",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

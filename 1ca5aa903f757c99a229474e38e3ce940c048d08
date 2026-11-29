@@ -17,6 +17,24 @@
       "isAi": true,
       "revId": "1ca5aa903f757c99a229474e38e3ce940c048d08",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "487119e8_4b5a519c",
+        "filename": "src/gn/test_with_scope.cc",
+        "patchSetId": 6
+      },
+      "lineNbr": 24,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-29T22:57:29Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "3869f191_7b50aaca",
+      "revId": "1ca5aa903f757c99a229474e38e3ce940c048d08",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

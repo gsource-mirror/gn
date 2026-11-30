@@ -36,6 +36,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "b73615e6_6588dbb0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4251727
+      },
+      "writtenOn": "2026-11-30T05:30:09Z",
+      "side": 1,
+      "message": "I compared the format results between baseline and the patch--they were equivalent.",
+      "parentUuid": "3278a0b7_f3645923",
+      "revId": "0c73c1947a31cfd40c0c9d4cd9c12f87944d45fa",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0f32d168_15cd34c3",

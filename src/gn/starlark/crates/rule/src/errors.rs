@@ -11,6 +11,8 @@ pub enum Error {
     RuleMustBeNamed,
     #[error("Parent must be a rule")]
     ParentMustBeARule,
+    #[error("Rule '{0}' cannot be used as a parent rule")]
+    InvalidParentRule(String),
     #[error("Attribute '{0}' is reserved")]
     ReservedAttribute(String),
     #[error("Rule does not have a parent rule")]

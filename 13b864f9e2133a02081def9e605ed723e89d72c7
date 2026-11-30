@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c43d16e7_e8cfbf94",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-11-30T07:44:59Z",
+      "side": 1,
+      "message": "Hello, I cannot access this change on Gerrit, when I click the link, I get an error message that says: An error occurred You might have not enough privileges. Error 404: Not found: gn~29800 Endpoint: /changes/*~*/revisions/*/drafts Trace Id: 1796024648294-e2f332cb",
+      "tag": "mailMessageId\u003d\u003cCACnJMqpaZs3kVVUr+JrugMS6a-MJt2K5hKq5tqhKvGhD4AegEg@mail.gmail.com\u003e",
+      "revId": "13b864f9e2133a02081def9e605ed723e89d72c7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9363bb1a_41a21aeb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T04:50:25Z",
+      "side": 1,
+      "message": "I\u0027m not sure how I feel about this. I do agree that your semantics are correct the vast majority of the time, but for something to go in a formatter is a very high bar - there needs to be no possible world where the user could have intended for it to be attached to the individual import rather than the block.\n\nI\u0027ll add some other reviewers for their thoughts.",
+      "revId": "0c73c1947a31cfd40c0c9d4cd9c12f87944d45fa",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0f32d168_15cd34c3",
+        "filename": "src/gn/format_test_data/075.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T04:50:25Z",
+      "side": 1,
+      "message": "Could you also add a test case for:\n```\nimport(\"//a\")\n# comment attached to C\nimport(\"//c\")\nimport(\"//b\")\n```",
+      "revId": "0c73c1947a31cfd40c0c9d4cd9c12f87944d45fa",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

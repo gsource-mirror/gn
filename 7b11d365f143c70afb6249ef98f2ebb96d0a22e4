@@ -1,0 +1,40 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bf24d9e5_8fe139e2",
+        "filename": "src/gn/starlark/crates/rule/src/errors.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T07:11:48Z",
+      "side": 1,
+      "message": "Nit: Unless non-builtin rules are expected to be rejected here in the future, this could take `types::OutputType` directly (matching `MissingProvider`\u0027s typed fields below) to avoid the `to_string()` allocation.",
+      "isAi": true,
+      "revId": "7b11d365f143c70afb6249ef98f2ebb96d0a22e4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d4d6ce27_dcbf6302",
+        "filename": "src/gn/starlark/crates/types/src/output_type.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 206,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T07:11:48Z",
+      "side": 1,
+      "message": "Nit: Consider adding a unit test for `can_be_parent()` in `mod tests` below (e.g. checking the allowlisted binary types vs. non-inheritable types like `Action`, `Copy`, `Group`) to catch accidental changes when new variants are added.",
+      "isAi": true,
+      "revId": "7b11d365f143c70afb6249ef98f2ebb96d0a22e4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

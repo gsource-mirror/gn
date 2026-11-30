@@ -16,6 +16,24 @@
       "message": "The code change itself looks good, but the newly added test cases here are a bit confusing:\n\n- In the `if (condition)` block, `# Comment on imports inside a block.` reads like a comment for the whole import block, yet in `075.golden` it moves down with `import(\"z.gni\")` and splits the group. Also, since it\u0027s immediately followed by another commented `import`, this case doesn\u0027t actually exercise the dropped-blank-line bug.\n- The trailing `import(\"//a\") / # comment attached to C / ...` case has the same output before and after this CL (it was originally requested for the earlier patch set that moved leading comments) and ends up locking in the somewhat unintuitive blank line between `import(\"//a\")` and `import(\"//b\")`.\n\nSince this CL is focused on preserving blank lines after commented import groups without changing comment attachment semantics, would you consider leaving `075.gn` untouched and adding a dedicated test (e.g. `107.gn` / `107.golden`) using cases whose expected output is intuitive and independent of whether a leading comment applies to a single import or the whole block? For example:\n\n```gn\n# This tests preserving blank lines after commented import groups.\n\nimport(\"stuff.gni\")\n\n# Single commented import at top level before a statement.\nimport(\"more_stuff.gni\")\n\na \u003d 1\n\n# Commented import group where the first import stays first after sorting.\nimport(\"a.gni\")\nimport(\"z.gni\")\nimport(\"m.gni\")\n\nb \u003d 1\n\nif (condition) {\n  # Commented import group inside a block where the first import stays first.\n  import(\"a.gni\")\n  import(\"z.gni\")\n  import(\"m.gni\")\n\n  c \u003d 1\n\n  # Single commented import before a statement.\n  import(\"more_stuff.gni\")\n\n  x \u003d 1\n}\n```\n\nAll four blank lines before `a \u003d 1`, `b \u003d 1`, `c \u003d 1`, and `x \u003d 1` are dropped on baseline and preserved with this fix.",
       "revId": "802b7c24389f5806c82934c39cc742c2e7242357",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8ddd714a_6eaa0d19",
+        "filename": "src/gn/format_test_data/075.gn",
+        "patchSetId": 7
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 4251727
+      },
+      "writtenOn": "2026-11-30T16:01:53Z",
+      "side": 1,
+      "message": "Agreed. That looks a lot better. I wasn\u0027t sure initially whether it warranted a completely new test, but given the increased scope this is a lot cleaner.",
+      "parentUuid": "00e38060_b3402bb5",
+      "revId": "802b7c24389f5806c82934c39cc742c2e7242357",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

@@ -174,6 +174,7 @@ pub struct FrozenArgs {
     pub(crate) arguments: Vec<ArgValue<FrozenValue>>,
 }
 
+// Safety: Traces all Starlark values contained in arguments.
 unsafe impl<'v> Trace<'v> for Args<'v> {
     fn trace(&mut self, tracer: &Tracer<'v>) {
         for arg in self.arguments.borrow_mut().iter_mut() {

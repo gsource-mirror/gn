@@ -129,6 +129,7 @@ impl std::fmt::Debug for Label {
     }
 }
 
+// Safety: Label contains no Starlark heap values to trace.
 unsafe impl<'v> Trace<'v> for Label {
     fn trace(&mut self, _tracer: &Tracer<'v>) {}
 }

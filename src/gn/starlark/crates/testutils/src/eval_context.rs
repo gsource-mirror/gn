@@ -61,6 +61,7 @@ pub struct FakeEvalContext {
     pub scope: FakeScope,
 }
 
+// Safety: FakeEvalContext is 'static and has no lifetime parameters.
 unsafe impl<'v> ProvidesStaticType<'v> for FakeEvalContext {
     type StaticType = Self;
 }

@@ -43,16 +43,18 @@ pub struct Rule<'v, C: EvalContextAttrExt> {
     _phantom: PhantomData<C>,
 }
 
-// Safety: Rule does not automatically derive Send and Sync because of C.
-// But it only contains C inside PhantomData, so Send and Sync are actually
-// safe.
+// Safety: Rule does not automatically derive Send because of C, but C is only in PhantomData.
 unsafe impl<'v, C: EvalContextAttrExt> Send for Rule<'v, C> {}
+// Safety: Rule does not automatically derive Sync because of C, but C is only in PhantomData.
 unsafe impl<'v, C: EvalContextAttrExt> Sync for Rule<'v, C> {}
 
+// Safety: `Rule` has no lifetime parameters other than `'v`, and `StaticType` is
+// `Self` with `'v` substituted by `'static`, guaranteeing identical memory layout.
 unsafe impl<'v, C: EvalContextAttrExt> ProvidesStaticType<'v> for Rule<'v, C> {
     type StaticType = Rule<'static, C>;
 }
 
+// Safety: Traces all Starlark values contained in Rule.
 unsafe impl<'v, C: EvalContextAttrExt> starlark::values::Trace<'v> for Rule<'v, C> {
     fn trace(&mut self, tracer: &starlark::values::Tracer<'v>) {
         self.implementation.trace(tracer);

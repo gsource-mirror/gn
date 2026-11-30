@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "cfcfaa6b_81086e56",
+        "filename": "src/gn/starlark/crates/rule/src/errors.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T22:06:16Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "bf24d9e5_8fe139e2",
+      "revId": "7b11d365f143c70afb6249ef98f2ebb96d0a22e4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d4d6ce27_dcbf6302",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "Nit: Consider adding a unit test for `can_be_parent()` in `mod tests` below (e.g. checking the allowlisted binary types vs. non-inheritable types like `Action`, `Copy`, `Group`) to catch accidental changes when new variants are added.",
       "isAi": true,
+      "revId": "7b11d365f143c70afb6249ef98f2ebb96d0a22e4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2ccdc470_9daea14d",
+        "filename": "src/gn/starlark/crates/types/src/output_type.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 206,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T22:06:16Z",
+      "side": 1,
+      "message": "I wrote it in a way to prevent accidental changes by making it an allowlist. I don\u0027t really like the idea of duplicating the code in the test.",
+      "parentUuid": "d4d6ce27_dcbf6302",
       "revId": "7b11d365f143c70afb6249ef98f2ebb96d0a22e4",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

@@ -17,6 +17,24 @@
       "tag": "mailMessageId\u003d\u003cCACnJMqpaZs3kVVUr+JrugMS6a-MJt2K5hKq5tqhKvGhD4AegEg@mail.gmail.com\u003e",
       "revId": "13b864f9e2133a02081def9e605ed723e89d72c7",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e5926933_7929b0ae",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T08:19:24Z",
+      "side": 1,
+      "message": "Oops, I\u0027m adding you to relevant groups to see this CL.",
+      "parentUuid": "c43d16e7_e8cfbf94",
+      "revId": "13b864f9e2133a02081def9e605ed723e89d72c7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

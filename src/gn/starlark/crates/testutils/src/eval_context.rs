@@ -10,7 +10,7 @@ use starlark::{
 };
 use types::{
     CtxState, Label, LabelRef, OutputType, Package, PackageRef, PathResolver, Scope, Session,
-    TargetRef,
+    TargetRef as _,
 };
 
 use crate::{FakeSession, FakeTarget, FakeTargetRef};
@@ -142,8 +142,7 @@ impl EvalContextAttrExt for FakeEvalContext {
             rule: if rule.is_none() {
                 None
             } else {
-                let typed =
-                    FrozenValueTyped::<rule::FrozenRule<FakeEvalContext>>::new(rule).unwrap();
+                let typed = FrozenValueTyped::<rule::FrozenRule<Self>>::new(rule).unwrap();
                 Some(typed.as_ref())
             },
             cxx_attrs: scope.0.clone(),

@@ -1,0 +1,130 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "15ae2df5_d03e7ea0",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 5
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "Could we split the Rust trait / test-harness cleanups out into a precursor CL so this CL focuses strictly on the C++ `Item` inline storage \u0026 FFI ownership refactor?\n\nSpecifically, roughly 38% of this diff (about 15 files, `+180/-250`) is independent of C++ inline storage and can land first on the existing `Session`-owned model with no C++ changes:\n1. Removing `types::Session::get_target` and moving fake target storage from `FakeSession` to `FakeEvalContext` (`testutils/src/*`, `attr/src/{ctx,value}.rs`, `rule/tests/*.rs`, `types/src/session.rs`).\n2. Combining `EvalContextAttrExt::create_target` + `register_target` and deleting `types::TargetMut` / `TargetRef::Cxx` (`rule/src/rule.rs`, `attr/src/traits.rs`, `types/src/target_ref.rs`).\n\nThat leaves the core C++ `Item` inline storage + `crates/ffi` changes as a much smaller, focused CL (about 22 files, around `+310/-240` excluding generated `bridge.{cc,h}`).",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6fd18d0d_623b108d",
+        "filename": "src/gn/item.h",
+        "patchSetId": 5
+      },
+      "lineNbr": 105,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "Removing `rust_target_initialized_` saves 8 bytes per `Item` in release builds, which is great, but dropping the `DCHECK`s completely means double-initialization or destroying an `Item` with uninitialized `rust_target_storage_` (UB in `~Item()`) is no longer caught even in debug/test builds.\n\nCould we:\n1. Keep `bool rust_target_initialized_ \u003d false;` and the `DCHECK`s guarded under `#if !defined(NDEBUG)` (or `DCHECK_IS_ON()`) so debug builds still catch UB with zero release-build size overhead?\n2. Make `Item::Item(...)` `protected:` so `Item` cannot be directly instantiated without initializing `rust_target_storage_`?\n3. Nit: `#include \u003ccstdint\u003e` on line 9 also appears unused.",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fba24c66_84d4938b",
+        "filename": "src/gn/pool.h",
+        "patchSetId": 5
+      },
+      "lineNbr": 21,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "Nit: Consider taking `SourceFileSet build_dependency_files` by value and moving it into `Item` (here and across `Item` / `Config` / `Target` / `Toolchain`).\n\n`SourceFileSet` is `base::flat_set\u003cSourceFile, SourceFile::PtrCompare\u003e` (heap-allocated vector), and all production callers (`target_generator.cc`, `functions.cc`, `function_toolchain.cc`) pass a prvalue from `scope-\u003eCollectBuildDependencyFiles()`. Taking it by `const SourceFileSet\u0026` forces an unnecessary copy and heap allocation on every item creation.\n\nSince this inherits from the existing `Item::Item` signature, a follow-up CL (e.g. on `main`) is totally fine too.",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "60fb53b9_848d60e3",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 5
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "In PS 5, adding `impl Deref\u003cTarget \u003d Target\u003e for CxxTarget` and changing `TargetRef` to `Deref\u003cTarget \u003d CxxTarget\u003e` introduces a 2-level `Deref` chain (`TargetRef -\u003e CxxTarget -\u003e Target`) on a non-smart-pointer FFI type:\n\n1. It forced renaming `CxxTarget::label()` to `label_cxx` in `bridge.rs` to avoid colliding with `types::TargetRef::label()`, yet almost every call site in `target_ref.rs` and `eval_context.rs` (`state.borrow().target.0.toolchain()`) still accesses `self.0` explicitly anyway.\n2. Exposing the tuple field as `pub(crate)` again overlaps with `TargetRef::new()` (keeping a `TargetRef::toolchain(self) -\u003e LabelRef\u003c\u0027static\u003e` helper and `Deref\u003cTarget \u003d Target\u003e` directly as in PS 2 avoids both the 2-level `Deref` and the `label_cxx` rename).\n3. Minor style nit (per `.agents/AGENTS.md`): `pub struct TargetRef` (line 10) and `pub struct Target` (`target.rs:18`) are missing `///` doc comments.",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "448d5dd6_46ce78c9",
+        "filename": "src/gn/starlark/crates/rule/tests/frozen_rule.rs",
+        "patchSetId": 5
+      },
+      "lineNbr": 103,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "Nit: Consider using `..context.empty_target(PackageRef::root(), \"shared_library\")` (and similarly for the other 4 `FakeTarget` literals below) so we don\u0027t have to repeat `label`, `toolchain`, `outputs`, `evaluated`, and the empty `deps`/`cxx_attrs`/`output_type` fields.\n\nWith `deps` no longer referencing `toolchain` directly, that also lets us drop the local `toolchain` variable below.",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b0064061_908564d2",
+        "filename": "src/gn/starlark/crates/types/src/output_type.rs",
+        "patchSetId": 5
+      },
+      "lineNbr": 32,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "Adding `Config`, `Pool`, and `Toolchain` to `OutputType` introduces a few issues:\n\n1. **Unintended Starlark API exposure**: `rule::register_builtin_rules()` (`crates/rule/src/globals.rs:30`) iterates over all `OutputType::iter()` variants and exports them in `//builtins:rules.scl`. This exposes broken `config`, `pool`, and `toolchain` Starlark rules that fail with `\"Not a known target type\"` when invoked via `TargetGenerator::GenerateTarget()`.\n2. **`OutputType::from_u8()` panics on non-target items**: `OutputType::MAX` on line 174 is still `Self::RustProcMacro as u8` (14), so calling `from_u8(15|16|17)` for `Config`/`Pool`/`Toolchain` will panic (`Invalid output type`).\n3. **C++ constant placement \u0026 sync**: `kConfigOutputType` / `kPoolOutputType` / `kToolchainOutputType` live on `Target` (`target.h:68-70`), forcing `config.cc` / `pool.cc` / `toolchain.cc` to `#include \"gn/target.h\"`, and there is no compile-time/runtime check verifying that those constants stay in sync with Rust\u0027s discriminants.\n\nConsider keeping `OutputType` for target types only and handling non-target `Item`s via a separate enum/helper (or, if kept in one enum, filtering them out of `register_builtin_rules()`, updating `MAX`, and asserting discriminant sync between C++ and Rust).",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "99fbb5ec_321744fb",
+        "filename": "src/gn/target_generator.cc",
+        "patchSetId": 5
+      },
+      "lineNbr": 209,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T06:00:05Z",
+      "side": 1,
+      "message": "A couple of subtle invariants around `init_rust \u003d false` here:\n\n1. When `output_type \u003d\u003d \"noop\"` fails in `generator.Run()` or `!collector`, `ensure_rust_initialized_on_error()` calls `FfiTarget::new_builtin(..., /*output_type\u003d*/0)` (`Target::NOOP`). Today that only avoids panicking because `extract_builtin_rules()` (`crates/rule/src/globals.rs:67`) inserts a dummy `Group` entry at index 0. Passing a valid explicit sentinel/helper (or documenting this dependency) would avoid silently breaking if `builtin_rules[0]` ever changes.\n2. On the success path, `target` is already pushed into `collector` with uninitialized `rust_target_storage_` before `EvalContext::create_target()` runs `std::ptr::write()`. It\u0027s currently safe only because nothing between `bridge::create_target()` and `std::ptr::write()` can return `Err`—adding a brief comment in `eval_context.rs` (or initializing storage before pushing / using a dedicated helper) would help prevent future `?` additions from introducing UB.",
+      "isAi": true,
+      "revId": "2d1247229fc7623bfeafc632daf5dc598fc574ac",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

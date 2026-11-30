@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "27eaf399_b9b83cc4",
+        "filename": "src/gn/command_desc.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T00:33:30Z",
+      "side": 1,
+      "message": "Nit: `base::ToUpperASCII` was the only symbol used from `base/strings/string_util.h` in this file, so this `#include` can be removed too.",
+      "isAi": true,
+      "revId": "c1d110c4175163b019adf4aa19056251b0b1253c",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

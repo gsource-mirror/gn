@@ -39,10 +39,20 @@ shared_library("non_starlark") {
   sources = [ "non_starlark.cc" ]
 }
 
+config("config") {
+  defines = [ "FOO=BAR" ]
+}
+
+pool("pool") {
+  depth = 1
+}
+
 dependencies("dependencies") {
   deps = [
+    ":config",
     ":custom_shared",
     ":non_starlark",
+    ":pool",
     "first.txt",
   ]
 }

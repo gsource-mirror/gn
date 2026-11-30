@@ -11,12 +11,12 @@ use types::{LabelRef, TargetRef as _};
 use crate::target::Target;
 
 #[derive(Clone, Copy, ProvidesStaticType, NoSerialize)]
-pub struct TargetRef(&'static crate::bridge::CxxTarget);
+pub struct TargetRef(&'static crate::bridge::CxxItem);
 
 impl TargetRef {
-    /// Creates a new reference to a C++ target.
-    pub fn new(target: &'static crate::bridge::CxxTarget) -> Self {
-        Self(target)
+    /// Creates a new reference to a C++ item.
+    pub fn new(item: &'static crate::bridge::CxxItem) -> Self {
+        Self(item)
     }
 
     /// Returns the package directory of this target.
@@ -163,14 +163,13 @@ impl types::TargetRef for TargetRef {
 
     fn outputs(&self) -> Vec<types::File> {
         self.0
-            .computed_outputs()
-            .iter()
-            .map(|f| f.to_rust())
-            .collect()
+            .as_target()
+            .map(|cxx| cxx.computed_outputs().iter().map(|f| f.to_rust()).collect())
+            .unwrap_or_default()
     }
 
     fn output_type(&self) -> Option<types::OutputType> {
-        types::OutputType::from_u8(self.0.output_type())
+        self.rule.output_type()
     }
 
     fn is_default_toolchain(&self) -> bool {
@@ -178,22 +177,22 @@ impl types::TargetRef for TargetRef {
     }
 
     fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>> {
-        let Some(output_type) = self.output_type() else {
+        let (Some(output_type), Some(cxx_target)) = (self.output_type(), self.0.as_target()) else {
             return vec![];
         };
         let mut attrs = vec![];
         let settings = self.0.settings();
         // The order here needs to match the order in OutputType::attrs
         if output_type.has_sources() {
-            attrs.push(heap.alloc(if self.0.all_headers_public() {
-                self.0
+            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
+                cxx_target
                     .sources()
                     .iter()
                     .filter(|s| !s.is_header())
                     .map(|s| heap.alloc(s.to_rust(settings)))
                     .collect::<Vec<_>>()
             } else {
-                self.0
+                cxx_target
                     .sources()
                     .iter()
                     .map(|s| heap.alloc(s.to_rust(settings)))
@@ -201,15 +200,15 @@ impl types::TargetRef for TargetRef {
             }));
         }
         if output_type.has_public() {
-            attrs.push(heap.alloc(if self.0.all_headers_public() {
-                self.0
+            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
+                cxx_target
                     .sources()
                     .iter()
                     .filter(|s| s.is_header())
                     .map(|s| heap.alloc(s.to_rust(settings)))
                     .collect::<Vec<_>>()
             } else {
-                self.0
+                cxx_target
                     .public_headers()
                     .iter()
                     .map(|s| heap.alloc(s.to_rust(settings)))
@@ -219,7 +218,7 @@ impl types::TargetRef for TargetRef {
         if output_type.has_deps() {
             attrs.push(
                 heap.alloc(
-                    self.0
+                    cxx_target
                         .private_deps()
                         .iter()
                         .map(|target| heap.alloc(target.to_rust()))
@@ -230,7 +229,7 @@ impl types::TargetRef for TargetRef {
         if output_type.has_public_deps() {
             attrs.push(
                 heap.alloc(
-                    self.0
+                    cxx_target
                         .public_deps()
                         .iter()
                         .map(|target| heap.alloc(target.to_rust()))
@@ -252,15 +251,27 @@ impl attr::TargetAttrExt for TargetRef {
     }
 
     fn deps(&self) -> impl Iterator<Item = Self> + '_ {
-        self.0.starlark_deps().iter().map(|pair| pair.to_rust())
+        self.0
+            .as_target()
+            .into_iter()
+            .flat_map(|cxx| cxx.starlark_deps().iter().map(|pair| pair.to_rust()))
+    }
+}
+
+impl crate::bridge::LabelItemPair {
+    /// Returns the resolved item.
+    ///
+    /// Must only be called if the item is already resolved.
+    pub fn to_rust(&self) -> TargetRef {
+        TargetRef(crate::bridge::label_item_pair_item(self))
     }
 }
 
 impl crate::bridge::LabelTargetPair {
-    /// Returns the resolved target.
+    /// Returns the resolved target as a `TargetRef`.
     ///
     /// Must only be called if the target is already resolved.
     pub fn to_rust(&self) -> TargetRef {
-        TargetRef(crate::bridge::label_target_pair_target(self))
+        TargetRef(crate::bridge::label_target_pair_item(self))
     }
 }

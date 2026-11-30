@@ -128,14 +128,14 @@ impl Target {
     }
 }
 
-/// Executes the rule implementation for a target if it has a custom
+/// Executes the rule implementation for an item if it has a custom
 /// Starlark rule.
 pub fn execute_rule_impl(
-    target: &'static crate::bridge::CxxTarget,
+    item: &'static crate::bridge::CxxItem,
     session: &'static crate::Session,
     err: std::pin::Pin<&mut crate::bridge::Err>,
 ) -> &'static str {
-    let target_ref = TargetRef::new(target);
+    let target_ref = TargetRef::new(item);
     let res = rule::run(&target_ref, |t| {
         crate::eval_context::EvalContext::new_rule_impl(session, *t)
     });
@@ -162,26 +162,35 @@ pub fn execute_rule_impl(
 // Item::rust_target_storage_ in C++ uses `alignof(void*)`.
 const _: () = assert!(std::mem::align_of::<Target>() <= std::mem::align_of::<*const ()>());
 
-impl crate::bridge::CxxTarget {
-    /// Returns the output type of the target as a u8 discriminant.
-    pub fn output_type(&self) -> u8 {
-        crate::bridge::output_type_u8(self)
+impl crate::bridge::CxxItem {
+    /// Returns the underlying `CxxTarget` if this item is a `Target`.
+    pub fn as_target(&self) -> Option<&crate::bridge::CxxTarget> {
+        // Safety: AsTarget returns either null or a valid Target pointer for the
+        // lifetime of the session.
+        unsafe { self.AsTarget().as_ref() }
     }
 
-    /// Returns the settings for the target.
+    /// Returns the settings for the item.
     pub fn settings(&self) -> &crate::Settings {
-        // Safety: Settings pointer is always valid and non-null on constructed Targets.
+        // Safety: Settings pointer is always valid and non-null on constructed Items.
         unsafe { self.settings_cxx().as_ref() }.unwrap()
     }
 
-    /// Returns the toolchain label for the target.
+    /// Returns the toolchain label for the item.
     pub fn toolchain(&self) -> types::LabelRef<'_> {
         self.settings().toolchain_label().as_ref()
     }
 
-    /// Returns the Starlark evaluation session associated with this target.
+    /// Returns the Starlark evaluation session associated with this item.
     pub fn session(&self) -> &'static crate::Session {
         crate::bridge::starlark_session(self)
+    }
+}
+
+impl crate::bridge::CxxTarget {
+    /// Returns the output type of the target as a u8 discriminant.
+    pub fn output_type(&self) -> u8 {
+        crate::bridge::output_type_u8(self)
     }
 }
 

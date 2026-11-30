@@ -1,3 +1,5 @@
+//:config
 //:custom_shared
 //:non_starlark
+//:pool
 //:first.txt

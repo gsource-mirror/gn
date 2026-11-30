@@ -33,16 +33,17 @@ pub struct FrozenRule<C: EvalContextAttrExt> {
     pub(crate) _phantom: PhantomData<C>,
 }
 
-// Safety: FrozenRule does not automatically derive Send and Sync because of C.
-// But it only contains C inside PhantomData, so Send and Sync are actually
-// safe.
+// Safety: FrozenRule does not automatically derive Send because of C, but C is only in PhantomData.
 unsafe impl<C: EvalContextAttrExt> Send for FrozenRule<C> {}
+// Safety: FrozenRule does not automatically derive Sync because of C, but C is only in PhantomData.
 unsafe impl<C: EvalContextAttrExt> Sync for FrozenRule<C> {}
 
+// Safety: `FrozenRule` has no lifetime parameters and is `'static` (bounded by `C: 'static`).
 unsafe impl<'v, C: EvalContextAttrExt> ProvidesStaticType<'v> for FrozenRule<C> {
     type StaticType = Self;
 }
 
+// Safety: FrozenRule only holds frozen values and contains no GC-traced Starlark values.
 unsafe impl<'v, C: EvalContextAttrExt> starlark::values::Trace<'v> for FrozenRule<C> {
     fn trace(&mut self, _tracer: &starlark::values::Tracer<'v>) {}
 }

@@ -110,6 +110,7 @@ impl std::fmt::Display for File {
     }
 }
 
+// Safety: File only holds a &'static str and contains no Starlark heap values to trace.
 unsafe impl<'v> Trace<'v> for File {
     fn trace(&mut self, _tracer: &Tracer<'v>) {}
 }

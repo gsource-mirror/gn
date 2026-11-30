@@ -21,10 +21,13 @@ const _: () = {
 // Hardcoded stable IDs for builtin providers.
 // These are verified by a unit test to guarantee correctness and prevent drift.
 pub(crate) const DEFAULT_INFO_ID: TypeInstanceId =
+    // Safety: TypeInstanceId has the same size and alignment as u64 (checked above).
     unsafe { std::mem::transmute::<u64, TypeInstanceId>(6904120031855430705) };
 pub(crate) const INPUTS_INFO_ID: TypeInstanceId =
+    // Safety: TypeInstanceId has the same size and alignment as u64 (checked above).
     unsafe { std::mem::transmute::<u64, TypeInstanceId>(10321705343315126159) };
 pub(crate) const SUBSTITUTIONS_INFO_ID: TypeInstanceId =
+    // Safety: TypeInstanceId has the same size and alignment as u64 (checked above).
     unsafe { std::mem::transmute::<u64, TypeInstanceId>(8875227055924591575) };
 
 /// Holds the global built-in provider types and default instances created at

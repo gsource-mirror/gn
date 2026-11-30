@@ -69,6 +69,42 @@
       "parentUuid": "a3b1e42c_60c117b6",
       "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "edca73d3_d60303ba",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T03:04:27Z",
+      "side": 1,
+      "message": "Ah, I\u0027d been assuming that since I hadn\u0027t heard about it before now there either weren\u0027t issues, or that the issues had been relatively easily resolved. I see now that that assumption was wrong.\n\n\u003e Either gate each new breaking change with a flag, or ask us before to verify if this can be avoided.\n\nI think this is a great policy. Though I am wondering who \"us\" should be. I\u0027d prefer not just contacting fuchsia, since I imagine there\u0027s other people who might have similar concerns. I\u0027m thinking either the existing `gn-dev` mailing list, or creating a new similar mailing list `gn-users` or something? WDYT?",
+      "parentUuid": "df0ae59a_141b9d77",
+      "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b8df07e5_857f7f41",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-11-30T03:04:27Z",
+      "side": 1,
+      "message": "Sorry for the late review. I agree that it\u0027s fine to land this CL since `compatibility_level` hasn\u0027t yet landed. `temporary_` SGTM, please create a tracking bug to remove the flag from this repo if you haven\u0027t already and comment it here.",
+      "parentUuid": "055ac8ac_731c98bf",
+      "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

@@ -18,6 +18,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "3278a0b7_f3645923",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4251727
+      },
+      "writtenOn": "2026-11-30T05:12:04Z",
+      "side": 1,
+      "message": "I appreciate the feedback. I\u0027ve simplified the change to focus on the original bug. I still need to verify this on chromium/src to ensure that it doesn\u0027t change any existing formatting.",
+      "parentUuid": "9363bb1a_41a21aeb",
+      "revId": "0c73c1947a31cfd40c0c9d4cd9c12f87944d45fa",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0f32d168_15cd34c3",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-30T04:50:25Z",
       "side": 1,
       "message": "Could you also add a test case for:\n```\nimport(\"//a\")\n# comment attached to C\nimport(\"//c\")\nimport(\"//b\")\n```",
+      "revId": "0c73c1947a31cfd40c0c9d4cd9c12f87944d45fa",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6daf7cea_0f57a131",
+        "filename": "src/gn/format_test_data/075.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 4251727
+      },
+      "writtenOn": "2026-11-30T05:12:04Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "0f32d168_15cd34c3",
       "revId": "0c73c1947a31cfd40c0c9d4cd9c12f87944d45fa",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

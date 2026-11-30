@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f9ee0c6d_7a773f41",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4251727
+      },
+      "writtenOn": "2026-11-30T05:12:04Z",
+      "side": 1,
+      "message": "I simplified to the change to eliminate any behavioral shift.",
+      "revId": "ee8bac6e96226b344578b0580c3c0e9272ccbc81",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

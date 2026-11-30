@@ -21,8 +21,8 @@ uint8_t output_type_u8(const Target& target) {
   return static_cast<uint8_t>(target.output_type());
 }
 
-const Session& starlark_session(const Target& target) {
-  return target.settings()->build_settings()->starlark_session();
+const Session& starlark_session(const Item& item) {
+  return item.settings()->build_settings()->starlark_session();
 }
 
 Target* create_target(Scope& scope,
@@ -43,13 +43,18 @@ void register_dependency(Target& target,
                          rust::Str name,
                          rust::Str toolchain_package,
                          rust::Str toolchain_name) {
-  target.starlark_deps().push_back(LabelTargetPair(
+  target.starlark_deps().emplace_back(
       Label(SourceDir(std::string_view(package)), std::string_view(name),
             SourceDir(std::string_view(toolchain_package)),
-            std::string_view(toolchain_name))));
+            std::string_view(toolchain_name)));
 }
 
-const Target& label_target_pair_target(const LabelTargetPair& pair) {
+const Item& label_item_pair_item(const LabelItemPair& pair) {
+  DCHECK(pair.ptr);
+  return *pair.ptr;
+}
+
+const Item& label_target_pair_item(const LabelTargetPair& pair) {
   DCHECK(pair.ptr);
   return *pair.ptr;
 }

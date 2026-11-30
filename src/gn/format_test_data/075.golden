@@ -1,5 +1,6 @@
-# This tests for a case where formatting did not reach a fixed point after a
-# single run of formatting.
+# This tests sorting imports with leading comments, including reaching a fixed
+# point in a single run and preserving blank lines after commented import
+# groups.
 
 import("stuff.gni")
 
@@ -10,3 +11,22 @@ import("//build/config/ios/ios_sdk_overrides.gni")
 # mac_sdk_overrides.gni insures that this doesn't trigger an unused argument
 # warning.
 import("//build/config/mac/mac_sdk_overrides.gni")
+
+if (condition) {
+  import("a.gni")
+
+  # Comment on imports inside a block.
+  import("z.gni")
+
+  # Single commented import before a statement.
+  import("more_stuff.gni")
+
+  x = 1
+}
+
+import("//a")
+
+import("//b")
+
+# comment attached to C
+import("//c")

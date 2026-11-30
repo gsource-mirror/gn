@@ -688,8 +688,6 @@ void Printer::SortImports(std::vector<std::unique_ptr<PARSENODE>>& statements) {
       const PARSENODE* node = statements[i].get();
       int line_number =
           prev ? prev->GetRange().end().line_number() + 1 : start_line;
-      if (node->comments() && !node->comments()->before().empty())
-        line_number++;
       const_cast<FunctionCallNode*>(node->AsFunctionCall())
           ->SetNewLocation(line_number);
       prev = node;
@@ -783,8 +781,10 @@ bool Printer::ShouldAddBlankLineInBetween(const ParseNode* a,
 
   // If they're already separated by 1 or more lines, then we want to keep a
   // blank line.
-  // Always put a blank line before a block comment.
-  if ((b_range.begin().line_number() > a_end + 1) || b->AsBlockComment()) {
+  // Always put a blank line before a block comment or a node with leading
+  // comments.
+  if ((b_range.begin().line_number() > a_end + 1) || b->AsBlockComment() ||
+      (b->comments() && !b->comments()->before().empty())) {
     return true;
   }
 

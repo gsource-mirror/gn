@@ -12,11 +12,11 @@ use starlark::{
     eval::{Arguments, Evaluator, ParametersSpec, ParametersSpecParam},
     values::{
         Freeze, FreezeResult, Freezer, FrozenHeap, FrozenValue, FrozenValueTyped, StarlarkValue,
-        Value, ValueLike,
+        Value, ValueLike as _,
     },
 };
 use starlark_derive::{starlark_value, NoSerialize};
-use types::EvaluatorContextExt;
+use types::EvaluatorContextExt as _;
 pub use types::OutputType;
 
 use crate::frozen_rule::FrozenRule;
@@ -43,16 +43,18 @@ pub struct Rule<'v, C: EvalContextAttrExt> {
     _phantom: PhantomData<C>,
 }
 
-// Safety: Rule does not automatically derive Send and Sync because of C.
-// But it only contains C inside PhantomData, so Send and Sync are actually
-// safe.
+// Safety: Rule does not automatically derive Send because of C, but C is only in PhantomData.
 unsafe impl<'v, C: EvalContextAttrExt> Send for Rule<'v, C> {}
+// Safety: Rule does not automatically derive Sync because of C, but C is only in PhantomData.
 unsafe impl<'v, C: EvalContextAttrExt> Sync for Rule<'v, C> {}
 
+// Safety: `Rule` has no lifetime parameters other than `'v`, and `StaticType` is
+// `Self` with `'v` substituted by `'static`, guaranteeing identical memory layout.
 unsafe impl<'v, C: EvalContextAttrExt> ProvidesStaticType<'v> for Rule<'v, C> {
     type StaticType = Rule<'static, C>;
 }
 
+// Safety: Traces all Starlark values contained in Rule.
 unsafe impl<'v, C: EvalContextAttrExt> starlark::values::Trace<'v> for Rule<'v, C> {
     fn trace(&mut self, tracer: &starlark::values::Tracer<'v>) {
         self.implementation.trace(tracer);
@@ -188,7 +190,7 @@ where
         _eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<()> {
         let signature = build_signature(variable_name, &self.schema, self.builtin.is_some());
-        let _ = self.once_named.set((variable_name.to_owned(), signature));
+        drop(self.once_named.set((variable_name.to_owned(), signature)));
         Ok(())
     }
 

@@ -13,7 +13,7 @@ use starlark::{
     values::{FrozenHeap, FrozenValue, StarlarkValue, Value},
 };
 use starlark_derive::{starlark_value, NoSerialize};
-use types::{EvaluatorContextExt, Scope, TargetRef};
+use types::{EvaluatorContextExt as _, Scope as _, TargetRef as _};
 
 use crate::rule::{build_signature, OutputType};
 
@@ -29,20 +29,21 @@ pub struct FrozenRule<C: EvalContextAttrExt> {
     pub(crate) implementation: FrozenValue,
     pub(crate) name: String,
     pub(crate) signature: ParametersSpec<FrozenValue>,
-    pub(crate) parent: Option<&'static FrozenRule<C>>,
+    pub(crate) parent: Option<&'static Self>,
     pub(crate) _phantom: PhantomData<C>,
 }
 
-// Safety: FrozenRule does not automatically derive Send and Sync because of C.
-// But it only contains C inside PhantomData, so Send and Sync are actually
-// safe.
+// Safety: FrozenRule does not automatically derive Send because of C, but C is only in PhantomData.
 unsafe impl<C: EvalContextAttrExt> Send for FrozenRule<C> {}
+// Safety: FrozenRule does not automatically derive Sync because of C, but C is only in PhantomData.
 unsafe impl<C: EvalContextAttrExt> Sync for FrozenRule<C> {}
 
+// Safety: `FrozenRule` has no lifetime parameters and is `'static` (bounded by `C: 'static`).
 unsafe impl<'v, C: EvalContextAttrExt> ProvidesStaticType<'v> for FrozenRule<C> {
-    type StaticType = FrozenRule<C>;
+    type StaticType = Self;
 }
 
+// Safety: FrozenRule only holds frozen values and contains no GC-traced Starlark values.
 unsafe impl<'v, C: EvalContextAttrExt> starlark::values::Trace<'v> for FrozenRule<C> {
     fn trace(&mut self, _tracer: &starlark::values::Tracer<'v>) {}
 }
@@ -141,6 +142,6 @@ impl<C: EvalContextAttrExt> starlark::values::AllocFrozenValue for FrozenRule<C>
 
 impl<C: EvalContextAttrExt> fmt::Display for FrozenRule<C> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "<rule: {}>", &self.name)
+        write!(f, "<rule: {}>", self.name)
     }
 }

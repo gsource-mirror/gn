@@ -101,11 +101,11 @@ impl TryFrom<OwnedFrozenValue> for Providers {
                 },
                 crate::builtins::SUBSTITUTIONS_INFO_ID => {
                     // GnSubstitutionsInfo(substitutions = struct)
-                    // Safety: We already checked it was frozen earlier.
                     let substitutions_val = instance.values[0].unwrap();
-                    let substitutions_struct = FrozenStructRef::from_value(unsafe {
-                        substitutions_val.unpack_frozen().unwrap_unchecked()
-                    })
+                    let substitutions_struct = FrozenStructRef::from_value(
+                        // Safety: We already checked it was frozen earlier.
+                        unsafe { substitutions_val.unpack_frozen().unwrap_unchecked() },
+                    )
                     .ok_or_else(|| {
                         starlark::Error::from(
                             crate::errors::Error::GnSubstitutionsInfoSubstitutionsMustBeStruct(

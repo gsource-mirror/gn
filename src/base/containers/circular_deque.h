@@ -1092,7 +1092,7 @@ class circular_deque {
 #endif
 };
 
-// Implementations of base::Erase[If] (see base/stl_util.h).
+// Implementations of base::Erase[If].
 template <class T, class Value>
 void Erase(circular_deque<T>& container, const Value& value) {
   container.erase(std::remove(container.begin(), container.end(), value),

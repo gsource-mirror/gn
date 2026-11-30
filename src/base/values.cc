@@ -16,7 +16,6 @@
 #include "base/json/json_writer.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/stl_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 
@@ -1260,7 +1259,7 @@ void ListValue::AppendStrings(const std::vector<std::u16string>& in_values) {
 
 bool ListValue::AppendIfNotPresent(std::unique_ptr<Value> in_value) {
   DCHECK(in_value);
-  if (ContainsValue(list_, *in_value))
+  if (std::ranges::find(list_, *in_value) != list_.end())
     return false;
 
   list_.push_back(std::move(*in_value));

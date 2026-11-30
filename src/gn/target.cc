@@ -8,7 +8,6 @@
 
 #include <algorithm>
 
-#include "base/stl_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "gn/c_tool.h"
@@ -132,7 +131,7 @@ bool EnsureFileIsGeneratedByDependency(const Target* target,
       const char* tool_name;
       if (!target->GetOutputFilesForSource(source, &tool_name, &source_outputs))
         continue;
-      if (base::ContainsValue(source_outputs, file))
+      if (std::ranges::find(source_outputs, file) != source_outputs.end())
         return true;
     }
   }

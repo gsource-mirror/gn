@@ -2,7 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "base/stl_util.h"
+#include <algorithm>
+
 #include "gn/functions.h"
 #include "gn/parse_tree.h"
 #include "gn/scope.h"
@@ -95,7 +96,8 @@ Value RunProcessFileTemplate(Scope* scope,
   }
 
   auto& types = subst.required_types();
-  if (base::ContainsValue(types, &SubstitutionSourceTargetRelative)) {
+  if (std::ranges::find(types, &SubstitutionSourceTargetRelative) !=
+      types.end()) {
     *err = Err(template_arg, "Not a valid substitution type for the function.");
     return Value();
   }

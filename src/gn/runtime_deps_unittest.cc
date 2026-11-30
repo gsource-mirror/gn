@@ -6,7 +6,8 @@
 
 #include <stddef.h>
 
-#include "base/stl_util.h"
+#include <algorithm>
+
 #include "gn/scheduler.h"
 #include "gn/target.h"
 #include "gn/test_with_scheduler.h"
@@ -96,24 +97,28 @@ TEST_F(RuntimeDeps, Libs) {
   EXPECT_TRUE(MakePair("./main", &main) == result[0]);
 
   // The rest of the ordering is undefined. First the data files.
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("../../stat.dat", &stat)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../stat.dat", &stat)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../shared.dat", &shared)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../shared.dat",
+                                                 &shared)) != result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../loadable.dat", &loadable)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../loadable.dat",
+                                                 &loadable)) != result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("../../set.dat", &set)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../set.dat", &set)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("../../main.dat", &main)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../main.dat", &main)) !=
+              result.end())
       << GetVectorDescription(result);
 
   // Check the static library and loadable module.
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("./libshared.so", &shared)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("./libshared.so", &shared)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("./libloadable.so", &loadable)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("./libloadable.so",
+                                                 &loadable)) != result.end())
       << GetVectorDescription(result);
 }
 
@@ -169,10 +174,11 @@ TEST_F(RuntimeDeps, ExeDataDep) {
   EXPECT_TRUE(MakePair("./main", &main) == result[0]);
 
   // The rest of the ordering is undefined.
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("./datadep", &datadep)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("./datadep", &datadep)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../final_in.dat", &final_in)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../final_in.dat",
+                                                 &final_in)) != result.end())
       << GetVectorDescription(result);
 }
 
@@ -284,22 +290,25 @@ TEST_F(RuntimeDeps, ActionOutputs) {
   EXPECT_TRUE(MakePair("./main", &main) == result[0]);
 
   // The rest of the ordering is undefined.
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../datadep.data", &datadep)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../datadep.data",
+                                                 &datadep)) != result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(
-      result, MakePair("../../datadep_copy.data", &datadep_copy)))
+  EXPECT_TRUE(std::ranges::find(
+                  result, MakePair("../../datadep_copy.data", &datadep_copy)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../datadep.output", &datadep)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../datadep.output",
+                                                 &datadep)) != result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(
-      result, MakePair("../../datadep_copy.output", &datadep_copy)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../datadep_copy.output",
+                                                 &datadep_copy)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("../../dep.data", &dep)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../dep.data", &dep)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../dep_copy/data/", &dep_copy)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../dep_copy/data/",
+                                                 &dep_copy)) != result.end())
       << GetVectorDescription(result);
 
   // Explicitly asking for the runtime deps of an action target only includes
@@ -403,15 +412,18 @@ TEST_F(RuntimeDeps, CreateBundle) {
   // The rest of the ordering is undefined.
 
   // The framework bundle's internal dependencies should not be included.
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("Bundle.framework/", &bundle)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("Bundle.framework/",
+                                                 &bundle)) != result.end())
       << GetVectorDescription(result);
   // But direct data and data dependencies should be.
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("./datadep", &data_dep)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("./datadep", &data_dep)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("../../dd.data", &data_dep)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../dd.data", &data_dep)) !=
+              result.end())
       << GetVectorDescription(result);
-  EXPECT_TRUE(base::ContainsValue(result, MakePair("../../b.data", &bundle)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../b.data", &bundle)) !=
+              result.end())
       << GetVectorDescription(result);
 }
 
@@ -438,8 +450,8 @@ TEST_F(RuntimeDeps, Dupe) {
   // The results should be the executable and the copy output.
   std::vector<std::pair<OutputFile, const Target*>> result =
       ComputeRuntimeDeps(&target);
-  EXPECT_TRUE(
-      base::ContainsValue(result, MakePair("../../action.output", &action)))
+  EXPECT_TRUE(std::ranges::find(result, MakePair("../../action.output",
+                                                 &action)) != result.end())
       << GetVectorDescription(result);
 }
 

@@ -4,7 +4,8 @@
 
 #include "gn/action_target_generator.h"
 
-#include "base/stl_util.h"
+#include <algorithm>
+
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "gn/build_settings.h"
@@ -90,8 +91,9 @@ void ActionTargetGenerator::DoRun() {
   // together.
   const auto& required_args_substitutions =
       target_->action_values().args().required_types();
-  bool has_rsp_file_name = base::ContainsValue(required_args_substitutions,
-                                               &SubstitutionRspFileName);
+  bool has_rsp_file_name = std::ranges::find(required_args_substitutions,
+                                             &SubstitutionRspFileName) !=
+                           required_args_substitutions.end();
   if (target_->action_values().uses_rsp_file() && !has_rsp_file_name) {
     *err_ = Err(
         function_call_, "Missing {{response_file_name}} in args.",

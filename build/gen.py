@@ -561,7 +561,9 @@ def WriteGNNinja(path, platform, host, options, args_list):
         '-Wextra',
         '-Wno-unused-parameter',
 
+        '-Wdeprecated',
         '-Wextra-semi',
+        '-Wimplicit-fallthrough',
         '-Wundef',
 
         '-std=c++23'
@@ -587,13 +589,6 @@ def WriteGNNinja(path, platform, host, options, args_list):
 
       if not options.no_static_libstdcpp:
         ldflags.append('-static-libstdc++')
-
-      cflags.extend([
-        '-Wno-implicit-fallthrough',
-        '-Wno-format',             # Use of %llx, which is supported by _UCRT, false positive
-        '-Wno-strict-aliasing',    # Dereferencing punned pointer
-        '-Wno-cast-function-type', # Casting FARPROC to RegDeleteKeyExPtr
-      ])
 
     elif platform.is_darwin():
       # Feel free to bump this value whenever you want, as long as all non-EOL

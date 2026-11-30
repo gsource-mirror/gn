@@ -17,6 +17,24 @@
       "isAi": true,
       "revId": "c1d110c4175163b019adf4aa19056251b0b1253c",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d2539d9e_d152622e",
+        "filename": "src/gn/command_desc.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-11-30T05:25:38Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "27eaf399_b9b83cc4",
+      "revId": "c1d110c4175163b019adf4aa19056251b0b1253c",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

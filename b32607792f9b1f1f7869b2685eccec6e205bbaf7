@@ -55,6 +55,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "fb9ef28f_4dd31673",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 184,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-01T04:21:37Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "44683598_69dcb7f1",
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "56a72488_9afdd926",
@@ -73,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "a9c5a3c0_7005a5bb",
+        "filename": "src/gn/starlark/crates/testutils/src/eval_context.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 155,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-01T04:21:37Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "56a72488_9afdd926",
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "4b5d194f_2babe143",
@@ -87,6 +123,24 @@
       "side": 1,
       "message": "Now that `builtin_attrs()` and `TargetAttrExt::deps()` no longer take `session`, `TargetRef::Session` appears to be unused except for the `Session \u003d C::Session` bound in `rule/src/implementation.rs:52`.\n\nCould we remove `type Session` here as well (like `type Cxx`), along with the `Session` import and the associated `type Session \u003d ...` impls / trait bound?",
       "isAi": true,
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f431c6e3_8bc29a2b",
+        "filename": "src/gn/starlark/crates/types/src/target_ref.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 27,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-01T04:21:37Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "4b5d194f_2babe143",
       "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

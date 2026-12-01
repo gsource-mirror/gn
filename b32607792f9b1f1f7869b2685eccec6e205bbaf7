@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6b6d4c98_7599895a",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-01T04:08:44Z",
+      "side": 1,
+      "message": "My plan is not to move target ownership out of FakeSession. Because the plan is to have it owned by C++, that means that there isn\u0027t really a place to store it, so FakeSession is probably the best place.",
+      "parentUuid": "2c16a4e2_5383da7e",
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "44683598_69dcb7f1",

@@ -35,6 +35,24 @@
       "parentUuid": "c43d16e7_e8cfbf94",
       "revId": "13b864f9e2133a02081def9e605ed723e89d72c7",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2718ee44_eabf4ca2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-01T05:00:01Z",
+      "side": 1,
+      "message": "The group membership changes have been approved and propagated, so you should be able to access and review this CL now. Could you please take a look when you have a chance?",
+      "parentUuid": "e5926933_7929b0ae",
+      "revId": "13b864f9e2133a02081def9e605ed723e89d72c7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

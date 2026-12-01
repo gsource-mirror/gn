@@ -39,6 +39,25 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "8fdb15e3_a5f6b526",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-01T05:10:39Z",
+      "side": 1,
+      "message": "That makes sense — keeping `targets` on `FakeSession` sounds reasonable. Could we just update this sentence in the commit message before submitting (since it currently says the test session won\u0027t own the targets)?",
+      "parentUuid": "6b6d4c98_7599895a",
+      "isAi": true,
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "44683598_69dcb7f1",
         "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
         "patchSetId": 2

@@ -71,7 +71,7 @@ impl EvalContext {
     pub fn new_rule_impl(session: &'static crate::session::Session, target: TargetRef) -> Self {
         Self {
             session,
-            package: target.0.label().package(),
+            package: target.package(),
             kind: EvalContextKind::RuleImpl {
                 state: RefCell::new(CtxState::new(target)),
             },
@@ -106,7 +106,7 @@ impl types::EvalContext for EvalContext {
                 unreachable!("There is no current file during bzl file evaluation")
             },
             EvalContextKind::RuleImpl { state, .. } => {
-                let target: &'static Target = state.borrow().target.0;
+                let target = state.borrow().target;
                 target.toolchain()
             },
         }
@@ -231,12 +231,18 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
                 );
             }
         }
-        self.session.register_target(crate::target::Target {
-            cxx: cxx.into_ref().get_ref(),
-            rule: typed_rule.as_ref(),
-            attrs,
-            evaluated: Default::default(),
-        });
+        // Safety: We generated the target with init_rust=false, and thus
+        // claim_rust_target_storage() is safe.
+        unsafe {
+            std::ptr::write(
+                cxx.as_mut().claim_rust_target_storage(),
+                Target {
+                    rule: typed_rule.as_ref(),
+                    attrs,
+                    evaluated: Default::default(),
+                },
+            );
+        }
         Ok(())
     }
 }

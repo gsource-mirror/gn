@@ -105,6 +105,42 @@
       "parentUuid": "055ac8ac_731c98bf",
       "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "10e971b6_6709a680",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-01T15:23:35Z",
+      "side": 1,
+      "message": "I think asking on `gn-dev` for reviewers to take a look for any breaking change would be a good idea. Not sure a separate `gn-users` mailing would be much useful, most interested parties are already following `gn-dev`.",
+      "parentUuid": "edca73d3_d60303ba",
+      "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "86b5861d_0f8dd7a3",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-01T15:23:35Z",
+      "side": 1,
+      "message": "I did change the prefix to use `temporary_` and fixed a few tests. Please take another look.",
+      "parentUuid": "b8df07e5_857f7f41",
+      "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

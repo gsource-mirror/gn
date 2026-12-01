@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2c16a4e2_5383da7e",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-01T02:46:55Z",
+      "side": 1,
+      "message": "Minor mismatch with the current test implementation: `FakeSession` still owns `targets: RwLock\u003cHashSet\u003cFakeTargetRef\u003e\u003e` in this CL (and `FakeTarget` now holds a `Weak\u003cFakeSession\u003e` back-pointer to call `session.get_target()`).\n\nIf the plan is to move target ownership out of `FakeSession` in a follow-up CL (e.g. moving `targets` to `FakeEvalContext`), could we reword this line to reflect that this CL removes `Session` threading / `types::Session::get_target()` rather than removing ownership from `FakeSession` yet?",
+      "isAi": true,
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "44683598_69dcb7f1",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 184,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-01T02:46:55Z",
+      "side": 1,
+      "message": "Nit: Like in `deps()` below, consider hoisting `let session \u003d self.0.session();` once near `let settings \u003d self.0.settings();` and reusing it here and in `public_deps()` below to avoid crossing the C++ FFI boundary per dependency.",
+      "isAi": true,
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "56a72488_9afdd926",
+        "filename": "src/gn/starlark/crates/testutils/src/eval_context.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 155,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-01T02:46:55Z",
+      "side": 1,
+      "message": "Nit: `FakeTarget::empty(\u0026self.session, \u0026self.package, target_name)` below already constructs the exact same `label`, so this `let label \u003d ...` binding and the `label,` field initializer can be omitted.",
+      "isAi": true,
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4b5d194f_2babe143",
+        "filename": "src/gn/starlark/crates/types/src/target_ref.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 27,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-01T02:46:55Z",
+      "side": 1,
+      "message": "Now that `builtin_attrs()` and `TargetAttrExt::deps()` no longer take `session`, `TargetRef::Session` appears to be unused except for the `Session \u003d C::Session` bound in `rule/src/implementation.rs:52`.\n\nCould we remove `type Session` here as well (like `type Cxx`), along with the `Session` import and the associated `type Session \u003d ...` impls / trait bound?",
+      "isAi": true,
+      "revId": "b32607792f9b1f1f7869b2685eccec6e205bbaf7",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

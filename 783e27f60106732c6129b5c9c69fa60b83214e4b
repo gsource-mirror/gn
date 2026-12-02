@@ -1,0 +1,58 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e8ca860d_8b8f8846",
+        "filename": "src/gn/starlark/crates/ffi/src/eval_context.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 162,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-02T07:11:02Z",
+      "side": 1,
+      "message": "`OutputType::LoadableModule` is missing from this allowlist, which is inconsistent with `OutputType::can_be_parent()` and `OutputType::attrs()` (a rule inheriting from `loadable_module` can be defined, but invoking it fails with `RuleCannotBeCalled`). Should `OutputType::LoadableModule` be added here?",
+      "isAi": true,
+      "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0bc980ba_9874040a",
+        "filename": "src/gn/starlark/crates/ffi/src/eval_context.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 198,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-02T07:11:02Z",
+      "side": 1,
+      "message": "This `todo!()` will panic GN if Starlark calls `config(...)` (and the message still says \"Bundles\" from the arm above). Could we replace this with `return disallow(...)` (or merge it into the `Some(other)` arm) and add a test verifying that disallowed rules return `RuleCannotBeCalled`?\n\nMinor nits on the messages above/below: capitalization of \"Starlark\" vs \"starlark\" is mixed, and \"describing your use case\" may read a bit softer than \"justify why you want it\".",
+      "isAi": true,
+      "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "42f21caf_ccaa5e8a",
+        "filename": "src/gn/starlark/crates/types/src/output_type.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 176,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-02T07:11:02Z",
+      "side": 1,
+      "message": "Nit: Consider adding a unit test in `mod tests` covering `OutputType::from_u8` for `Config`, `Pool`, and `Toolchain` (since `MAX` was bumped here).",
+      "isAi": true,
+      "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

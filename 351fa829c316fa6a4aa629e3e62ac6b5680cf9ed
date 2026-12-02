@@ -70,6 +70,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ae55ce54_14dee0c1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-02T08:21:55Z",
+      "side": 1,
+      "message": "Also, this is simply not possible because the values are not available at `gn gen` time (they are computed during target resolution, i.e. after `BUILD.gn` evaluation has completed).",
+      "parentUuid": "d83e6141_eda982b5",
+      "revId": "351fa829c316fa6a4aa629e3e62ac6b5680cf9ed",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d93c178e_4aba4c39",

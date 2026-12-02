@@ -50,6 +50,23 @@
       "message": "@bigsleep423@gmail.com what is your justification for your -1 here?",
       "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2ea8a755_e3603eb4",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 4
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 5263125
+      },
+      "writtenOn": "2026-12-02T09:07:25Z",
+      "side": 1,
+      "message": "LGTM!",
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

@@ -16,6 +16,23 @@
       "message": "Rebased and addressed failures. PTAL, thanks!",
       "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "79a05bf8_d126bbb1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 4
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-02T01:42:42Z",
+      "side": 1,
+      "message": "@digit@google.com what would be the next steps here. Thanks!",
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

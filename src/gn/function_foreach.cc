@@ -2,6 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include <stddef.h>
+#include <stdint.h>
+
+#include <string>
+#include <string_view>
+#include <vector>
+
 #include "gn/err.h"
 #include "gn/functions.h"
 #include "gn/parse_tree.h"
@@ -10,18 +17,24 @@
 namespace functions {
 
 const char kForEach[] = "foreach";
-const char kForEach_HelpShort[] = "foreach: Iterate over a list.";
+const char kForEach_HelpShort[] =
+    "foreach: Iterate over a list or range of integers.";
 const char kForEach_Help[] =
-    R"(foreach: Iterate over a list.
+    R"(foreach: Iterate over a list or range of integers.
 
-    foreach(<loop_var>, <list>) {
+    foreach(<loop_var>, <list_or_count>) {
       <loop contents>
     }
 
-  Executes the loop contents block over each item in the list, assigning the
-  loop_var to each item in sequence. The <loop_var> will be a copy so assigning
-  to it will not mutate the list. The loop will iterate over a copy of <list>
-  so mutating it inside the loop will not affect iteration.
+  When the second argument is a list, executes the loop contents block over
+  each item in the list, assigning <loop_var> to each item in sequence. The
+  <loop_var> will be a copy so assigning to it will not mutate the list. The
+  loop will iterate over a copy of the list so mutating it inside the loop will
+  not affect iteration.
+
+  When the second argument is a non-negative integer, executes the loop
+  contents block that many times, assigning <loop_var> to 0, 1, ..., count - 1
+  in sequence.
 
   The block does not introduce a new scope, so that variable assignments inside
   the loop will be visible once the loop terminates.
@@ -31,7 +44,7 @@ const char kForEach_Help[] =
   variable will no longer be in scope, and the previous value (if any) will be
   restored.
 
-Example
+Examples
 
   mylist = [ "a", "b", "c" ]
   foreach(i, mylist) {
@@ -42,6 +55,15 @@ Example
   a
   b
   c
+
+  foreach(i, 3) {
+    print(i)
+  }
+
+  Prints:
+  0
+  1
+  2
 )";
 
 Value RunForEach(Scope* scope,
@@ -64,15 +86,25 @@ Value RunForEach(Scope* scope,
   }
   std::string_view loop_var(identifier->value().value());
 
-  // Extract the list to iterate over. Always copy in case the code changes
-  // the list variable inside the loop.
-  Value list_value = args_vector[1]->Execute(scope, err);
+  // Extract the list or integer to iterate over. Always copy in case the code
+  // changes the variable inside the loop.
+  const Value iterable_value = args_vector[1]->Execute(scope, err);
   if (err->has_error())
     return Value();
-  list_value.VerifyTypeIs(Value::Type::LIST, err);
-  if (err->has_error())
+  if (iterable_value.type() != Value::LIST &&
+      iterable_value.type() != Value::INTEGER) {
+    *err = Err(args_vector[1].get(), "This is not a list or an integer.",
+               std::string("Instead I see a ") +
+                   Value::DescribeType(iterable_value.type()) + " = " +
+                   iterable_value.ToString(true));
     return Value();
-  const std::vector<Value>& list = list_value.list_value();
+  }
+  if (iterable_value.type() == Value::INTEGER &&
+      iterable_value.int_value() < 0) {
+    *err = Err(args_vector[1].get(), "Negative loop count.",
+               "You gave me " + iterable_value.ToString(true) + ".");
+    return Value();
+  }
 
   // Block to execute.
   const BlockNode* block = function->block();
@@ -88,8 +120,15 @@ Value RunForEach(Scope* scope,
   if (old_loop_value_ptr)
     old_loop_value = *old_loop_value_ptr;
 
-  for (const auto& cur : list) {
-    scope->SetValue(loop_var, cur, function);
+  const std::vector<Value>* list = iterable_value.type() == Value::LIST
+                                       ? &iterable_value.list_value()
+                                       : nullptr;
+  int64_t count =
+      list ? static_cast<int64_t>(list->size()) : iterable_value.int_value();
+  for (int64_t i = 0; i < count; ++i) {
+    scope->SetValue(loop_var,
+                    list ? (*list)[static_cast<size_t>(i)] : Value(function, i),
+                    function);
     block->Execute(scope, err);
     if (err->has_error())
       return Value();

@@ -178,14 +178,18 @@ target should only be declared in certain circumstances.
 
 ### Looping
 
-You can iterate over a list with `foreach`. This is discouraged. Most things
-the build should do can normally be expressed without doing this, and if you
-find it necessary it may be an indication you're doing too much work in the
-metabuild.
+You can iterate over a list or a range of integers with `foreach`. This is
+discouraged. Most things the build should do can normally be expressed without
+doing this, and if you find it necessary it may be an indication you're doing
+too much work in the metabuild.
 
 ```
 foreach(i, mylist) {
   print(i)  # Note: i is a copy of each element, not a reference to it.
+}
+
+foreach(i, 4) {
+  print(i)  # Prints 0, 1, 2, 3.
 }
 ```
 

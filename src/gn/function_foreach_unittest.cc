@@ -98,3 +98,75 @@ TEST(FunctionForeach, ListModification) {
   EXPECT_EQ("1\n2\n[1, 2, 3, 4]\n", setup.print_output());
   setup.print_output().clear();
 }
+
+TEST(FunctionForeach, IntegerRange) {
+  TestWithScope setup;
+  TestParseInput input(
+      "n = 0\n"
+      "foreach(_i, n) {\n"
+      "  print(_i)\n"
+      "}\n"
+      "foreach(_i, 4) {\n"
+      "  print(_i)\n"
+      "}\n"
+      "foreach(_i, 1 + 2) {\n"
+      "  print(\"hi\")\n"
+      "}\n");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+
+  EXPECT_EQ("0\n1\n2\n3\nhi\nhi\nhi\n", setup.print_output());
+  EXPECT_TRUE(setup.scope()->CheckForUnusedVars(&err));
+  EXPECT_SUCCESS(err);
+  EXPECT_EQ(nullptr, setup.scope()->GetValue("_i"));
+}
+
+TEST(FunctionForeach, IntegerRangeCollisionAndMutation) {
+  TestWithScope setup;
+  TestParseInput input(
+      "n = 3\n"
+      "i = 6\n"
+      "foreach(i, n) {\n"
+      "  print(i)\n"
+      "  i = 99\n"
+      "  n = 10\n"
+      "}\n"
+      "print(\"$i $n\")\n");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+
+  EXPECT_EQ("0\n1\n2\n6 10\n", setup.print_output());
+  EXPECT_TRUE(setup.scope()->CheckForUnusedVars(&err));
+  EXPECT_SUCCESS(err);
+}
+
+TEST(FunctionForeach, InvalidIterable) {
+  struct TestCase {
+    const char* code;
+    const char* expected_error;
+  };
+  const TestCase cases[] = {
+      {"foreach(_i, -1) { print(_i) }\n", "Negative loop count."},
+      {"foreach(_i, \"abc\") { print(_i) }\n",
+       "This is not a list or an integer."},
+      {"foreach(_i, print(\"x\")) { print(_i) }\n",
+       "This is not a list or an integer."},
+  };
+
+  for (const auto& test_case : cases) {
+    TestWithScope setup;
+    TestParseInput input(test_case.code);
+    ASSERT_FALSE(input.has_error());
+
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_TRUE(err.has_error());
+    EXPECT_EQ(test_case.expected_error, err.message());
+  }
+}

@@ -48,7 +48,7 @@
     *   [filter_include: Remove values that do not match a set of patterns.](#func_filter_include)
     *   [filter_labels_exclude: Remove labels that match a set of patterns.](#func_filter_labels_exclude)
     *   [filter_labels_include: Remove labels that do not match a set of patterns.](#func_filter_labels_include)
-    *   [foreach: Iterate over a list.](#func_foreach)
+    *   [foreach: Iterate over a list or range of integers.](#func_foreach)
     *   [forward_variables_from: Copies variables from a different scope.](#func_forward_variables_from)
     *   [get_label_info: Get an attribute from a target's label.](#func_get_label_info)
     *   [get_path_info: Extract parts of a file or directory name.](#func_get_path_info)
@@ -2940,17 +2940,22 @@
   result = filter_labels_include(labels, [ "//foo:*" ])
   # result will be [ "//foo:baz" ]
 ```
-### <a name="func_foreach"></a>**foreach**: Iterate over a list.&nbsp;[Back to Top](#gn-reference)
+### <a name="func_foreach"></a>**foreach**: Iterate over a list or range of integers.&nbsp;[Back to Top](#gn-reference)
 
 ```
-    foreach(<loop_var>, <list>) {
+    foreach(<loop_var>, <list_or_count>) {
       <loop contents>
     }
 
-  Executes the loop contents block over each item in the list, assigning the
-  loop_var to each item in sequence. The <loop_var> will be a copy so assigning
-  to it will not mutate the list. The loop will iterate over a copy of <list>
-  so mutating it inside the loop will not affect iteration.
+  When the second argument is a list, executes the loop contents block over
+  each item in the list, assigning <loop_var> to each item in sequence. The
+  <loop_var> will be a copy so assigning to it will not mutate the list. The
+  loop will iterate over a copy of the list so mutating it inside the loop will
+  not affect iteration.
+
+  When the second argument is a non-negative integer, executes the loop
+  contents block that many times, assigning <loop_var> to 0, 1, ..., count - 1
+  in sequence.
 
   The block does not introduce a new scope, so that variable assignments inside
   the loop will be visible once the loop terminates.
@@ -2961,7 +2966,7 @@
   restored.
 ```
 
-#### **Example**
+#### **Examples**
 
 ```
   mylist = [ "a", "b", "c" ]
@@ -2973,6 +2978,15 @@
   a
   b
   c
+
+  foreach(i, 3) {
+    print(i)
+  }
+
+  Prints:
+  0
+  1
+  2
 ```
 ### <a name="func_forward_variables_from"></a>**forward_variables_from**: Copies variables from a different scope.&nbsp;[Back to Top](#gn-reference)
 

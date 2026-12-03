@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "d04a29aa_17d7dfbf",
+        "filename": "src/gn/starlark/crates/ffi/src/eval_context.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 162,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T21:54:55Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e8ca860d_8b8f8846",
+      "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0bc980ba_9874040a",
@@ -37,6 +55,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8b043d61_6dbaf289",
+        "filename": "src/gn/starlark/crates/ffi/src/eval_context.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 198,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T21:54:55Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "0bc980ba_9874040a",
+      "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "42f21caf_ccaa5e8a",
@@ -51,6 +87,24 @@
       "side": 1,
       "message": "Nit: Consider adding a unit test in `mod tests` covering `OutputType::from_u8` for `Config`, `Pool`, and `Toolchain` (since `MAX` was bumped here).",
       "isAi": true,
+      "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a42dea81_9c9e5b59",
+        "filename": "src/gn/starlark/crates/types/src/output_type.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 176,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T21:54:55Z",
+      "side": 1,
+      "message": "It panics if it\u0027s a bad value, so I\u0027m not too worried. Also, there\u0027s a test that I\u0027ve added in the child CL.",
+      "parentUuid": "42f21caf_ccaa5e8a",
       "revId": "783e27f60106732c6129b5c9c69fa60b83214e4b",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

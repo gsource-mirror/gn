@@ -1,0 +1,123 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2ca6dd89_8b9a54eb",
+        "filename": "docs/reference.md",
+        "patchSetId": 11
+      },
+      "lineNbr": 8003,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "nit: replace \"we assume the latest compability level\" with \"GN implements the features of the latest compatibility level\".\n\nAlso, there should be a way to document (here or in another help section) the minimally-supported and latest compatibility level values).",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cd59adf6_d0f23851",
+        "filename": "docs/reference.md",
+        "patchSetId": 11
+      },
+      "lineNbr": 8007,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "nit: There is little reason to specify a *duration* here. Simply state that to keep GN code simple, older compatibility levels are retired after some time, usually after one month of their deprecation being announced on the @gn-dev mailing list.",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4b1dc8c2_05f321c2",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "nit: I don\u0027t see much benefit in using enums here. Just using constexpr int64_t constants will provide the same benefits without all the extra casts and obfuscation, and why use off-by-one constants at all? `kMinSupported` and `kCurrent` should be enough, no?",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7fc9a431_50c344ad",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 65,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "nit: Specify that a nullptr input value is parsed successfully as `kCurrent`.",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4846a04a_def9ac73",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "This naming is ambiguous, because if level N + 1 introduces a breaking change, it clearly breaks some features of level N, so saying it \"supports it\" seems wrong. Just use `IsGreaterThan()` it\u0027s simpler and more accurate.",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a93df8d2_fc8b08a5",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 82,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "nit: move this to the source file.",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2037ee04_6e3309a4",
+        "filename": "src/gn/setup.cc",
+        "patchSetId": 11
+      },
+      "lineNbr": 1100,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-03T14:37:46Z",
+      "side": 1,
+      "message": "nit: this is hard to read, as it hides the local variable definition in the first macro call argument. Just use explicit calls instead, the macro doesn\u0027t help. E.g.:\n\n```\nauto ret \u003d CompatibilityLevel::Parse(dotfile_scope_.GetValue(\"compatibility_level\", true);\nif (ret.has_error()) {\n  *err \u003d std::move(ret).error();   // Nit: Result should have a TakeError() method.\n  return false;\n}\nbuild_settings_.set_compatibility_level(ret.value());\n```",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

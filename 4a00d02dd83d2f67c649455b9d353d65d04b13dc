@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ca074b0c_54dddfff",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 9
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T04:54:25Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "abff8619_2d4a1c25",
+      "revId": "4a00d02dd83d2f67c649455b9d353d65d04b13dc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "4d01dd52_35c33897",
@@ -37,6 +55,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ceb0e016_2774616f",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 9
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T04:54:25Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "4d01dd52_35c33897",
+      "revId": "4a00d02dd83d2f67c649455b9d353d65d04b13dc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "09d1240a_0e598ccf",
@@ -51,6 +87,24 @@
       "side": 1,
       "message": "Nit: Consider explicitly adding `#include \"gn/compatibility_level.h\"` at the top of this file for IWYU (currently included transitively via `setup.h` -\u003e `build_settings.h`).",
       "isAi": true,
+      "revId": "4a00d02dd83d2f67c649455b9d353d65d04b13dc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "548fbb0a_7700ba4c",
+        "filename": "src/gn/setup_unittest.cc",
+        "patchSetId": 9
+      },
+      "lineNbr": 1149,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T04:54:25Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "09d1240a_0e598ccf",
       "revId": "4a00d02dd83d2f67c649455b9d353d65d04b13dc",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

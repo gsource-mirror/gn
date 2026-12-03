@@ -141,6 +141,25 @@
       "parentUuid": "b8df07e5_857f7f41",
       "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "292604c4_84f71311",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-03T05:55:03Z",
+      "side": 1,
+      "message": "The implementation and tests look good!\n\nNow that `CompatibilityLevel` (https://gn-review.googlesource.com/c/gn/+/29500) has just landed on `main` (and this CL will need a rebase against it anyway), could we switch this to a new `CompatibilityLevel` entry (e.g. `kCheckGeneratedPublicHeaders`) instead of adding a new `temporary_` `.gn` flag?\n\nThat avoids adding boilerplate in `BuildSettings`, `setup.cc`, and `docs/reference.md`, and lets Fuchsia opt out with `compatibility_level \u003d 0` while following the standard deprecation/removal process (including the tracking bug URL in `kCompatibilityLevels`).",
+      "parentUuid": "86b5861d_0f8dd7a3",
+      "isAi": true,
+      "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

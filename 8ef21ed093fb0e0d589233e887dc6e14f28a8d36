@@ -18,6 +18,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "9f0adc10_6ff333bd",
+        "filename": "docs/reference.md",
+        "patchSetId": 11
+      },
+      "lineNbr": 8003,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2ca6dd89_8b9a54eb",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "cd59adf6_d0f23851",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-03T14:37:46Z",
       "side": 1,
       "message": "nit: There is little reason to specify a *duration* here. Simply state that to keep GN code simple, older compatibility levels are retired after some time, usually after one month of their deprecation being announced on the @gn-dev mailing list.",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "09e3f0d7_b809fe0b",
+        "filename": "docs/reference.md",
+        "patchSetId": 11
+      },
+      "lineNbr": 8007,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "cd59adf6_d0f23851",
       "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -52,6 +88,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "d96e65ca_21ad7e95",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "4b1dc8c2_05f321c2",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7fc9a431_50c344ad",
@@ -65,6 +119,24 @@
       "writtenOn": "2026-12-03T14:37:46Z",
       "side": 1,
       "message": "nit: Specify that a nullptr input value is parsed successfully as `kCurrent`.",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2238ec8f_86e74842",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 65,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "7fc9a431_50c344ad",
       "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -104,6 +176,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "123f5f0d_7b90784f",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "132d3838_aaf24847",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a93df8d2_fc8b08a5",
@@ -121,6 +211,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e927778d_e56be63f",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 82,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "a93df8d2_fc8b08a5",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "2037ee04_6e3309a4",
@@ -134,6 +242,24 @@
       "writtenOn": "2026-12-03T14:37:46Z",
       "side": 1,
       "message": "nit: this is hard to read, as it hides the local variable definition in the first macro call argument. Just use explicit calls instead, the macro doesn\u0027t help. E.g.:\n\n```\nauto ret \u003d CompatibilityLevel::Parse(dotfile_scope_.GetValue(\"compatibility_level\", true);\nif (ret.has_error()) {\n  *err \u003d std::move(ret).error();   // Nit: Result should have a TakeError() method.\n  return false;\n}\nbuild_settings_.set_compatibility_level(ret.value());\n```",
+      "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a42c6828_2cb12d50",
+        "filename": "src/gn/setup.cc",
+        "patchSetId": 11
+      },
+      "lineNbr": 1100,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-03T22:52:58Z",
+      "side": 1,
+      "message": "This is standard practice throughout google3, and also used in chromium.\n\nhttps://source.chromium.org/search?q\u003dASSIGN_OR_RETURN%20-f:third_party\u0026sq\u003d\u0026ss\u003dchromium%2Fchromium%2Fsrc\n\nAdmittedly it is a little hard to read if you\u0027re not used to that style, but it\u0027s far less error prone than manually doing error handling.",
+      "parentUuid": "2037ee04_6e3309a4",
       "revId": "8ef21ed093fb0e0d589233e887dc6e14f28a8d36",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

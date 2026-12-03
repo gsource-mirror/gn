@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4c4fac99_e3606667",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000055
+      },
+      "writtenOn": "2026-12-03T20:22:34Z",
+      "side": 1,
+      "message": "Actually, feel free to review, but I\u0027ll wait at least a day to see if there\u0027s feedback from gn-dev about it.",
+      "revId": "46faa154bc765e4206141f65f8dbf15516d8312d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

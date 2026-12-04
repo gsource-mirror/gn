@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c3916319_7a8daeb8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-04T07:29:05Z",
+      "side": 1,
+      "message": "Thank you very much! I\u0027ll rebase my CL on top of this one.",
+      "revId": "b8c7ff59a62f6a0748af1f03961ff1977bdfad01",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

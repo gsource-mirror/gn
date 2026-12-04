@@ -1,0 +1,94 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7c8519ed_1569a242",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 6
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-04T07:09:51Z",
+      "side": 1,
+      "message": "This CL also introduces lazy evaluation of built-in targets via `OnceLock` in `TargetRef::evaluated()` (and switches `has_provider()` to call `self.evaluated()`), which previously lived in the child CL 29540. Could we mention that behavior change in the commit message (and how it relates to phony generation for multi-output built-ins in follow-up CLs)?",
+      "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d039f66d_477782d4",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 249,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-04T07:09:51Z",
+      "side": 1,
+      "message": "Could we mark `claim_rust_target_storage` as `unsafe fn`? As documented in `item.h`, calling it more than once or failing to initialize the returned storage before `~Item()` causes UB.",
+      "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5c7eab42_69183fdf",
+        "filename": "src/gn/starlark/crates/ffi/src/eval_context.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 237,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-04T07:09:51Z",
+      "side": 1,
+      "message": "Because `bridge::create_target()` has already pushed the C++ `Target` (with uninitialized `rust_target_storage_`) into the scope\u0027s item collector before the `register_dependency` loop runs, any future early `Err` return (`?`) between `bridge::create_target()` and `std::ptr::write()` would cause UB in `~Item()`. Could we note this invariant explicitly in the `// Safety:` comment?",
+      "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c33dfba5_77410cf1",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-04T07:09:51Z",
+      "side": 1,
+      "message": "Nit: `self.evaluated.get_or_init(...)` goes through two levels of `Deref` (`TargetRef -\u003e CxxTarget -\u003e Target`) and shares the same name as this `evaluated()` method. Calling `self.rust_target().evaluated.get_or_init(...)` (or avoiding `Deref\u003cTarget \u003d Target\u003e` on `CxxTarget`) would make that much clearer.",
+      "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6f12303d_9a8f9b50",
+        "filename": "src/gn/target.cc",
+        "patchSetId": 6
+      },
+      "lineNbr": 421,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-04T07:09:51Z",
+      "side": 1,
+      "message": "Nit: Consider adding `DCHECK(output_type_ !\u003d NOOP);` inside `if (init_rust)` so accidentally constructing a `NOOP` target with `init_rust \u003d true` fails immediately on the C++ side rather than panicking inside `FfiTarget::new_builtin`.",
+      "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

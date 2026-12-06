@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "d213b74a_ef04a7a6",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 6
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-06T22:55:23Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "7c8519ed_1569a242",
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d039f66d_477782d4",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "Could we mark `claim_rust_target_storage` as `unsafe fn`? As documented in `item.h`, calling it more than once or failing to initialize the returned storage before `~Item()` causes UB.",
       "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4135011d_5f3149f7",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 249,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-06T22:55:23Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "d039f66d_477782d4",
       "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -55,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7f73ddfa_94498270",
+        "filename": "src/gn/starlark/crates/ffi/src/eval_context.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 237,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-06T22:55:23Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "5c7eab42_69183fdf",
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c33dfba5_77410cf1",
@@ -73,6 +127,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "beaac7b1_7bd1412b",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-06T22:55:23Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "c33dfba5_77410cf1",
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "6f12303d_9a8f9b50",
@@ -87,6 +159,24 @@
       "side": 1,
       "message": "Nit: Consider adding `DCHECK(output_type_ !\u003d NOOP);` inside `if (init_rust)` so accidentally constructing a `NOOP` target with `init_rust \u003d true` fails immediately on the C++ side rather than panicking inside `FfiTarget::new_builtin`.",
       "isAi": true,
+      "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "873cfe84_5807a587",
+        "filename": "src/gn/target.cc",
+        "patchSetId": 6
+      },
+      "lineNbr": 421,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-06T22:55:23Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "6f12303d_9a8f9b50",
       "revId": "5061e92329a2fca38026c61c1a06733505e3946f",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

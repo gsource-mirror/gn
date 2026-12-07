@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <iterator>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -15,10 +17,28 @@
 #include "gn/err.h"
 #include "gn/parse_tree.h"
 #include "gn/scope.h"
+#include "gn/string_atom.h"
 #include "gn/token.h"
+#include "gn/tokenizer.h"
 #include "gn/value.h"
 
 namespace {
+
+bool IsValidIdentifier(std::string_view buffer) {
+  if (buffer.empty())
+    return false;
+  if (!Tokenizer::IsIdentifierFirstChar(buffer[0]))
+    return false;
+  for (size_t i = 1; i < buffer.size(); i++) {
+    if (!Tokenizer::IsIdentifierContinuingChar(buffer[i]))
+      return false;
+  }
+  if (buffer == "if" || buffer == "else" || buffer == "true" ||
+      buffer == "false") {
+    return false;
+  }
+  return true;
+}
 
 // Helper class used for assignment operations: =, +=, and -= to generalize
 // writing to various types of destinations.
@@ -61,7 +81,9 @@ class ValueDestination {
 
   // Valid when type_ == SCOPE.
   Scope* scope_;
-  const Token* name_token_;
+  // Program-lifetime storage (backed by a Token or StringAtom).
+  std::string_view name_;
+  LocationRange name_range_;
 
   // Valid when type_ == LIST.
   Value* list_;
@@ -69,11 +91,7 @@ class ValueDestination {
 };
 
 ValueDestination::ValueDestination()
-    : type_(UNINITIALIZED),
-      scope_(nullptr),
-      name_token_(nullptr),
-      list_(nullptr),
-      index_(0) {}
+    : type_(UNINITIALIZED), scope_(nullptr), list_(nullptr), index_(0) {}
 
 bool ValueDestination::Init(Scope* exec_scope,
                             const ParseNode* dest,
@@ -84,7 +102,8 @@ bool ValueDestination::Init(Scope* exec_scope,
   if (dest_identifier) {
     type_ = SCOPE;
     scope_ = exec_scope;
-    name_token_ = &dest_identifier->value();
+    name_ = dest_identifier->value().value();
+    name_range_ = dest_identifier->GetRange();
     return true;
   }
 
@@ -126,36 +145,64 @@ bool ValueDestination::Init(Scope* exec_scope,
   }
 
   if (dest_accessor->subscript()) {
-    // List access with an index.
-    if (!base->VerifyTypeIs(Value::LIST, err)) {
-      // Errors here will confusingly refer to the variable declaration (since
-      // that's all Value knows) rather than the list access. So rewrite the
-      // error location to refer to the base value's location.
-      *err = Err(dest_accessor->base(), err->message(), err->help_text());
-      return false;
+    if (base->type() == Value::LIST) {
+      type_ = LIST;
+      list_ = base;
+      return dest_accessor->ComputeAndValidateListIndex(
+          exec_scope, base->list_value().size(), &index_, err);
     }
 
-    type_ = LIST;
-    list_ = base;
-    return dest_accessor->ComputeAndValidateListIndex(
-        exec_scope, base->list_value().size(), &index_, err);
+    if (base->type() == Value::SCOPE) {
+      Value key_value = dest_accessor->subscript()->Execute(exec_scope, err);
+      if (err->has_error())
+        return false;
+      if (!key_value.VerifyTypeIs(Value::STRING, err)) {
+        *err =
+            Err(dest_accessor->subscript(), err->message(), err->help_text());
+        return false;
+      }
+      const std::string& key = key_value.string_value();
+      if (!IsValidIdentifier(key)) {
+        *err = Err(dest_accessor->subscript(),
+                   "Invalid identifier \"" + key + "\".",
+                   "Scope keys must be valid GN identifiers.");
+        return false;
+      }
+
+      type_ = SCOPE;
+      scope_ = base->scope_value();
+      // Scope stores keys as std::string_view requiring program-lifetime
+      // backing storage. Reuse an existing key if present, otherwise intern it.
+      name_ = scope_->GetStorageKey(key);
+      if (name_.empty())
+        name_ = StringAtom(key);
+      name_range_ = dest_accessor->subscript()->GetRange();
+      return true;
+    }
+
+    *err = Err(
+        dest_accessor->base(),
+        std::string("Expecting either a list or a scope for subscript, got ") +
+            Value::DescribeType(base->type()) + ".");
+    return false;
   }
 
   // Scope access with a dot.
   if (!base->VerifyTypeIs(Value::SCOPE, err)) {
-    // As the for the list index case above, rewrite the error location.
+    // As for the list index case above, rewrite the error location.
     *err = Err(dest_accessor->base(), err->message(), err->help_text());
     return false;
   }
   type_ = SCOPE;
   scope_ = base->scope_value();
-  name_token_ = &dest_accessor->member()->value();
+  name_ = dest_accessor->member()->value().value();
+  name_range_ = dest_accessor->member()->GetRange();
   return true;
 }
 
 const Value* ValueDestination::GetExistingValue() const {
   if (type_ == SCOPE)
-    return scope_->GetValue(name_token_->value(), true);
+    return scope_->GetValue(name_, true);
   else if (type_ == LIST)
     return &list_->list_value()[index_];
   return nullptr;
@@ -164,8 +211,7 @@ const Value* ValueDestination::GetExistingValue() const {
 Value* ValueDestination::GetExistingMutableValueIfExists(
     const ParseNode* origin) {
   if (type_ == SCOPE) {
-    Value* value = scope_->GetMutableValue(name_token_->value(),
-                                           Scope::SEARCH_CURRENT, true);
+    Value* value = scope_->GetMutableValue(name_, Scope::SEARCH_CURRENT, true);
     if (value) {
       // The value will be written to, update its origin tracking.
       value->set_origin(origin);
@@ -179,7 +225,7 @@ Value* ValueDestination::GetExistingMutableValueIfExists(
 
 Value* ValueDestination::SetValue(Value value, const ParseNode* set_node) {
   if (type_ == SCOPE) {
-    return scope_->SetValue(name_token_->value(), std::move(value), set_node);
+    return scope_->SetValue(name_, std::move(value), set_node);
   } else if (type_ == LIST) {
     Value* dest = &list_->list_value()[index_];
     *dest = std::move(value);
@@ -193,7 +239,7 @@ void ValueDestination::MakeUndefinedIdentifierForModifyError(Err* err) {
   // and that list indices are in-range. This means any undefined identifiers
   // are for scope accesses.
   DCHECK(type_ == SCOPE);
-  *err = Err(*name_token_, "Undefined identifier.");
+  *err = Err(name_range_, "Undefined identifier.");
 }
 
 // Computes an error message for overwriting a nonempty list/scope with another.

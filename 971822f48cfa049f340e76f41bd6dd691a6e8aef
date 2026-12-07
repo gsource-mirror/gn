@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "283f1bf8_12b2637d",
+        "filename": "integration_tests/starlark/BUILD.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 55,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T13:47:31Z",
+      "side": 1,
+      "message": "`\":another_multi_output_copy\"` is missing from `deps` here, so it is never lazily evaluated by Starlark and no `phony/$:another_multi_output_copy_0` entry is emitted in `goldens/build.ninja`. Adding `\":another_multi_output_copy\"` here (and updating the golden) will actually exercise the label-sorted phony emission.",
+      "isAi": true,
+      "revId": "971822f48cfa049f340e76f41bd6dd691a6e8aef",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

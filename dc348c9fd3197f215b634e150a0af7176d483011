@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "661c5c6d_ec0420e2",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 8
+      },
+      "lineNbr": 250,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:09:16Z",
+      "side": 1,
+      "message": "`cxx::bridge` preserves doc comments on expanded `extern \"C++\"` methods (`expand_cxx_function_shim` emits `#doc`). `clippy::missing_safety_doc` triggered here because the doc comment uses `/// Safety:` instead of a Markdown heading (`/// # Safety`).\n\nSwitching to `/// # Safety` should let us drop `#[allow(clippy::missing_safety_doc)]` and the comment above it.",
+      "isAi": true,
+      "revId": "dc348c9fd3197f215b634e150a0af7176d483011",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -160,6 +160,24 @@
       "isAi": true,
       "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0bb0d6a0_f4a16538",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-07T13:39:41Z",
+      "side": 1,
+      "message": "The latest patchset introduces a new compatibility level (1) and uses it to control the feature, replacing the `temporary_xxx` variable entirely. PTAL.",
+      "parentUuid": "292604c4_84f71311",
+      "revId": "26f835965b583fe0b887d4db86c183922bf3c41b",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

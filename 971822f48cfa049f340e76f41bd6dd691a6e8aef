@@ -17,6 +17,24 @@
       "isAi": true,
       "revId": "971822f48cfa049f340e76f41bd6dd691a6e8aef",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4d86d7e4_e0c0f2a0",
+        "filename": "integration_tests/starlark/BUILD.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 55,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-07T23:09:04Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "283f1bf8_12b2637d",
+      "revId": "971822f48cfa049f340e76f41bd6dd691a6e8aef",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

@@ -2772,6 +2772,11 @@
   expression expands to the name of a member of the scope foo. It will
   throw an error if foo is not defined or is not a scope, or if the
   expression does not expand to a string, or if it is an empty string.
+
+  Chained accessors are also supported (for example, defined(foo.bar.baz)
+  or defined(foo[0].bar)). Only the final member lookup returns false when
+  missing; all intermediate segments must already exist and resolve to
+  scopes or lists, and the final base must resolve to a scope.
 ```
 
 #### **Example**
@@ -8246,7 +8251,8 @@
 
       string           = `"` { char | escape | expansion } `"` .
       escape           = `\` ( "$" | `"` | char ) .
-      BracketExpansion = "{" ( identifier | ArrayAccess | ScopeAccess ) "}" .
+      BracketExpansion = "{" IdentifierAccess "}" .
+      IdentifierAccess = identifier { "[" Expr "]" | "." identifier } .
       Hex              = "0x" [0-9A-Fa-f][0-9A-Fa-f]
       expansion        = "$" ( identifier | BracketExpansion | Hex ) .
       char             = /* any character except "$", `"`, or newline */ .
@@ -8289,7 +8295,8 @@
       File = StatementList .
 
       Statement     = Assignment | Call | Condition .
-      LValue        = identifier | ArrayAccess | ScopeAccess .
+      LValue        = identifier | identifier "[" Expr "]"
+                    | identifier "." identifier .
       Assignment    = LValue AssignOp Expr .
       Call          = identifier "(" [ ExprList ] ")" [ Block ] .
       Condition     = "if" "(" Expr ")" Block
@@ -8297,8 +8304,8 @@
       Block         = "{" StatementList "}" .
       StatementList = { Statement } .
 
-      ArrayAccess = identifier "[" Expr "]" .
-      ScopeAccess = identifier "." identifier .
+      ArrayAccess = PrimaryExpr "[" Expr "]" .
+      ScopeAccess = PrimaryExpr "." identifier .
       Expr        = UnaryExpr | Expr BinaryOp Expr .
       UnaryExpr   = PrimaryExpr | UnaryOp UnaryExpr .
       PrimaryExpr = identifier | integer | string | Call

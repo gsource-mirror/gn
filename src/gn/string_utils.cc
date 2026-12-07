@@ -86,7 +86,10 @@ bool AppendInterpolatedExpression(Scope* scope,
                                 err->message(), err->help_text());
     return false;
   }
-  if (!(node->AsIdentifier() || node->AsAccessor())) {
+  const ParseNode* root = node.get();
+  while (const AccessorNode* accessor = root->AsAccessor())
+    root = accessor->base();
+  if (!root->AsIdentifier()) {
     *err = ErrInsideStringToken(
         token, begin_offset, end_offset - begin_offset,
         "Invalid string interpolation.",

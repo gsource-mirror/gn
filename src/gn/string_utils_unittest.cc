@@ -35,6 +35,18 @@ bool CheckExpansionCase(const char* input, const char* expected, bool success) {
   onelist.list_value().push_back(Value(nullptr, one));
   scope.SetValue("onelist", onelist, nullptr);
 
+  // Nested scope/list for chained accessor interpolation tests.
+  std::unique_ptr<Scope> nested =
+      std::make_unique<Scope>(static_cast<const Settings*>(nullptr));
+  std::unique_ptr<Scope> inner =
+      std::make_unique<Scope>(static_cast<const Settings*>(nullptr));
+  inner->SetValue("one", Value(nullptr, one), nullptr);
+  Value nested_list(nullptr, Value::LIST);
+  nested_list.list_value().push_back(Value(nullptr, inner->MakeClosure()));
+  nested->SetValue("inner", Value(nullptr, std::move(inner)), nullptr);
+  nested->SetValue("list", nested_list, nullptr);
+  scope.SetValue("nested", Value(nullptr, std::move(nested)), nullptr);
+
   // Construct the string token, which includes the quotes.
   std::string literal_string;
   literal_string.push_back('"');
@@ -112,9 +124,32 @@ TEST(StringUtils, ExpandStringLiteralExpression) {
   EXPECT_TRUE(CheckExpansionCase("hello #${onelist[0]}", "hello #1", true));
   EXPECT_TRUE(CheckExpansionCase("hello #${onelist[1]}", nullptr, false));
 
-  // Trying some other (otherwise valid) expressions should fail.
+  // Chained identifier-rooted accessors.
+  EXPECT_TRUE(
+      CheckExpansionCase("hello #${nested.inner.one}", "hello #1", true));
+  EXPECT_TRUE(
+      CheckExpansionCase("hello #${nested.list[0].one}", "hello #1", true));
+  EXPECT_TRUE(CheckExpansionCase("hello #${nested.inner.two}", nullptr, false));
+
+  // Trying some other (otherwise valid) expressions should fail, including
+  // accessors whose root is not an identifier.
   EXPECT_TRUE(CheckExpansionCase("${1 + 2}", nullptr, false));
   EXPECT_TRUE(CheckExpansionCase("${print(1)}", nullptr, false));
+  EXPECT_TRUE(CheckExpansionCase("${[1 + 2][0]}", nullptr, false));
+  EXPECT_TRUE(CheckExpansionCase("${print(1)[0]}", nullptr, false));
+  EXPECT_TRUE(CheckExpansionCase("${(onelist + onelist)[0]}", nullptr, false));
+
+  // Verify non-identifier accessor bases are rejected as invalid string
+  // interpolation rather than executed.
+  {
+    Scope scope(static_cast<const Settings*>(nullptr));
+    Token literal(Location(), Token::STRING, "\"${print(1)[0]}\"");
+    Value result(nullptr, Value::STRING);
+    Err err;
+    EXPECT_FALSE(ExpandStringLiteral(&scope, literal, &result, &err));
+    ASSERT_TRUE(err.has_error());
+    EXPECT_EQ("Invalid string interpolation.", err.message());
+  }
 }
 
 TEST(StringUtils, EditDistance) {

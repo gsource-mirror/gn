@@ -99,7 +99,17 @@ bool ValueDestination::Init(Scope* exec_scope,
   }
 
   // Known to be an accessor.
-  std::string_view base_str = dest_accessor->base().value();
+  const IdentifierNode* base_ident = dest_accessor->base()->AsIdentifier();
+  if (!base_ident) {
+    *err = Err(
+        op_node, "Assignment requires a lvalue.",
+        "Only an identifier can be used as the base of an assigned accessor.");
+    err->AppendRange(dest->GetRange());
+    return false;
+  }
+
+  const Token& base_token = base_ident->value();
+  std::string_view base_str = base_token.value();
   Value* base =
       exec_scope->GetMutableValue(base_str, Scope::SEARCH_CURRENT, false);
   if (!base) {
@@ -107,7 +117,7 @@ bool ValueDestination::Init(Scope* exec_scope,
     // Make a good error message.
     if (exec_scope->GetValue(base_str, false)) {
       *err = Err(
-          dest_accessor->base(), "Suspicious in-place modification.",
+          base_token, "Suspicious in-place modification.",
           "This variable exists in a containing scope. Normally, writing to it "
           "would\nmake a copy of it into the current scope with the modified "
           "version. But\nhere you're modifying only an element of a scope or "
@@ -120,7 +130,7 @@ bool ValueDestination::Init(Scope* exec_scope,
               "\n"
               "to copy it into the current scope before doing this operation.");
     } else {
-      *err = Err(dest_accessor->base(), "Undefined identifier.");
+      *err = Err(base_token, "Undefined identifier.");
     }
     return false;
   }
@@ -131,7 +141,7 @@ bool ValueDestination::Init(Scope* exec_scope,
       // Errors here will confusingly refer to the variable declaration (since
       // that's all Value knows) rather than the list access. So rewrite the
       // error location to refer to the base value's location.
-      *err = Err(dest_accessor->base(), err->message(), err->help_text());
+      *err = Err(base_token, err->message(), err->help_text());
       return false;
     }
 
@@ -144,7 +154,7 @@ bool ValueDestination::Init(Scope* exec_scope,
   // Scope access with a dot.
   if (!base->VerifyTypeIs(Value::SCOPE, err)) {
     // As the for the list index case above, rewrite the error location.
-    *err = Err(dest_accessor->base(), err->message(), err->help_text());
+    *err = Err(base_token, err->message(), err->help_text());
     return false;
   }
   type_ = SCOPE;

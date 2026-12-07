@@ -525,6 +525,11 @@ const char kDefined_Help[] =
   throw an error if foo is not defined or is not a scope, or if the
   expression does not expand to a string, or if it is an empty string.
 
+  Chained accessors are also supported (for example, defined(foo.bar.baz)
+  or defined(foo[0].bar)). Only the final member lookup returns false when
+  missing; all intermediate segments must already exist and resolve to
+  scopes or lists, and the final base must resolve to a scope.
+
 Example
 
   template("mytemplate") {
@@ -562,14 +567,17 @@ Value RunDefined(Scope* scope,
 
   const AccessorNode* accessor = args_vector[0]->AsAccessor();
   if (accessor) {
-    // The base of the accessor must be a scope if it's defined.
-    const Value* base = scope->GetValue(accessor->base().value());
-    if (!base) {
-      *err = Err(accessor, "Undefined identifier");
+    // The base of the accessor must resolve to a scope.
+    AccessorNode::ResolvedValue resolved_base;
+    if (!AccessorNode::ResolveBase(scope, accessor->base(),
+                                   /*mark_used=*/false, &resolved_base, err)) {
       return Value();
     }
-    if (!base->VerifyTypeIs(Value::SCOPE, err))
+    const Value* base = resolved_base.get();
+    if (!base->VerifyTypeIs(Value::SCOPE, err)) {
+      *err = Err(accessor->base(), err->message(), err->help_text());
       return Value();
+    }
 
     std::string scope_member;
 

@@ -699,6 +699,7 @@ int SuffixCommentTreeWalk(const ParseNode* node) {
   if (const AccessorNode* accessor = node->AsAccessor()) {
     RETURN_IF_SET(SuffixCommentTreeWalk(accessor->subscript()));
     RETURN_IF_SET(SuffixCommentTreeWalk(accessor->member()));
+    RETURN_IF_SET(SuffixCommentTreeWalk(accessor->base()));
   } else if (const BinaryOpNode* binop = node->AsBinaryOp()) {
     RETURN_IF_SET(SuffixCommentTreeWalk(binop->right()));
   } else if (const BlockNode* block = node->AsBlock()) {
@@ -912,7 +913,9 @@ int Printer::Expr(const ParseNode* root,
 
   if (const AccessorNode* accessor = root->AsAccessor()) {
     AddParen(kPrecedenceSuffix, outer_prec, &parenthesized);
-    Print(accessor->base().value());
+    if (parenthesized)
+      at_end = ")" + at_end;
+    Expr(accessor->base(), kPrecedenceSuffix, std::string());
     if (accessor->member()) {
       Print(".");
       Expr(accessor->member(), kPrecedenceLowest, std::string());
@@ -1099,6 +1102,9 @@ int Printer::Expr(const ParseNode* root,
   } else if (const LiteralNode* literal = root->AsLiteral()) {
     Print(literal->value().value());
   } else if (const UnaryOpNode* unaryop = root->AsUnaryOp()) {
+    AddParen(kPrecedenceUnary, outer_prec, &parenthesized);
+    if (parenthesized)
+      at_end = ")" + at_end;
     Print(unaryop->op().value());
     Expr(unaryop->operand(), kPrecedenceUnary, std::string());
   } else if (const BlockCommentNode* block_comment = root->AsBlockComment()) {

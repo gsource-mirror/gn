@@ -49,6 +49,8 @@ class Tokenizer {
 
   static bool IsIdentifierContinuingChar(char c);
 
+  static bool IsIdentifier(std::string_view buffer);
+
   static Token::Type ClassifyToken(char next_char, char following_char);
 
  private:

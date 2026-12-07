@@ -193,6 +193,19 @@ bool Tokenizer::IsIdentifierContinuingChar(char c) {
   return IsIdentifierFirstChar(c) || base::IsAsciiDigit(c);
 }
 
+// static
+bool Tokenizer::IsIdentifier(std::string_view buffer) {
+  if (buffer.empty())
+    return false;
+  if (!IsIdentifierFirstChar(buffer[0]))
+    return false;
+  for (size_t i = 1; i < buffer.size(); i++) {
+    if (!IsIdentifierContinuingChar(buffer[i]))
+      return false;
+  }
+  return true;
+}
+
 void Tokenizer::AdvanceToNextToken() {
   while (!at_end() && IsCurrentWhitespace())
     Advance();

@@ -107,16 +107,6 @@ Value ParseList(const std::string& input, const ParseNode* origin, Err* err) {
   return ret;
 }
 
-bool IsIdentifier(std::string_view buffer) {
-  DCHECK(buffer.size() > 0);
-  if (!Tokenizer::IsIdentifierFirstChar(buffer[0]))
-    return false;
-  for (size_t i = 1; i < buffer.size(); i++)
-    if (!Tokenizer::IsIdentifierContinuingChar(buffer[i]))
-      return false;
-  return true;
-}
-
 Value ParseJSONValue(const Settings* settings,
                      const base::Value& value,
                      const ParseNode* origin,
@@ -140,7 +130,7 @@ Value ParseJSONValue(const Settings* settings,
       for (auto it : value.DictItems()) {
         Value parsed_value =
             ParseJSONValue(settings, it.second, origin, input_file, err);
-        if (!IsIdentifier(it.first)) {
+        if (!Tokenizer::IsIdentifier(it.first)) {
           *err = Err(origin, "Invalid identifier \"" + it.first + "\".");
           return Value();
         }

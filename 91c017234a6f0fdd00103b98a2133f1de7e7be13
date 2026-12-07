@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0919418a_8204dc6c",
+        "filename": "integration_tests/starlark/BUILD.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:23Z",
+      "side": 1,
+      "message": "[AI-generated review] Because `:non_starlark`, `:config`, `:pool`, and `:filegroup` are all defined above `dependencies(\"dependencies\")` in `BUILD.gn`, `LoaderImpl::BackgroundLoadFile` calls `Builder::ItemDefined()` on them before `dependencies` runs `AddDeps(..., ITEM_UNKNOWN)`. As a result, the new `record-\u003etype() \u003d\u003d BuilderRecord::ITEM_UNKNOWN` upgrade path in `src/gn/builder.cc:377-387` (`set_type` and `set_originally_referenced_from`) is not exercised by this integration test (or by `builder_unittest.cc`).\n\nCould we define `dependencies(\"dependencies\")` before those items (or add a forward-referenced config/pool/target), and add unit tests in `src/gn/builder_unittest.cc` covering forward references via `starlark_deps` (including configs with subconfigs) and type-mismatch error attribution after an `ITEM_UNKNOWN` reference?",
+      "isAi": true,
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6fb305fc_9489a881",
+        "filename": "src/gn/builder.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 373,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:23Z",
+      "side": 1,
+      "message": "[AI-generated review] The `ITEM_TOOLCHAIN` handling here is asymmetric depending on registration order:\n- `ITEM_UNKNOWN` followed by `ITEM_TOOLCHAIN` hits `NOTREACHED()` on line 379 (which crashes).\n- `ITEM_TOOLCHAIN` followed by `ITEM_UNKNOWN` silently returns the toolchain record on line 374, and `ResolveDeps(LabelItemVector*, Err*)` also accepts it via `GetResolvedRecord()`.\n\nIf this is intended to be an invariant (because `Toolchain` labels have an empty toolchain part whereas `starlark_deps` always include a toolchain), could we check the symmetric direction here (and optionally `DCHECK(!record-\u003eitem()-\u003eAsToolchain())` in `ResolveDeps`) with a brief comment explaining why `ITEM_TOOLCHAIN` cannot match? Alternatively, if `Builder` itself should reject toolchain dependencies gracefully, returning an `Err` in both directions would avoid crashing via `NOTREACHED()`.",
+      "isAi": true,
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f7dcf68e_cb73427b",
+        "filename": "src/gn/ffi/target.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 49,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:23Z",
+      "side": 1,
+      "message": "[AI-generated review] Both `label_item_pair_item` and `label_target_pair_item` are exposed as safe Rust functions in `bridge.rs` (and `pub fn to_rust` in `target_ref.rs`), but they require `pair.ptr` to be non-null. With `DCHECK(pair.ptr)`, calling this on an unresolved pair (for example `cxx.starlark_deps()` right after `register_dependency`) would dereference null (UB) in release builds.\n\nCould we upgrade `DCHECK(pair.ptr)` to `CHECK(pair.ptr)` here (or mark the bridge functions `unsafe fn`), and narrow `LabelItemPair::to_rust` / `LabelTargetPair::to_rust` in `target_ref.rs` to `pub(crate)` since they are only used inside the `ffi` crate?",
+      "isAi": true,
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9498764a_795cc3d9",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 245,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:23Z",
+      "side": 1,
+      "message": "[AI-generated review] Nit: For consistency with `settings_cxx` just below (as well as `package_cxx` / `is_header`), consider exposing this as `snake_case` on the Rust side (for example `#[rust_name \u003d \"as_target_cxx\"]` or `#[cxx_name \u003d \"AsTarget\"] fn as_target_cxx(...)`) so raw-pointer C++ methods follow a consistent convention on `CxxItem`.",
+      "isAi": true,
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -190,3 +190,57 @@ FORMAT_TEST(104)
 FORMAT_TEST(105)
 FORMAT_TEST_WITH_WIDTH(106, 20)
 FORMAT_TEST(107)
+
+TEST_F(FormatTest, ChainedAccessors) {
+  const std::string input =
+      "x = a.b.c\n"
+      "y = a[0].b[\"c\"][1]\n"
+      "z = (a + b)[0]\n"
+      "w = !a.b.c\n"
+      "u = f()[0].g\n"
+      "sources = [\n"
+      "  a.b.z,\n"
+      "  a.b.a,\n"
+      "  a.b.a,\n"
+      "\n"
+      "  # Separate sort group.\n"
+      "  a.b.m,\n"
+      "]\n"
+      "deps = [\n"
+      "  f()[0],\n"
+      "  \":bar\",\n"
+      "]\n";
+  const std::string expected =
+      "x = a.b.c\n"
+      "y = a[0].b[\"c\"][1]\n"
+      "z = (a + b)[0]\n"
+      "w = !a.b.c\n"
+      "u = f()[0].g\n"
+      "sources = [\n"
+      "  a.b.a,\n"
+      "  a.b.z,\n"
+      "\n"
+      "  # Separate sort group.\n"
+      "  a.b.m,\n"
+      "]\n"
+      "deps = [\n"
+      "  f()[0],\n"
+      "  \":bar\",\n"
+      "]\n";
+
+  std::string out;
+  ASSERT_TRUE(commands::FormatStringToString(
+      input, commands::TreeDumpMode::kInactive, commands::kDefaultFormatWidth,
+      &out, nullptr));
+  EXPECT_EQ(expected, out);
+
+  std::string as_json;
+  std::string unused;
+  ASSERT_TRUE(commands::FormatStringToString(out, commands::TreeDumpMode::kJSON,
+                                             commands::kDefaultFormatWidth,
+                                             &unused, &as_json));
+  std::string rewritten;
+  ASSERT_TRUE(commands::FormatJsonToString(
+      as_json, commands::kDefaultFormatWidth, &rewritten));
+  EXPECT_EQ(expected, rewritten);
+}

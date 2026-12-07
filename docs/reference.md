@@ -8289,7 +8289,8 @@
       File = StatementList .
 
       Statement     = Assignment | Call | Condition .
-      LValue        = identifier | ArrayAccess | ScopeAccess .
+      LValue        = identifier | identifier "[" Expr "]"
+                    | identifier "." identifier .
       Assignment    = LValue AssignOp Expr .
       Call          = identifier "(" [ ExprList ] ")" [ Block ] .
       Condition     = "if" "(" Expr ")" Block
@@ -8297,8 +8298,8 @@
       Block         = "{" StatementList "}" .
       StatementList = { Statement } .
 
-      ArrayAccess = identifier "[" Expr "]" .
-      ScopeAccess = identifier "." identifier .
+      ArrayAccess = PrimaryExpr "[" Expr "]" .
+      ScopeAccess = PrimaryExpr "." identifier .
       Expr        = UnaryExpr | Expr BinaryOp Expr .
       UnaryExpr   = PrimaryExpr | UnaryOp UnaryExpr .
       PrimaryExpr = identifier | integer | string | Call

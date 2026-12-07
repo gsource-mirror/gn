@@ -83,15 +83,26 @@ bool IsSortRangeSeparator(const ParseNode* node, const ParseNode* prev) {
                static_cast<int>(node->comments()->before().size() + 1)));
 }
 
+bool IsSimpleSortableNode(const ParseNode* node) {
+  if (node->AsLiteral() || node->AsIdentifier())
+    return true;
+  if (const auto* accessor = node->AsAccessor()) {
+    return IsSimpleSortableNode(accessor->base()) &&
+           (!accessor->subscript() ||
+            IsSimpleSortableNode(accessor->subscript()));
+  }
+  return false;
+}
+
 std::string GetStringRepresentation(const ParseNode* node) {
-  DCHECK(node->AsLiteral() || node->AsIdentifier() || node->AsAccessor());
+  DCHECK(IsSimpleSortableNode(node));
   if (node->AsLiteral())
     return std::string(node->AsLiteral()->value().value());
   if (node->AsIdentifier())
     return std::string(node->AsIdentifier()->value().value());
   if (const auto* accessor_node = node->AsAccessor()) {
     std::ostringstream buffer;
-    buffer << accessor_node->base().value();
+    buffer << GetStringRepresentation(accessor_node->base());
     if (const auto* subscript_node = accessor_node->subscript()) {
       buffer << "[" << GetStringRepresentation(subscript_node) << "]";
     }
@@ -329,19 +340,17 @@ const AccessorNode* AccessorNode::AsAccessor() const {
 }
 
 Value AccessorNode::Execute(Scope* scope, Err* err) const {
-  if (subscript_)
-    return ExecuteSubscriptAccess(scope, err);
-  if (member_)
-    return ExecuteScopeAccess(scope, err);
-  NOTREACHED();
-  return Value();
+  ResolvedValue resolved;
+  if (!ResolveBase(scope, this, /*mark_used=*/true, &resolved, err))
+    return Value();
+  return *resolved.get();
 }
 
 LocationRange AccessorNode::GetRange() const {
   if (subscript_)
-    return LocationRange(base_.location(), subscript_->GetRange().end());
+    return base_->GetRange().Union(subscript_->GetRange());
   if (member_)
-    return LocationRange(base_.location(), member_->GetRange().end());
+    return base_->GetRange().Union(member_->GetRange());
   NOTREACHED();
   return LocationRange();
 }
@@ -352,8 +361,19 @@ Err AccessorNode::MakeErrorDescribing(const std::string& msg,
 }
 
 base::Value AccessorNode::GetJSONNode() const {
-  base::Value dict(CreateJSONNode(kDumpNodeName, base_.value(), GetRange()));
+  const IdentifierNode* base_ident = base_->AsIdentifier();
+  bool has_base_comments =
+      base_->comments() && (!base_->comments()->before().empty() ||
+                            !base_->comments()->suffix().empty() ||
+                            !base_->comments()->after().empty());
+  base::Value dict =
+      (base_ident && !has_base_comments)
+          ? CreateJSONNode(kDumpNodeName, base_ident->value().value(),
+                           GetRange())
+          : CreateJSONNode(kDumpNodeName, GetRange());
   base::Value child(base::Value::Type::LIST);
+  if (!base_ident || has_base_comments)
+    child.GetList().push_back(base_->GetJSONNode());
   if (subscript_) {
     child.GetList().push_back(subscript_->GetJSONNode());
     dict.SetKey(kDumpAccessorKind, base::Value(kDumpAccessorKindSubscript));
@@ -367,7 +387,8 @@ base::Value AccessorNode::GetJSONNode() const {
 
 std::unique_ptr<ParseNode> AccessorNode::CloneImpl() const {
   auto node = std::make_unique<AccessorNode>();
-  node->set_base(base_);
+  if (base_)
+    node->set_base(base_->Clone());
   if (subscript_)
     node->set_subscript(subscript_->Clone());
   if (member_)
@@ -387,13 +408,34 @@ std::unique_ptr<AccessorNode> AccessorNode::NewFromJSON(
     const base::Value& value) {
   auto ret = std::make_unique<AccessorNode>();
   DECLARE_CHILD_AS_LIST_OR_FAIL();
-  ret->base_ = TokenFromValue(value);
   const base::Value::ListStorage& children = child->GetList();
-  const std::string& kind = value.FindKey(kDumpAccessorKind)->GetString();
+  size_t rhs_index = 0;
+  if (value.FindKey(kJsonNodeValue)) {
+    ret->base_ = std::make_unique<IdentifierNode>(TokenFromValue(value));
+  } else {
+    if (children.size() < 2)
+      return nullptr;
+    ret->base_ = ParseNode::BuildFromJSON(children[0]);
+    if (!ret->base_)
+      return nullptr;
+    rhs_index = 1;
+  }
+  if (children.size() <= rhs_index)
+    return nullptr;
+  const base::Value* kind_val = value.FindKey(kDumpAccessorKind);
+  if (!kind_val || !kind_val->is_string())
+    return nullptr;
+  const std::string& kind = kind_val->GetString();
   if (kind == kDumpAccessorKindSubscript) {
-    ret->subscript_ = ParseNode::BuildFromJSON(children[0]);
+    ret->subscript_ = ParseNode::BuildFromJSON(children[rhs_index]);
+    if (!ret->subscript_)
+      return nullptr;
   } else if (kind == kDumpAccessorKindMember) {
-    ret->member_ = IdentifierNode::NewFromJSON(children[0]);
+    ret->member_ = IdentifierNode::NewFromJSON(children[rhs_index]);
+    if (!ret->member_)
+      return nullptr;
+  } else {
+    return nullptr;
   }
   GetCommentsFromJSON(ret.get(), value);
   return ret;
@@ -403,108 +445,133 @@ void AccessorNode::set_member(std::unique_ptr<IdentifierNode> i) {
   member_ = std::move(i);
 }
 
-Value AccessorNode::ExecuteSubscriptAccess(Scope* scope, Err* err) const {
-  const Value* base_value = scope->GetValue(base_.value(), true);
-  if (!base_value) {
-    *err = MakeErrorDescribing("Undefined identifier.");
-    return Value();
-  }
-  if (base_value->type() == Value::LIST) {
-    return ExecuteArrayAccess(scope, base_value, err);
-  }
-  if (base_value->type() == Value::SCOPE) {
-    return ExecuteScopeSubscriptAccess(scope, base_value, err);
-  }
-
-  *err = MakeErrorDescribing(
-      std::string("Expecting either a list or a scope for subscript, got ") +
-      Value::DescribeType(base_value->type()) + ".");
-  return Value();
-}
-
-Value AccessorNode::ExecuteArrayAccess(Scope* scope,
-                                       const Value* base_value,
-                                       Err* err) const {
-  size_t index = 0;
-  if (!ComputeAndValidateListIndex(scope, base_value->list_value().size(),
-                                   &index, err)) {
-    return Value();
-  }
-  return base_value->list_value()[index];
-}
-
-Value AccessorNode::ExecuteScopeSubscriptAccess(Scope* scope,
-                                                const Value* base_value,
-                                                Err* err) const {
-  Value key_value = subscript_->Execute(scope, err);
-  if (err->has_error())
-    return Value();
-  if (!key_value.VerifyTypeIs(Value::STRING, err))
-    return Value();
-  const Value* result =
-      ExecuteScopeAccessForMember(scope, key_value.string_value(), err);
-  if (!result) {
-    *err =
-        Err(subscript_.get(), "No value named \"" + key_value.string_value() +
-                                  "\" in scope \"" + base_.value() + "\"");
-    return Value();
-  }
-  return *result;
-}
-
-Value AccessorNode::ExecuteScopeAccess(Scope* scope, Err* err) const {
-  const Value* result =
-      ExecuteScopeAccessForMember(scope, member_->value().value(), err);
-
-  if (!result) {
-    *err = Err(member_.get(), "No value named \"" + member_->value().value() +
-                                  "\" in scope \"" + base_.value() + "\"");
-    return Value();
-  }
-  return *result;
-}
-
-const Value* AccessorNode::ExecuteScopeAccessForMember(
-    Scope* scope,
-    std::string_view member_str,
-    Err* err) const {
-  // We jump through some hoops here since ideally a.b will count "b" as
-  // accessed in the given scope. The value "a" might be in some normal nested
-  // scope and we can modify it, but it might also be inherited from the
-  // readonly root scope and we can't do used variable tracking on it. (It's
-  // not legal to const cast it away since the root scope will be in readonly
-  // mode and being accessed from multiple threads without locking.) So this
-  // code handles both cases.
-  const Value* result = nullptr;
-
-  // Look up the value in the scope named by "base_".
-  Value* mutable_base_value =
-      scope->GetMutableValue(base_.value(), Scope::SEARCH_NESTED, true);
-  if (mutable_base_value) {
-    // Common case: base value is mutable so we can track variable accesses
-    // for unused value warnings.
-    if (!mutable_base_value->VerifyTypeIs(Value::SCOPE, err))
-      return nullptr;
-    result = mutable_base_value->scope_value()->GetValue(member_str, true);
-  } else {
-    // Fall back to see if the value is on a read-only scope.
-    const Value* const_base_value = scope->GetValue(base_.value(), true);
-    if (const_base_value) {
-      // Read only value, don't try to mark the value access as a "used" one.
-      if (!const_base_value->VerifyTypeIs(Value::SCOPE, err))
-        return nullptr;
-      result = const_base_value->scope_value()->GetValue(member_str);
-    } else {
-      *err = Err(base_, "Undefined identifier.");
-      return nullptr;
+// static
+bool AccessorNode::ResolveBase(Scope* scope,
+                               const ParseNode* node,
+                               bool mark_used,
+                               ResolvedValue* out,
+                               Err* err) {
+  if (const IdentifierNode* ident = node->AsIdentifier()) {
+    const Scope* found_in_scope = nullptr;
+    const Value* val = scope->GetValueWithScope(ident->value().value(),
+                                                mark_used, &found_in_scope);
+    if (!val) {
+      *err = ident->MakeErrorDescribing("Undefined identifier.");
+      return false;
     }
+    if (!EnsureNotReadingFromSameDeclareArgs(ident, scope, found_in_scope, err))
+      return false;
+
+    out->ref = val;
+    out->mutable_ref = nullptr;
+    if (mark_used && found_in_scope) {
+      Value* mut = scope->GetMutableValue(ident->value().value(),
+                                          Scope::SEARCH_NESTED, false);
+      if (mut == val)
+        out->mutable_ref = mut;
+    }
+    return true;
   }
-  return result;
+
+  if (const AccessorNode* accessor = node->AsAccessor()) {
+    if (!ResolveBase(scope, accessor->base(), mark_used, out, err))
+      return false;
+
+    const Value* base_val = out->get();
+    Value* base_mut = out->mutable_ref;
+
+    auto lookup_scope_member = [&](std::string_view member_str,
+                                   const ParseNode* member_node) -> bool {
+      // If the base value is in a mutable scope and we're tracking uses,
+      // look up mutably so nested accesses count as used. Never const_cast a
+      // read-only scope (e.g. root scope shared across threads).
+      if (mark_used && base_mut) {
+        if (Value* mut_res = base_mut->scope_value()->GetMutableValue(
+                member_str, Scope::SEARCH_NESTED, true)) {
+          out->ref = mut_res;
+          out->mutable_ref = mut_res;
+          return true;
+        }
+      }
+      const Value* const_res = base_val->scope_value()->GetValue(member_str);
+      if (const_res) {
+        out->ref = const_res;
+        out->mutable_ref = nullptr;
+        return true;
+      }
+
+      if (const IdentifierNode* base_ident = accessor->base()->AsIdentifier()) {
+        *err = Err(member_node, "No value named \"" + std::string(member_str) +
+                                    "\" in scope \"" +
+                                    std::string(base_ident->value().value()) +
+                                    "\"");
+      } else {
+        *err = Err(member_node, "No value named \"" + std::string(member_str) +
+                                    "\" in scope.");
+      }
+      return false;
+    };
+
+    if (accessor->member()) {
+      if (!base_val->VerifyTypeIs(Value::SCOPE, err)) {
+        *err = Err(accessor->base(), err->message(), err->help_text());
+        return false;
+      }
+      return lookup_scope_member(accessor->member()->value().value(),
+                                 accessor->member());
+    }
+
+    DCHECK(accessor->subscript());
+    if (base_val->type() == Value::LIST) {
+      size_t index = 0;
+      if (!accessor->ComputeAndValidateListIndex(
+              scope, base_val->list_value().size(), &index, err)) {
+        return false;
+      }
+      // Use const list_value() to avoid triggering copy-on-write on reads.
+      out->ref = &base_val->list_value()[index];
+      out->mutable_ref = nullptr;
+      return true;
+    }
+
+    if (base_val->type() == Value::SCOPE) {
+      Value key_value = accessor->subscript()->Execute(scope, err);
+      if (err->has_error())
+        return false;
+      if (!key_value.VerifyTypeIs(Value::STRING, err)) {
+        *err = Err(accessor->subscript(), err->message(), err->help_text());
+        return false;
+      }
+      return lookup_scope_member(key_value.string_value(),
+                                 accessor->subscript());
+    }
+
+    *err = accessor->MakeErrorDescribing(
+        std::string("Expecting either a list or a scope for subscript, got ") +
+        Value::DescribeType(base_val->type()) + ".");
+    return false;
+  }
+
+  out->owned = node->Execute(scope, err);
+  if (err->has_error())
+    return false;
+  if (out->owned.type() == Value::NONE) {
+    *err = node->MakeErrorDescribing("This does not evaluate to a value.",
+                                     "I can't do something with nothing.");
+    return false;
+  }
+  out->ref = nullptr;
+  out->mutable_ref = nullptr;
+  return true;
 }
 
 void AccessorNode::SetNewLocation(int line_number) {
-  Location old = base_.location();
-  base_.set_location(Location(old.file(), line_number, old.column_number()));
+  if (base_)
+    SetLineNumber(base_.get(), line_number);
+  if (subscript_)
+    SetLineNumber(subscript_.get(), line_number);
+  if (member_)
+    member_->SetNewLocation(line_number);
 }
 
 bool AccessorNode::ComputeAndValidateListIndex(Scope* scope,
@@ -1059,7 +1126,7 @@ void ListNode::SortList(Comparator comparator) {
     for (size_t i = sr.begin; i != sr.end; ++i) {
       // Bails out if any of the nodes are unsupported.
       const ParseNode* node = contents_[i].get();
-      if (!node->AsLiteral() && !node->AsIdentifier() && !node->AsAccessor()) {
+      if (!IsSimpleSortableNode(node)) {
         skip = true;
         break;
       }
@@ -1139,7 +1206,7 @@ void ListNode::DeduplicateList() {
   // First check if there is any unsupported nodes and bail out if this
   // is the case.
   for (auto& node : contents_) {
-    if (!node->AsLiteral() && !node->AsIdentifier() && !node->AsAccessor())
+    if (!IsSimpleSortableNode(node.get()))
       return;
   }
 

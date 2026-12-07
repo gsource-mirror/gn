@@ -99,7 +99,8 @@ Grammar
       File = StatementList .
 
       Statement     = Assignment | Call | Condition .
-      LValue        = identifier | ArrayAccess | ScopeAccess .
+      LValue        = identifier | identifier "[" Expr "]"
+                    | identifier "." identifier .
       Assignment    = LValue AssignOp Expr .
       Call          = identifier "(" [ ExprList ] ")" [ Block ] .
       Condition     = "if" "(" Expr ")" Block
@@ -107,8 +108,8 @@ Grammar
       Block         = "{" StatementList "}" .
       StatementList = { Statement } .
 
-      ArrayAccess = identifier "[" Expr "]" .
-      ScopeAccess = identifier "." identifier .
+      ArrayAccess = PrimaryExpr "[" Expr "]" .
+      ScopeAccess = PrimaryExpr "." identifier .
       Expr        = UnaryExpr | Expr BinaryOp Expr .
       UnaryExpr   = PrimaryExpr | UnaryOp UnaryExpr .
       PrimaryExpr = identifier | integer | string | Call
@@ -572,10 +573,15 @@ std::unique_ptr<ParseNode> Parser::IdentifierOrCall(
 
 std::unique_ptr<ParseNode> Parser::Assignment(std::unique_ptr<ParseNode> left,
                                               const Token& token) {
-  if (left->AsIdentifier() == nullptr && left->AsAccessor() == nullptr) {
+  const AccessorNode* left_accessor = left->AsAccessor();
+  if (left->AsIdentifier() == nullptr &&
+      (left_accessor == nullptr ||
+       left_accessor->base()->AsIdentifier() == nullptr)) {
     *err_ = Err(left.get(),
                 "The left-hand side of an assignment must be an identifier, "
-                "scope access, or array access.");
+                "scope access, or array access.",
+                left_accessor ? "Chained accessors cannot be assigned to."
+                              : std::string());
     return std::unique_ptr<ParseNode>();
   }
   std::unique_ptr<ParseNode> value = ParseExpression(PRECEDENCE_ASSIGNMENT);
@@ -593,36 +599,17 @@ std::unique_ptr<ParseNode> Parser::Assignment(std::unique_ptr<ParseNode> left,
 
 std::unique_ptr<ParseNode> Parser::Subscript(std::unique_ptr<ParseNode> left,
                                              const Token& token) {
-  // TODO: Maybe support more complex expressions like a[0][0]. This would
-  // require work on the evaluator too.
-  if (left->AsIdentifier() == nullptr) {
-    *err_ = Err(
-        left.get(), "May only subscript identifiers.",
-        "The thing on the left hand side of the [] must be an identifier\n"
-        "and not an expression. If you need this, you'll have to assign the\n"
-        "value to a temporary before subscripting. Sorry.");
-    return std::unique_ptr<ParseNode>();
-  }
   std::unique_ptr<ParseNode> value = ParseExpression();
   Consume(Token::RIGHT_BRACKET, "Expecting ']' after subscript.");
   std::unique_ptr<AccessorNode> accessor = std::make_unique<AccessorNode>();
-  accessor->set_base(left->AsIdentifier()->value());
+  accessor->set_base(std::move(left));
   accessor->set_subscript(std::move(value));
   return accessor;
 }
 
 std::unique_ptr<ParseNode> Parser::DotOperator(std::unique_ptr<ParseNode> left,
                                                const Token& token) {
-  if (left->AsIdentifier() == nullptr) {
-    *err_ = Err(
-        left.get(), "May only use \".\" for identifiers.",
-        "The thing on the left hand side of the dot must be an identifier\n"
-        "and not an expression. If you need this, you'll have to assign the\n"
-        "value to a temporary first. Sorry.");
-    return std::unique_ptr<ParseNode>();
-  }
-
-  std::unique_ptr<ParseNode> right = ParseExpression(PRECEDENCE_DOT);
+  std::unique_ptr<ParseNode> right = ParseExpression(PRECEDENCE_DOT + 1);
   if (!right || !right->AsIdentifier()) {
     *err_ = Err(
         token, "Expected identifier for right-hand-side of \".\"",
@@ -631,7 +618,7 @@ std::unique_ptr<ParseNode> Parser::DotOperator(std::unique_ptr<ParseNode> left,
   }
 
   std::unique_ptr<AccessorNode> accessor = std::make_unique<AccessorNode>();
-  accessor->set_base(left->AsIdentifier()->value());
+  accessor->set_base(std::move(left));
   accessor->set_member(std::unique_ptr<IdentifierNode>(
       static_cast<IdentifierNode*>(right.release())));
   return accessor;
@@ -784,6 +771,7 @@ void Parser::TraverseOrder(const ParseNode* root,
     pre->push_back(root);
 
     if (const AccessorNode* accessor = root->AsAccessor()) {
+      TraverseOrder(accessor->base(), pre, post);
       TraverseOrder(accessor->subscript(), pre, post);
       TraverseOrder(accessor->member(), pre, post);
     } else if (const BinaryOpNode* binop = root->AsBinaryOp()) {
@@ -902,11 +890,10 @@ void RenderToText(const base::Value& node,
   const base::Value* child = node.FindKey(std::string("child"));
   std::string node_type(node.FindKey("type")->GetString());
   if (node_type == "ACCESSOR") {
-    // AccessorNode is a bit special, in that it holds a Token, not a ParseNode
-    // for the base.
     os << IndentFor(indent_level) << node_type << '\n';
-    os << IndentFor(indent_level + 1) << node.FindKey("value")->GetString()
-       << '\n';
+    if (const base::Value* val = node.FindKey("value")) {
+      os << IndentFor(indent_level + 1) << val->GetString() << '\n';
+    }
   } else {
     os << IndentFor(indent_level) << node_type;
     if (node.FindKey("value")) {

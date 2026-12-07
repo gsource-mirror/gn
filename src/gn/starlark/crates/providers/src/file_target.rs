@@ -13,7 +13,7 @@ use starlark::{
 use starlark_derive::{Freeze, NoSerialize, Trace, starlark_value};
 use types::{File, Label, Package};
 
-use crate::{ProviderType, builtins::DEFAULT_INFO_ID};
+use crate::{ProviderInstance, ProviderType, builtins::DEFAULT_INFO_ID};
 
 /// A Starlark `Target` representing a source file.
 ///
@@ -131,12 +131,10 @@ impl<'v> StarlarkValue<'v> for FileTarget {
         };
         if provider_type.id == DEFAULT_INFO_ID {
             let files = heap.alloc(depset::Depset::single_file(self.file, &heap));
-            Ok(crate::builtins::new_defaultinfo(
-                provider_type,
-                files,
-                None,
-                &heap,
-            ))
+            Ok(
+                ProviderInstance::alloc(heap, provider_type, &[files, Value::new_none()])
+                    .to_value(),
+            )
         } else {
             Err(crate::Error::MissingProvider(self.label(), index.to_string()).into())
         }

@@ -10,7 +10,7 @@ pub mod provider_instance;
 pub mod provider_type;
 pub mod providers;
 
-pub use builtins::{BuiltinProviders, builtin_providers_module};
+pub use builtins::{BuiltinProviders, builtin_cc_module, builtin_providers_module};
 pub(crate) use errors::Error;
 pub use file_target::FileTarget;
 pub use globals::register_providers;

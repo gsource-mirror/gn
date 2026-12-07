@@ -1,5 +1,5 @@
-//:config
+//:config: ConfigInfo(cc_info = CcInfo(compilation_context = _CompilationContextInfo()))
 //:filegroup
-//:non_starlark
+//:non_starlark: CcInfo(compilation_context = _CompilationContextInfo())
 //:pool
 //:first.txt

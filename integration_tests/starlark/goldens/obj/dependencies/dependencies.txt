@@ -1,5 +1,6 @@
-//:config
-//:filegroup
-//:non_starlark
-//:pool
-//:first.txt
+//:config: [ConfigInfo(cc_info = CcInfo(compilation_context = CompilationContext()))]
+//:filegroup: []
+//:multi_output_copy: []
+//:non_starlark: [CcInfo(compilation_context = CompilationContext())]
+//:pool: []
+//:first.txt: []

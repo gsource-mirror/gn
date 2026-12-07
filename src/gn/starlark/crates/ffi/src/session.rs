@@ -8,7 +8,8 @@ use loader::FileLoader;
 use providers::BuiltinProviders;
 use starlark::environment::{FrozenModule, Globals};
 use types::{
-    Label, LabelRef, PackageRef, PathResolver, Session as TypesSession, util::extend_lifetime,
+    Label, LabelRef, OutputType, PackageRef, PathResolver, Session as TypesSession,
+    util::extend_lifetime,
 };
 
 use crate::{errors::Error, target::Target};
@@ -59,9 +60,15 @@ impl Session {
                 rule::register_builtin_rules::<crate::eval_context::EvalContext>(),
             ))
         };
+        let providers_module = providers::builtin_providers_module();
         loader.preload(
             Label::parse("//builtins:providers.scl", PackageRef::root()).unwrap(),
-            providers::builtin_providers_module(),
+            providers_module.clone(),
+        );
+        let cc_module = providers::builtin_cc_module();
+        loader.preload(
+            Label::parse("//builtins:cc.scl", PackageRef::root()).unwrap(),
+            cc_module.clone(),
         );
 
         assert!(
@@ -77,7 +84,11 @@ impl Session {
             path_resolver,
             mnemonics: Default::default(),
             builtin_rules: rule::extract_builtin_rules(rules_module),
-            builtin_providers: providers::BuiltinProviders::new(&globals),
+            builtin_providers: providers::BuiltinProviders::new(
+                &globals,
+                &providers_module,
+                &cc_module,
+            ),
             loader,
             globals,
         }
@@ -111,7 +122,7 @@ impl Session {
 
     pub(crate) fn builtin_rule(
         &self,
-        output_type: types::OutputType,
+        output_type: OutputType,
     ) -> &'static rule::Rule<'static, crate::eval_context::EvalContext> {
         self.builtin_rules[output_type as usize]
     }
@@ -207,18 +218,47 @@ impl TypesSession for Session {
         target: &Self::TargetRef,
         state: &mut types::CtxState<Self::TargetRef>,
     ) -> starlark::values::Value<'v> {
+        use starlark::values::Value;
         use types::TargetRef as _;
         let outputs = target.outputs();
-        let default_info = self.builtin_providers.new_defaultinfo(
+        let default_info = self.builtin_providers.new_default_info(
             // Note: target.dependency_output() *may* be an existing phony which corresponds to
             // outputs. However, it is not guaranteed. For example, a shared_library's solink tool
             // may produce libfoo.so and libfoo.so.TOC, while dependency_output is just
             // libfoo.so.TOC. We may in the future do optimizations to use those
             // instead when they are correct.
             heap.alloc(depset::Depset::new_file_depset(outputs, heap, state)),
-            None,
+            Value::new_none(),
             heap,
         );
-        heap.alloc(vec![default_info])
+        let make_cc_info = || {
+            let compilation_context = self.builtin_providers.new_compilation_context(heap);
+            self.builtin_providers
+                .new_cc_info(compilation_context, heap)
+        };
+        heap.alloc(match target.output_type().unwrap() {
+            OutputType::Executable
+            | OutputType::SharedLibrary
+            | OutputType::LoadableModule
+            | OutputType::StaticLibrary
+            | OutputType::SourceSet => vec![default_info, make_cc_info()],
+            OutputType::Config => vec![
+                default_info,
+                self.builtin_providers.new_config_info(make_cc_info(), heap),
+            ],
+            // TODO: Group should propogate CcInfo and ConfigInfo from deps / configs.
+            OutputType::Group => vec![default_info],
+            // TODO: Need to implement RustInfo matching rules_rust
+            OutputType::RustLibrary | OutputType::RustProcMacro => vec![default_info],
+            // TODO: May need to propagate configs (CcInfo / ConfigInfo) through actions.
+            OutputType::Action | OutputType::ActionForeach => vec![default_info],
+            // TODO: Need to implement ToolchainInfo.
+            OutputType::Toolchain => vec![default_info],
+            OutputType::Copy
+            | OutputType::BundleData
+            | OutputType::CreateBundle
+            | OutputType::GeneratedFile
+            | OutputType::Pool => vec![default_info],
+        })
     }
 }

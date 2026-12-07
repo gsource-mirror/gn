@@ -2,11 +2,20 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+load("//builtins:cc.scl", "CcInfo")
+load("//builtins:providers.scl", "ConfigInfo")
+
 def _dependencies_impl(ctx):
   out = ctx.actions.declare_file(ctx.label.name + ".txt")
-  ctx.actions.write(out, "\n".join([
-    str(dep.label) for dep in ctx.attr.deps
-  ]))
+  lines = []
+  for dep in ctx.attr.deps:
+    providers = []
+    if CcInfo in dep:
+      providers.append(dep[CcInfo])
+    if ConfigInfo in dep:
+      providers.append(dep[ConfigInfo])
+    lines.append("{}: {}\n".format(dep.label, repr(providers)))
+  ctx.actions.write(out, "".join(lines))
 
   return [DefaultInfo(files = depset(
     direct = [out],

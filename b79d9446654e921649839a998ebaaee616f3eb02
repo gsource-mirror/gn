@@ -1,0 +1,166 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b66165a1_44b9b5a6",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Nit: Please mention `ConfigInfo` in the commit message as well (both that `//builtins:cc.scl` defines it and that `config` items emit `ConfigInfo(cc_info \u003d CcInfo(...))` rather than `CcInfo` directly).",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "88266f95_549871ac",
+        "filename": "integration_tests/starlark/dependencies.scl",
+        "patchSetId": 2
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Using `elif` here would miss a bug where a binary target accidentally emits both `CcInfo` and `ConfigInfo`. Consider checking both independently (or failing if both are present), and adding a non-binary native target such as `:multi_output_copy` (plus another binary target type) to `dependencies` in `BUILD.gn` to cover both branches of `Session::run_builtin_rule`.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d5683587_eb9ea8de",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 233,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Two points on this `match`:\n1. What is the plan for `OutputType::Group` (and other target types like `Action`/`Copy` that can carry `public_configs`/`all_dependent_configs`/`public_deps`, or `RustLibrary`/`RustProcMacro` which are included in C++ `Target::IsBinary()`)? In GN, C++ targets very commonly depend on `group` targets (for example header-only or umbrella groups), so a Starlark rule using `attr.label_list(providers \u003d [CcInfo])` (as shown in `cc.scl`) would reject native `group` deps unless they also emit `CcInfo`.\n2. Consider using an exhaustive match over `OutputType` (or a helper on `OutputType` shared with `OutputType::attrs()`) instead of `_ \u003d\u003e`, so future `OutputType` variants must explicitly choose their providers.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2eb60e1e_194bbf81",
+        "filename": "src/gn/starlark/crates/providers/src/builtins.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 75,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Since `cc.scl` notes that field order must stay in sync with the builtin constructors, we can enforce that invariant automatically at startup here: pass the expected field names to `load_cc_provider` (for example `\u0026[\"compilation_context\"]` for `CcInfo`) and assert `provider.fields.keys().map(String::as_str).eq(expected.iter().copied())`. That catches field reordering or renames immediately even when the field count stays the same.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "434fae8e_3e17b784",
+        "filename": "src/gn/starlark/crates/providers/src/builtins.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 202,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Two suggestions for `builtin_cc_module()`:\n1. Document that each call mints fresh `ProviderId`s, so callers must share the same `FrozenModule` instance between `loader.preload` and `BuiltinProviders::new` (and consider setting `enable_load_reexport: false` to match `BZL_FILE_DIALECT`).\n2. Add a small `#[cfg(test)]` module in `builtins.rs` exercising `builtin_cc_module()` and `BuiltinProviders::{new, new_compilation_context, new_cc_info, new_config_info}`, which currently have no Rust unit test coverage.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "702d6595_02cd78d8",
+        "filename": "src/gn/starlark/crates/providers/src/cc.scl",
+        "patchSetId": 2
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Because `ProviderType::export_as` caches the first assigned variable name, aliasing `_CompilationContextInfo` to `CompilationContext` leaks the private workaround name `_CompilationContextInfo` into `repr()`, `type()`, and error messages (as seen in `dependencies.txt`). Also, defining it via `provider()` allows rules to return it as a top-level provider or require it in `attr.label(providers \u003d ...)`.\n\nConsider defining `CompilationContext` via `ProviderType::new_builtin` (which avoids the `Info` suffix restriction and also supports default values when fields are added later), renaming it to `CompilationContextInfo`, or using a dedicated non-provider value type.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "677815a1_551050f2",
+        "filename": "src/gn/starlark/crates/providers/src/cc.scl",
+        "patchSetId": 2
+      },
+      "lineNbr": 27,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Two design questions:\n1. Should `ConfigInfo` live in `//builtins:providers.scl` (or its own module) rather than `//builtins:cc.scl`? Native GN `config()` items also carry non-C++ settings (`rustflags`, `rustenv`, `swiftflags`, `frameworks`, `inputs`, etc.), so future non-C++ rules depending on configs would otherwise have to load `ConfigInfo` from `//builtins:cc.scl`.\n2. Because `provider()` makes all fields optional without defaults, calling `CcInfo()` or `ConfigInfo()` from Starlark leaves `compilation_context` / `cc_info` unset (unlike native targets, which always populate them, and unlike Bazel\u0027s `CcInfo()`). Is leaving these optional intentional for now, or should they have required/defaulted fields?",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8dfb060e_85879989",
+        "filename": "src/gn/starlark/crates/providers/src/file_target.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 135,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] Passing `\u0026[files, Value::new_none()]` directly here duplicates knowledge of `DefaultInfo`\u0027s slot layout outside `builtins.rs`. Keeping a `pub(crate)` helper in `builtins.rs` for constructing `DefaultInfo` from a `ProviderType` keeps the slot order localized in one place.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5d9a0736_653a15d0",
+        "filename": "src/gn/starlark/crates/providers/src/provider_instance.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:27Z",
+      "side": 1,
+      "message": "[AI-generated review] A few suggestions here:\n1. Narrow `alloc` to `pub(crate)`, since it exposes the internal slot-order layout and is only used within the `providers` crate.\n2. Upgrade `debug_assert_eq!` to `assert_eq!`: a mismatch in release builds can cause out-of-bounds panics in `get_attr_hashed`/`iter` or silent miscomparisons in `equals` (via `zip`), while a single length check has negligible cost.\n3. Use `Self { ... }` instead of `ProviderInstance { ... }` to match the return type and satisfy `clippy::use_self`.",
+      "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

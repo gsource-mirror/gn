@@ -66,6 +66,7 @@
     *   [range: Returns a list of integers from 0 to N - 1.](#func_range)
     *   [read_file: Read a file into a variable.](#func_read_file)
     *   [rebase_path: Rebase a file or directory to another location.](#func_rebase_path)
+    *   [scope_items: Returns a list of {key, value} scopes for a scope.](#func_scope_items)
     *   [scope_keys: Returns a sorted list of a scope's variable names.](#func_scope_keys)
     *   [scope_values: Returns a list of a scope's variable values.](#func_scope_values)
     *   [set_default_toolchain: Sets the default toolchain name.](#func_set_default_toolchain)
@@ -3642,6 +3643,37 @@
       "--rel",
       rebase_path("relative_path.txt", root_build_dir)
     ] + rebase_path(sources, root_build_dir)
+  }
+```
+### <a name="func_scope_items"></a>**scope_items**: Returns a list of {key, value} scopes for a scope.&nbsp;[Back to Top](#gn-reference)
+
+```
+  scope_items(scope)
+
+  Returns a list of scopes representing all variables defined directly in the
+  given scope, sorted lexicographically by variable name. Each element of the
+  returned list is a scope with two members: "key" (a string) and "value" (the
+  variable's value). Variables inherited from enclosing scopes are not
+  included.
+
+  Reading all items marks the variables inside the scope as used.
+```
+
+#### **Examples**
+
+```
+  s = {
+    b = 2
+    a = "hello"
+  }
+  scope_items(s)
+  # [
+  #   { key = "a"  value = "hello" },
+  #   { key = "b"  value = 2 },
+  # ]
+
+  foreach(item, scope_items(s)) {
+    print("${item.key} = ${item.value}")
   }
 ```
 ### <a name="func_scope_keys"></a>**scope_keys**: Returns a sorted list of a scope's variable names.&nbsp;[Back to Top](#gn-reference)

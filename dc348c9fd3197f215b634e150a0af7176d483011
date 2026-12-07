@@ -17,6 +17,24 @@
       "isAi": true,
       "revId": "dc348c9fd3197f215b634e150a0af7176d483011",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b996e9e4_af29b44e",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 8
+      },
+      "lineNbr": 250,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-07T06:30:09Z",
+      "side": 1,
+      "message": "Didn\u0027t work",
+      "parentUuid": "661c5c6d_ec0420e2",
+      "revId": "dc348c9fd3197f215b634e150a0af7176d483011",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

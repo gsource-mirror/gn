@@ -1,0 +1,29 @@
+# Copyright 2026 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# Reordering fields in this file will also require changing builtin rules.
+# Providers use a method akin to python's `__slots__`, and thus constructing
+# them raw like we do in builtin rules just passes the values in slot order
+# without field names.
+
+CcInfo = provider(fields = [
+    "compilation_context",
+])
+
+_CompilationContextInfo = provider(fields = [
+])
+
+# We need to rename it because providers can only end with "Info"
+CompilationContext = _CompilationContextInfo
+
+# A thin wrapper around CcInfo.
+# This allows you to write rules such as:
+# foo = rule(..., attrs = {
+#   "deps": attr.label_list(providers = [CcInfo]),
+#   "configs": attr.label_list(providers = [ConfigInfo]),
+# })
+# With the former not matching configs, and the latter only matching configs.
+ConfigInfo = provider(fields = [
+    "cc_info",
+])

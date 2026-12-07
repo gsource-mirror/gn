@@ -26,6 +26,26 @@ pub struct ProviderInstance<'v> {
 starlark_complex_value!(pub ProviderInstance);
 
 impl<'v> ProviderInstance<'v> {
+    /// Allocates a [`ProviderInstance`] of `provider_type` on `heap` with
+    /// `fields` in field declaration order.
+    pub fn alloc(
+        heap: Heap<'v>,
+        provider_type: ValueTyped<'v, ProviderType>,
+        fields: &[Value<'v>],
+    ) -> ValueTyped<'v, Self> {
+        debug_assert_eq!(
+            fields.len(),
+            provider_type.fields.len(),
+            "Expected {} fields for provider `{provider_type}`, got {}",
+            provider_type.fields.len(),
+            fields.len(),
+        );
+        heap.alloc_typed(ProviderInstance {
+            provider_type,
+            values: fields.iter().copied().map(Some).collect(),
+        })
+    }
+
     pub fn ty_name(&self) -> &str {
         self.get_type_value_dyn().as_str()
     }

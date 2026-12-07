@@ -464,3 +464,133 @@ TEST(Operators, InPlaceListModify) {
   minus_eq.Execute(setup.scope(), &err);
   EXPECT_TRUE(err.has_error());
 }
+
+TEST(Operators, ScopeSubscriptAssign) {
+  TestWithScope setup;
+  TestParseInput input(R"(
+    s = {
+      a = 1
+      items = [ "x" ]
+    }
+    k = "b"
+    s[k] = 2
+    s["c_" + k] = "hello"
+    s["a"] += 10
+    s["items"] += [ "y", "z" ]
+    s["items"] -= [ "y" ]
+    print(s.a)
+    print(s.b)
+    print(s.c_b)
+    print(s.items)
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ("11\n2\nhello\n[\"x\", \"z\"]\n", setup.print_output());
+}
+
+TEST(Operators, ScopeSubscriptAssignInPlaceAndOverwrite) {
+  // Verify nonempty list/scope overwrite check works via scope subscript.
+  {
+    TestWithScope setup;
+    TestParseInput input(R"(
+      s = { a = [ 1 ] }
+      s["a"] = [ 2 ]
+    )");
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_TRUE(err.has_error());
+    EXPECT_EQ("Replacing nonempty list.", err.message());
+  }
+
+  // Clearing to empty list and reassigning via subscript succeeds.
+  {
+    TestWithScope setup;
+    TestParseInput input(R"(
+      s = { a = [ 1 ] }
+      s["a"] = []
+      s["a"] = [ 2 ]
+      print(s.a)
+    )");
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_SUCCESS(err);
+    EXPECT_EQ("[2]\n", setup.print_output());
+  }
+
+  // Verify nonempty scope overwrite check works via scope subscript.
+  {
+    TestWithScope setup;
+    TestParseInput input(R"(
+      s = { a = { x = 1 } }
+      s["a"] = { y = 2 }
+    )");
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_TRUE(err.has_error());
+    EXPECT_EQ("Replacing nonempty scope.", err.message());
+  }
+
+  // Modifying a scope from a containing scope triggers suspicious in-place
+  // modification error.
+  {
+    TestWithScope setup;
+    TestParseInput input(R"(
+      s = { a = 1 }
+      template("t") {
+        s["a"] = 2
+      }
+      t("foo") {}
+    )");
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_TRUE(err.has_error());
+    EXPECT_EQ("Suspicious in-place modification.", err.message());
+  }
+}
+
+TEST(Operators, ScopeSubscriptAssignErrors) {
+  auto run_expect_error = [](const char* code, const char* expected_msg) {
+    TestWithScope setup;
+    TestParseInput input(code);
+    ASSERT_FALSE(input.has_error()) << code;
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_TRUE(err.has_error()) << code;
+    if (expected_msg)
+      EXPECT_EQ(expected_msg, err.message()) << code;
+  };
+
+  // Non-string key on scope.
+  run_expect_error("s = {}\ns[0] = 1\n", "This is not a string.");
+  run_expect_error("s = {}\ns[true] = 1\n", "This is not a string.");
+  run_expect_error("s = {}\ns[print(\"hi\")] = 1\n", "This is not a string.");
+
+  // Invalid identifiers (empty, non-identifier chars, leading digit, keywords).
+  run_expect_error("s = {}\ns[\"\"] = 1\n", "Invalid identifier \"\".");
+  run_expect_error("s = {}\ns[\"foo-bar\"] = 1\n",
+                   "Invalid identifier \"foo-bar\".");
+  run_expect_error("s = {}\ns[\"\\$schema\"] = 1\n",
+                   "Invalid identifier \"$schema\".");
+  run_expect_error("s = {}\ns[\"123\"] = 1\n", "Invalid identifier \"123\".");
+  run_expect_error("s = {}\ns[\"if\"] = 1\n", "Invalid identifier \"if\".");
+  run_expect_error("s = {}\ns[\"else\"] = 1\n", "Invalid identifier \"else\".");
+  run_expect_error("s = {}\ns[\"true\"] = 1\n", "Invalid identifier \"true\".");
+  run_expect_error("s = {}\ns[\"false\"] = 1\n",
+                   "Invalid identifier \"false\".");
+
+  // Undefined key for compound assignment.
+  run_expect_error("s = {}\ns[\"missing\"] += 1\n", "Undefined identifier.");
+  run_expect_error("s = {}\ns[\"missing\"] -= [1]\n", "Undefined identifier.");
+
+  // Non-list, non-scope base.
+  run_expect_error("x = 1\nx[0] = 2\n",
+                   "Expecting either a list or a scope for subscript, got "
+                   "integer.");
+}

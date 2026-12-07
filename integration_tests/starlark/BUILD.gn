@@ -41,6 +41,7 @@ dependencies("dependencies") {
   deps = [
     ":config",
     ":filegroup",
+    ":multi_output_copy",
     ":non_starlark",
     ":pool",
     "first.txt",

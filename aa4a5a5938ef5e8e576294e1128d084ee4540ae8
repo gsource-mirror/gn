@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "22cb1fac_86253870",
+        "filename": "src/gn/string_output_buffer.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T03:00:27Z",
+      "side": 1,
+      "message": "nit: Could we add test coverage in `TEST(StringOutputBuffer, Clear)` for clearing after writing across multiple pages (so `completed_page_size_` is non-zero before `Clear()`) and for calling `size()` on a default-constructed buffer (`rw_buf_ \u003d\u003d nullptr`)? Currently that test only writes 12 bytes, so resetting `completed_page_size_` is not exercised by tests.",
+      "isAi": true,
+      "revId": "aa4a5a5938ef5e8e576294e1128d084ee4540ae8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

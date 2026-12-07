@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -191,6 +192,66 @@ Examples
     a = "hello"
   }
   scope_values(s)  # [ "hello", 2 ]
+)";
+
+// scope_items -----------------------------------------------------------------
+
+Value RunScopeItems(Scope* scope,
+                    const FunctionCallNode* function,
+                    const ListNode* args_list,
+                    Err* err) {
+  Value evaluated;
+  ScopeEntryList entries;
+  if (!GetSortedScopeEntries(scope, function, args_list,
+                             /*mark_members_used=*/true, &evaluated, &entries,
+                             err)) {
+    return Value();
+  }
+
+  Value result(function, Value::LIST);
+  std::vector<Value>& list = result.list_value();
+  list.reserve(entries.size());
+  for (const auto& [key, val] : entries) {
+    auto item_scope = std::make_unique<Scope>(scope->settings());
+    item_scope->SetValue("key", Value(function, std::string(key)), function);
+    item_scope->SetValue("value", *val,
+                         val->origin() ? val->origin() : function);
+    list.emplace_back(function, std::move(item_scope));
+  }
+  return result;
+}
+
+const char kScopeItems[] = "scope_items";
+const char kScopeItems_HelpShort[] =
+    "scope_items: Returns a list of {key, value} scopes for a scope.";
+const char kScopeItems_Help[] =
+    R"(scope_items: Returns a list of {key, value} scopes for a scope.
+
+  scope_items(scope)
+
+  Returns a list of scopes representing all variables defined directly in the
+  given scope, sorted lexicographically by variable name. Each element of the
+  returned list is a scope with two members: "key" (a string) and "value" (the
+  variable's value). Variables inherited from enclosing scopes are not
+  included.
+
+  Reading all items marks the variables inside the scope as used.
+
+Examples
+
+  s = {
+    b = 2
+    a = "hello"
+  }
+  scope_items(s)
+  # [
+  #   { key = "a"  value = "hello" },
+  #   { key = "b"  value = 2 },
+  # ]
+
+  foreach(item, scope_items(s)) {
+    print("${item.key} = ${item.value}")
+  }
 )";
 
 }  // namespace functions

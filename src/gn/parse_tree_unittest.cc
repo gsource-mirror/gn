@@ -26,7 +26,7 @@ TEST(ParseTree, Accessor) {
   Token member_token(Location(&input_file, 1, 1), Token::IDENTIFIER, "b");
 
   AccessorNode accessor;
-  accessor.set_base(base_token);
+  accessor.set_base(std::make_unique<IdentifierNode>(base_token));
 
   std::unique_ptr<IdentifierNode> member_identifier =
       std::make_unique<IdentifierNode>(member_token);
@@ -392,4 +392,123 @@ TEST(ParseTree, Clone) {
   Err err_clone;
   cloned->Execute(setup_clone.scope(), &err_clone);
   EXPECT_SUCCESS(err_clone);
+}
+
+TEST(ParseTree, ChainedAccessors) {
+  TestWithScope setup;
+  TestParseInput input(R"(
+    a = {
+      b = {
+        c = 42
+        list = [
+          { name = "first" },
+          { name = "second" },
+        ]
+      }
+      nested_list = [ [ 10, 20 ], [ 30, 40 ] ]
+    }
+    print(a.b.c)
+    print(a["b"]["c"])
+    print(a.b["c"])
+    print(a["b"].c)
+    print(a.b.list[0].name)
+    print(a.b.list[1]["name"])
+    print(a.nested_list[1][0])
+    print((a.nested_list[0] + a.nested_list[1])[2])
+    print([ "x", "y" ][1])
+    print({ k = "v" }.k)
+    print(string_split("foo,bar,baz", ",")[1])
+    print("${a.b.c}:${a.b.list[1].name}:${a.nested_list[0][1]}")
+    assert(!false)
+    flag = { inner = { ok = false } }
+    assert(!flag.inner.ok)
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  // Verify Clone() preserves chained accessors too.
+  std::unique_ptr<ParseNode> cloned = input.parsed()->Clone();
+  ASSERT_NE(nullptr, cloned);
+  EXPECT_EQ(input.parsed()->GetJSONNode(), cloned->GetJSONNode());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ(
+      "42\n"
+      "42\n"
+      "42\n"
+      "42\n"
+      "first\n"
+      "second\n"
+      "30\n"
+      "30\n"
+      "y\n"
+      "v\n"
+      "bar\n"
+      "42:second:20\n",
+      setup.print_output());
+}
+
+TEST(ParseTree, ChainedAccessorInvokerAndReadOnlyScope) {
+  // Chained read through invoker marks invoker's accessed member as used.
+  {
+    TestWithScope setup;
+    TestParseInput input(R"(
+      template("t") {
+        not_needed([ "target_name" ])
+        print(invoker.cfg.value)
+      }
+      t("foo") {
+        cfg = { value = 7 }
+      }
+    )");
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    ASSERT_SUCCESS(err);
+    EXPECT_EQ("7\n", setup.print_output());
+  }
+
+  // Chained read through a read-only parent scope does not mutate it.
+  {
+    TestWithScope setup;
+    Scope const_parent(setup.settings());
+    auto inner = std::make_unique<Scope>(setup.settings());
+    inner->SetValue("leaf", Value(nullptr, int64_t{99}), nullptr);
+    auto outer = std::make_unique<Scope>(setup.settings());
+    outer->SetValue("inner", Value(nullptr, std::move(inner)), nullptr);
+    const_parent.SetValue("ro", Value(nullptr, std::move(outer)), nullptr);
+
+    Scope child(&const_parent);
+    TestParseInput input("print(ro.inner.leaf)\n");
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(&child, &err);
+    ASSERT_SUCCESS(err);
+    EXPECT_EQ("99\n", setup.print_output());
+  }
+}
+
+TEST(ParseTree, ChainedAccessorErrors) {
+  auto run_expect_error = [](const char* code) {
+    TestWithScope setup;
+    TestParseInput input(code);
+    ASSERT_FALSE(input.has_error()) << code;
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    EXPECT_TRUE(err.has_error()) << code;
+  };
+
+  run_expect_error("a = {}\nx = a.b.c\n");
+  run_expect_error("a = { b = 1 }\nx = a.b.c\n");
+  run_expect_error("a = { b = 1 }\nx = a.b[0]\n");
+  run_expect_error("a = { b = [ 1 ] }\nx = a.b[2]\n");
+  run_expect_error("x = print(\"hi\")[0]\n");
+  run_expect_error("x = print(\"hi\").a\n");
+  run_expect_error(R"(
+    declare_args() {
+      a = { b = { c = 1 } }
+      d = a.b.c
+    }
+  )");
 }

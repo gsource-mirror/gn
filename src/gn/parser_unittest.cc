@@ -246,7 +246,15 @@ TEST(Parser, Accessor) {
                     "   BINARY(+)\n"
                     "    IDENTIFIER(c)\n"
                     "    LITERAL(2)\n");
-  DoParserErrorTest("a = b[1][0]", 1, 5);
+  DoParserPrintTest("a = b[1][0]",
+                    "BLOCK\n"
+                    " BINARY(=)\n"
+                    "  IDENTIFIER(a)\n"
+                    "  ACCESSOR\n"
+                    "   ACCESSOR\n"
+                    "    b\n"
+                    "    LITERAL(1)\n"
+                    "   LITERAL(0)\n");
 
   // Member accessors.
   DoParserPrintTest("a=b.c+2",
@@ -265,10 +273,35 @@ TEST(Parser, Accessor) {
                     "   a\n"
                     "   IDENTIFIER(b)\n"
                     "  LITERAL(5)\n");
-  DoParserErrorTest("a = b.c.d", 1, 6);  // Can't nest accessors (currently).
+  DoParserPrintTest("a = b.c.d",
+                    "BLOCK\n"
+                    " BINARY(=)\n"
+                    "  IDENTIFIER(a)\n"
+                    "  ACCESSOR\n"
+                    "   ACCESSOR\n"
+                    "    b\n"
+                    "    IDENTIFIER(c)\n"
+                    "   IDENTIFIER(d)\n");
+  DoParserPrintTest("a = b[0].c[\"d\"]",
+                    "BLOCK\n"
+                    " BINARY(=)\n"
+                    "  IDENTIFIER(a)\n"
+                    "  ACCESSOR\n"
+                    "   ACCESSOR\n"
+                    "    ACCESSOR\n"
+                    "     b\n"
+                    "     LITERAL(0)\n"
+                    "    IDENTIFIER(c)\n"
+                    "   LITERAL(\"d\")\n");
+
+  // Chained accessors are not valid assignment targets.
+  DoParserErrorTest("a.b.c = 5", 1, 1);
+  DoParserErrorTest("a[0].b = 5", 1, 1);
+  DoParserErrorTest("a[0][1] = 5", 1, 1);
+  DoParserErrorTest("f()[0] = 5", 1, 1);
 
   // Error at the bad dot in the RHS, not the + operator (crbug.com/472038).
-  DoParserErrorTest("foo(a + b.c.d)", 1, 10);
+  DoParserErrorTest("foo(a + b.42)", 1, 10);
 }
 
 TEST(Parser, Condition) {

@@ -107,7 +107,7 @@ TEST(Functions, Defined) {
   // "defined(def.foo)" to see if foo is defined on the def scope.
   std::unique_ptr<AccessorNode> undef_accessor =
       std::make_unique<AccessorNode>();
-  undef_accessor->set_base(defined_token);
+  undef_accessor->set_base(std::make_unique<IdentifierNode>(defined_token));
   undef_accessor->set_member(std::make_unique<IdentifierNode>(undefined_token));
   ListNode args_list_accessor_defined;
   args_list_accessor_defined.append_item(std::move(undef_accessor));
@@ -120,7 +120,7 @@ TEST(Functions, Defined) {
   // "defined(def["foo"])" to see if foo is defined on the def scope.
   std::unique_ptr<AccessorNode> subscript_accessor =
       std::make_unique<AccessorNode>();
-  subscript_accessor->set_base(defined_token);
+  subscript_accessor->set_base(std::make_unique<IdentifierNode>(defined_token));
   subscript_accessor->set_subscript(
       std::make_unique<LiteralNode>(Token(Location(), Token::STRING, "foo")));
   ListNode args_list_subscript_accessor_defined;
@@ -130,6 +130,41 @@ TEST(Functions, Defined) {
                                  &args_list_subscript_accessor_defined, &err);
   ASSERT_EQ(Value::BOOLEAN, result.type());
   EXPECT_FALSE(result.boolean_value());
+
+  // Chained accessors in defined().
+  TestParseInput chained_input(R"(
+    a = {
+      b = {
+        c = 1
+      }
+      items = [ { x = 2 } ]
+    }
+    assert(defined(a.b.c))
+    assert(!defined(a.b.missing))
+    assert(defined(a.b["c"]))
+    assert(!defined(a.b["missing"]))
+    assert(defined(a["b"]["c"]))
+    assert(defined(a.items[0].x))
+    assert(!defined(a.items[0].y))
+  )");
+  ASSERT_FALSE(chained_input.has_error());
+  err = Err();
+  chained_input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+
+  // defined(a.b.c) should fail if intermediate a.b is missing or not a scope.
+  for (const char* bad_code : {
+           "a = {}\nx = defined(a.b.c)\n",
+           "a = { b = 1 }\nx = defined(a.b.c)\n",
+           "a = { b = [ 1 ] }\nx = defined(a.b[0])\n",
+       }) {
+    TestWithScope err_setup;
+    TestParseInput bad(bad_code);
+    ASSERT_FALSE(bad.has_error()) << bad_code;
+    Err bad_err;
+    bad.parsed()->Execute(err_setup.scope(), &bad_err);
+    EXPECT_TRUE(bad_err.has_error()) << bad_code;
+  }
 }
 
 // Tests that an error is thrown when a {} is supplied to a function that

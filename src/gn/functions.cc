@@ -562,14 +562,17 @@ Value RunDefined(Scope* scope,
 
   const AccessorNode* accessor = args_vector[0]->AsAccessor();
   if (accessor) {
-    // The base of the accessor must be a scope if it's defined.
-    const Value* base = scope->GetValue(accessor->base().value());
-    if (!base) {
-      *err = Err(accessor, "Undefined identifier");
+    // The base of the accessor must resolve to a scope.
+    AccessorNode::ResolvedValue resolved_base;
+    if (!AccessorNode::ResolveBase(scope, accessor->base(),
+                                   /*mark_used=*/false, &resolved_base, err)) {
       return Value();
     }
-    if (!base->VerifyTypeIs(Value::SCOPE, err))
+    const Value* base = resolved_base.get();
+    if (!base->VerifyTypeIs(Value::SCOPE, err)) {
+      *err = Err(accessor->base(), err->message(), err->help_text());
       return Value();
+    }
 
     std::string scope_member;
 

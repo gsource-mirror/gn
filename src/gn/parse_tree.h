@@ -166,29 +166,23 @@ class ParseNode {
 
 // Access an array or scope element.
 //
-// Currently, such values are only read-only. In that you can do:
-//   a = obj1.a
-//   b = obj2[0]
-// But not
-//   obj1.a = 5
-//   obj2[0] = 6
+// Represents an accessor expression: base[subscript] or base.member.
 //
-// In the current design where the dot operator is used only for templates, we
-// explicitly don't want to allow you to do "invoker.foo = 5", so if we added
-// support for accessors to be lvalues, we would also need to add some concept
-// of a constant scope. Supporting this would also add a lot of complications
-// to the operator= implementation, since some accessors might return values
-// in the const root scope that shouldn't be modified. Without a strong
-// use-case for this, it seems simpler to just disallow it.
-//
-// Additionally, the left-hand-side of the accessor must currently be an
-// identifier. So you can't do things like:
-//   function_call()[1]
-//   a = b.c.d
-// These are easier to implement if we needed them but given the very limited
-// use cases for this, it hasn't seemed worth the bother.
+// Reads support arbitrary base expressions (such as a.b.c, a[0].b,
+// a["b"]["c"], or f()[0]). Assignments currently require the base to be a
+// plain identifier.
 class AccessorNode : public ParseNode {
  public:
+  // Holds a non-owning reference to an evaluated Value inside a Scope or
+  // ValueList, keeping any temporary root Value alive in `owned`.
+  struct ResolvedValue {
+    const Value* ref = nullptr;
+    Value* mutable_ref = nullptr;
+    Value owned;
+
+    const Value* get() const { return ref ? ref : &owned; }
+  };
+
   AccessorNode();
   ~AccessorNode() override;
 
@@ -201,10 +195,19 @@ class AccessorNode : public ParseNode {
   base::Value GetJSONNode() const override;
   static std::unique_ptr<AccessorNode> NewFromJSON(const base::Value& value);
 
-  // Base is the thing on the left of the [] or dot, currently always required
-  // to be an identifier token.
-  const Token& base() const { return base_; }
-  void set_base(const Token& b) { base_ = b; }
+  // Resolves an expression (identifier, accessor chain, or arbitrary
+  // expression) to its Value without copying intermediate scopes or lists.
+  // When `mark_used` is true, marks accessed scope variables as used when
+  // they reside in mutable scopes.
+  static bool ResolveBase(Scope* scope,
+                          const ParseNode* node,
+                          bool mark_used,
+                          ResolvedValue* out,
+                          Err* err);
+
+  // Base is the expression on the left of the [] or dot.
+  const ParseNode* base() const { return base_.get(); }
+  void set_base(std::unique_ptr<ParseNode> b) { base_ = std::move(b); }
 
   // Subscript is the expression inside the []. Will be null if member is set.
   const ParseNode* subscript() const { return subscript_.get(); }
@@ -234,26 +237,14 @@ class AccessorNode : public ParseNode {
   std::unique_ptr<ParseNode> CloneImpl() const override;
 
  private:
-  Value ExecuteSubscriptAccess(Scope* scope, Err* err) const;
-  Value ExecuteArrayAccess(Scope* scope,
-                           const Value* base_value,
-                           Err* err) const;
-  Value ExecuteScopeSubscriptAccess(Scope* scope,
-                                    const Value* base_value,
-                                    Err* err) const;
-  Value ExecuteScopeAccess(Scope* scope, Err* err) const;
-  const Value* ExecuteScopeAccessForMember(Scope* scope,
-                                           std::string_view member_str,
-                                           Err* err) const;
-
   static constexpr const char* kDumpAccessorKind = "accessor_kind";
   static constexpr const char* kDumpAccessorKindSubscript = "subscript";
   static constexpr const char* kDumpAccessorKindMember = "member";
 
-  Token base_;
+  std::unique_ptr<ParseNode> base_;
 
-  // Either index or member will be set according to what type of access this
-  // is.
+  // Either subscript or member will be set according to what type of access
+  // this is.
   std::unique_ptr<ParseNode> subscript_;
   std::unique_ptr<IdentifierNode> member_;
 

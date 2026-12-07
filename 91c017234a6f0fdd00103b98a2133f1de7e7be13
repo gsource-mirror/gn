@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "d2f467da_11f0f0e4",
+        "filename": "integration_tests/starlark/BUILD.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-07T07:37:29Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "0919418a_8204dc6c",
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "6fb305fc_9489a881",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "[AI-generated review] The `ITEM_TOOLCHAIN` handling here is asymmetric depending on registration order:\n- `ITEM_UNKNOWN` followed by `ITEM_TOOLCHAIN` hits `NOTREACHED()` on line 379 (which crashes).\n- `ITEM_TOOLCHAIN` followed by `ITEM_UNKNOWN` silently returns the toolchain record on line 374, and `ResolveDeps(LabelItemVector*, Err*)` also accepts it via `GetResolvedRecord()`.\n\nIf this is intended to be an invariant (because `Toolchain` labels have an empty toolchain part whereas `starlark_deps` always include a toolchain), could we check the symmetric direction here (and optionally `DCHECK(!record-\u003eitem()-\u003eAsToolchain())` in `ResolveDeps`) with a brief comment explaining why `ITEM_TOOLCHAIN` cannot match? Alternatively, if `Builder` itself should reject toolchain dependencies gracefully, returning an `Err` in both directions would avoid crashing via `NOTREACHED()`.",
       "isAi": true,
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "55541884_fc267f53",
+        "filename": "src/gn/builder.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 373,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-07T07:37:29Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "6fb305fc_9489a881",
       "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -55,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7cbf965e_68c6943b",
+        "filename": "src/gn/ffi/target.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 49,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-07T07:37:29Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "f7dcf68e_cb73427b",
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "9498764a_795cc3d9",
@@ -69,6 +123,24 @@
       "side": 1,
       "message": "[AI-generated review] Nit: For consistency with `settings_cxx` just below (as well as `package_cxx` / `is_header`), consider exposing this as `snake_case` on the Rust side (for example `#[rust_name \u003d \"as_target_cxx\"]` or `#[cxx_name \u003d \"AsTarget\"] fn as_target_cxx(...)`) so raw-pointer C++ methods follow a consistent convention on `CxxItem`.",
       "isAi": true,
+      "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "834721b1_f143ffb6",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 245,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-07T07:37:29Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "9498764a_795cc3d9",
       "revId": "91c017234a6f0fdd00103b98a2133f1de7e7be13",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

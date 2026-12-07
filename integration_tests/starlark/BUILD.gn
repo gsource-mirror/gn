@@ -3,8 +3,14 @@
 # found in the LICENSE file.
 
 load(":actions.scl", "action_rules")
+<<<<<<< HEAD   (91c017234a6f0fdd00103b98a2133f1de7e7be13 Allow Starlark rules to depend on configs and pools)
 load(":dependencies.scl", "dependencies")
 load(":filegroup.scl", "filegroup", "filegroups")
+||||||| BASE   (dc348c9fd3197f215b634e150a0af7176d483011 Store Starlark target state inline on C++ Item.)
+load(":filegroup.scl", "filegroup", "filegroups")
+=======
+load(":filegroup.scl", "default_info_files", "filegroup", "filegroups")
+>>>>>>> BRANCH (28c77fbd486ffc11940ef71ae647df5c0c4f3c5d Emit phonies for lazily evaluated targets in build.ninja)
 load(":inputs.scl", "custom_shared_library")
 
 filegroup("filegroup") {
@@ -35,6 +41,7 @@ custom_shared_library("custom_shared") {
 action_rules("actions") {
 }
 
+<<<<<<< HEAD   (91c017234a6f0fdd00103b98a2133f1de7e7be13 Allow Starlark rules to depend on configs and pools)
 shared_library("non_starlark") {
   sources = [ "non_starlark.cc" ]
 }
@@ -55,4 +62,17 @@ dependencies("dependencies") {
     ":pool",
     "first.txt",
   ]
+||||||| BASE   (dc348c9fd3197f215b634e150a0af7176d483011 Store Starlark target state inline on C++ Item.)
+=======
+copy("multi_output_copy") {
+  sources = [
+    "first.txt",
+    "second.txt",
+  ]
+  outputs = [ "$target_gen_dir/{{source_file_part}}" ]
+}
+
+default_info_files("multi_output_group") {
+  deps = [ ":multi_output_copy" ]
+>>>>>>> BRANCH (28c77fbd486ffc11940ef71ae647df5c0c4f3c5d Emit phonies for lazily evaluated targets in build.ninja)
 }

@@ -237,6 +237,7 @@ bool NinjaBuildWriter::Run(Err* err) {
   WriteNinjaRules();
   WriteAllPools();
   build_settings_->starlark_session().write_all_rules(out_);
+  WriteBuiltinPhonies();
   return WriteSubninjas(err) && WritePhonyAndAllRules(err);
 }
 
@@ -434,6 +435,22 @@ void NinjaBuildWriter::WriteAllPools() {
     out_ << "pool " << name << '\n'
          << "  depth = " << pool->depth() << '\n'
          << '\n';
+  }
+}
+
+void NinjaBuildWriter::WriteBuiltinPhonies() {
+  std::vector<const Target*> builtin_targets;
+  for (const Target* target : all_targets_) {
+    if (target->rust_target().is_builtin()) {
+      builtin_targets.push_back(target);
+    }
+  }
+  // For determinism.
+  std::sort(
+      builtin_targets.begin(), builtin_targets.end(),
+      [](const Target* a, const Target* b) { return a->label() < b->label(); });
+  for (const Target* target : builtin_targets) {
+    target->rust_target().write_phonies(out_);
   }
 }
 

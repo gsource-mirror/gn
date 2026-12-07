@@ -125,3 +125,95 @@ TEST(ScopeKeysTest, Errors) {
     }
   )");
 }
+
+TEST(ScopeValuesTest, BasicAndSortedByKey) {
+  TestWithScope setup;
+  TestParseInput input(R"(
+    empty = {}
+    s = {
+      z = 1
+      a = "hello"
+      m = [ 1, 2 ]
+      _private = true
+    }
+    print(scope_values(empty))
+    print(scope_values(s))
+    print(scope_values({ b = 2  a = 1 }))
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ(
+      "[]\n"
+      "[true, \"hello\", [1, 2], 1]\n"
+      "[1, 2]\n",
+      setup.print_output());
+}
+
+TEST(ScopeValuesTest, MarksInvokerMembersUsedAndDirectOnly) {
+  TestWithScope setup;
+  TestParseInput input(R"(
+    outer_var = 99
+    template("t") {
+      not_needed([ "target_name" ])
+      assert(outer_var == 99)
+      print(scope_values(invoker))
+    }
+    t("foo") {
+      b = 2
+      a = 1
+    }
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ("[1, 2, \"foo\"]\n", setup.print_output());
+}
+
+TEST(ScopeValuesTest, ReadOnlyScope) {
+  TestWithScope setup;
+  Scope const_parent(setup.settings());
+  auto inner = std::make_unique<Scope>(setup.settings());
+  inner->SetValue("b", Value(nullptr, int64_t{2}), nullptr);
+  inner->SetValue("a", Value(nullptr, "one"), nullptr);
+  const_parent.SetValue("ro_scope", Value(nullptr, std::move(inner)), nullptr);
+
+  Scope child(&const_parent);
+  TestParseInput input("print(scope_values(ro_scope))\n");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(&child, &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ("[\"one\", 2]\n", setup.print_output());
+}
+
+TEST(ScopeValuesTest, Errors) {
+  auto run_expect_error = [](const char* code) {
+    TestWithScope setup;
+    TestParseInput input(code);
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    EXPECT_TRUE(err.has_error()) << code;
+  };
+
+  run_expect_error("x = scope_values()");
+  run_expect_error("x = scope_values({}, {})");
+  run_expect_error("x = scope_values(undefined_var)");
+  run_expect_error("x = scope_values(123)");
+  run_expect_error("x = scope_values(\"abc\")");
+  run_expect_error("x = scope_values([])");
+  run_expect_error("x = scope_values(print(\"hi\"))");
+  run_expect_error("scope_values({}) {}");
+  run_expect_error(R"(
+    declare_args() {
+      a = {}
+      b = scope_values(a)
+    }
+  )");
+}

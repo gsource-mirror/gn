@@ -375,6 +375,14 @@ Value RunScopeKeys(Scope* scope,
                    const ListNode* args_list,
                    Err* err);
 
+extern const char kScopeValues[];
+extern const char kScopeValues_HelpShort[];
+extern const char kScopeValues_Help[];
+Value RunScopeValues(Scope* scope,
+                     const FunctionCallNode* function,
+                     const ListNode* args_list,
+                     Err* err);
+
 extern const char kSetDefaults[];
 extern const char kSetDefaults_HelpShort[];
 extern const char kSetDefaults_Help[];

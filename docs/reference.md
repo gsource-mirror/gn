@@ -67,6 +67,7 @@
     *   [read_file: Read a file into a variable.](#func_read_file)
     *   [rebase_path: Rebase a file or directory to another location.](#func_rebase_path)
     *   [scope_keys: Returns a sorted list of a scope's variable names.](#func_scope_keys)
+    *   [scope_values: Returns a list of a scope's variable values.](#func_scope_values)
     *   [set_default_toolchain: Sets the default toolchain name.](#func_set_default_toolchain)
     *   [set_defaults: Set default values for a target type.](#func_set_defaults)
     *   [split_list: Splits a list into N different sub-lists.](#func_split_list)
@@ -3667,6 +3668,28 @@
   foreach(key, scope_keys(s)) {
     print("$key = ${s[key]}")
   }
+```
+### <a name="func_scope_values"></a>**scope_values**: Returns a list of a scope's variable values.&nbsp;[Back to Top](#gn-reference)
+
+```
+  scope_values(scope)
+
+  Returns a list containing the values of all variables defined directly in
+  the given scope, ordered lexicographically by their corresponding variable
+  names (matching the order of scope_keys()). Variables inherited from
+  enclosing scopes are not included.
+
+  Reading all values marks the variables inside the scope as used.
+```
+
+#### **Examples**
+
+```
+  s = {
+    b = 2
+    a = "hello"
+  }
+  scope_values(s)  # [ "hello", 2 ]
 ```
 ### <a name="func_set_default_toolchain"></a>**set_default_toolchain**: Sets the default toolchain name.&nbsp;[Back to Top](#gn-reference)
 

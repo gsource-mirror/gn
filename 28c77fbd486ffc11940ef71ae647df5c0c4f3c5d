@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e13048cc_465d7d86",
+        "filename": "integration_tests/starlark/BUILD.gn",
+        "patchSetId": 2
+      },
+      "lineNbr": 37,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:17Z",
+      "side": 1,
+      "message": "[AI-generated review] Consider adding test coverage (either in `src/gn/ninja_build_writer_unittest.cc` or `integration_tests/starlark`) for multiple lazily evaluated built-in targets (to exercise deterministic ordering) and a multi-output built-in target in a non-default toolchain.",
+      "isAi": true,
+      "revId": "28c77fbd486ffc11940ef71ae647df5c0c4f3c5d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "101517f9_41f822ef",
+        "filename": "src/gn/ninja_build_writer.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 442,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:17Z",
+      "side": 1,
+      "message": "[AI-generated review] In large builds (such as Chromium), almost all targets in `all_targets_` are built-in targets, and most of them are never lazily evaluated or emit any Starlark phonies. Copying all of them into `builtin_targets` without `reserve`, re-sorting the full list even though `Builder::GetAllResolvedTargets()` already sorts `all_targets_` by `a-\u003elabel() \u003c b-\u003elabel()`, and making two FFI calls (`is_builtin()` and `write_phonies()`) per target adds avoidable overhead.\n\nCould we either rely on `all_targets_` already being sorted (as `WritePhonyAndAllRules()` does, or guard sorting with `std::is_sorted`), or filter down to only built-in targets that actually have phonies (for example via a single `has_builtin_phonies()` FFI check) before collecting and sorting?",
+      "isAi": true,
+      "revId": "28c77fbd486ffc11940ef71ae647df5c0c4f3c5d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "10d1fe26_71033bad",
+        "filename": "src/gn/ninja_build_writer.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 452,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:17Z",
+      "side": 1,
+      "message": "[AI-generated review] Nit: Other sections in `build.ninja` (`WriteNinjaRules`, `WriteAllPools`, `write_all_rules`, `WriteSubninjas`) end with a blank line separating them from the next section, so `build phony/$:multi_output_copy_0: ...` currently runs directly into `subninja toolchain.ninja`. Recording `out_.size()` before the loop and appending `\\n` if anything was written would keep the formatting consistent without affecting builds that emit no built-in phonies.",
+      "isAi": true,
+      "revId": "28c77fbd486ffc11940ef71ae647df5c0c4f3c5d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3673b549_7fd95f98",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 214,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-07T04:59:17Z",
+      "side": 1,
+      "message": "[AI-generated review] Typo: `guarunteed` -\u003e `guaranteed`.\n\nAlso, the `foo.o` example is slightly inaccurate: `target.outputs()` reads `Target::computed_outputs()`, which excludes object files (`src/gn/target.h` notes \"It will NOT include phony targets or object files\") and only includes linker tool outputs for `shared_library`. More accurate examples are a `shared_library` whose `solink` tool produces multiple outputs (such as `libfoo.so` and `libfoo.so.TOC`, or `.dll` and `.dll.lib`) while `dependency_output()` is only one of them, or a `copy`/`action` target whose phony/stamp also pulls in `public_deps`.",
+      "isAi": true,
+      "revId": "28c77fbd486ffc11940ef71ae647df5c0c4f3c5d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

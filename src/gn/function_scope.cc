@@ -26,6 +26,7 @@ using ScopeEntryList = std::vector<std::pair<std::string_view, const Value*>>;
 bool GetSortedScopeEntries(Scope* scope,
                            const FunctionCallNode* function,
                            const ListNode* args_list,
+                           bool mark_members_used,
                            Value* evaluated_storage,
                            ScopeEntryList* entries,
                            Err* err) {
@@ -45,8 +46,10 @@ bool GetSortedScopeEntries(Scope* scope,
   }
 
   const Value* value = nullptr;
+  Value* mutable_value = nullptr;
   if (const IdentifierNode* identifier = arg->AsIdentifier()) {
-    // Avoid copying a potentially large scope just to inspect it.
+    // Avoid copying a potentially large scope just to inspect it, and allow
+    // marking its members as used when mutable (e.g., invoker in a template).
     const Scope* found_in_scope = nullptr;
     value = scope->GetValueWithScope(identifier->value().value(), true,
                                      &found_in_scope);
@@ -57,6 +60,10 @@ bool GetSortedScopeEntries(Scope* scope,
     if (!EnsureNotReadingFromSameDeclareArgs(identifier, scope, found_in_scope,
                                              err)) {
       return false;
+    }
+    if (mark_members_used && found_in_scope) {
+      mutable_value = scope->GetMutableValue(identifier->value().value(),
+                                             Scope::SEARCH_NESTED, false);
     }
   } else {
     *evaluated_storage = arg->Execute(scope, err);
@@ -73,6 +80,10 @@ bool GetSortedScopeEntries(Scope* scope,
   if (!value->VerifyTypeIs(Value::SCOPE, err)) {
     *err = Err(arg, err->message(), err->help_text());
     return false;
+  }
+
+  if (mark_members_used && mutable_value == value) {
+    mutable_value->scope_value()->MarkAllUsed();
   }
 
   for (auto [key, val] : value->scope_value()->GetCurrentScopeValues()) {
@@ -93,7 +104,8 @@ Value RunScopeKeys(Scope* scope,
                    Err* err) {
   Value evaluated;
   ScopeEntryList entries;
-  if (!GetSortedScopeEntries(scope, function, args_list, &evaluated, &entries,
+  if (!GetSortedScopeEntries(scope, function, args_list,
+                             /*mark_members_used=*/false, &evaluated, &entries,
                              err)) {
     return Value();
   }
@@ -132,6 +144,53 @@ Examples
   foreach(key, scope_keys(s)) {
     print("$key = ${s[key]}")
   }
+)";
+
+// scope_values ----------------------------------------------------------------
+
+Value RunScopeValues(Scope* scope,
+                     const FunctionCallNode* function,
+                     const ListNode* args_list,
+                     Err* err) {
+  Value evaluated;
+  ScopeEntryList entries;
+  if (!GetSortedScopeEntries(scope, function, args_list,
+                             /*mark_members_used=*/true, &evaluated, &entries,
+                             err)) {
+    return Value();
+  }
+
+  Value result(function, Value::LIST);
+  std::vector<Value>& list = result.list_value();
+  list.reserve(entries.size());
+  for (const auto& [unused_key, val] : entries) {
+    list.push_back(*val);
+  }
+  return result;
+}
+
+const char kScopeValues[] = "scope_values";
+const char kScopeValues_HelpShort[] =
+    "scope_values: Returns a list of a scope's variable values.";
+const char kScopeValues_Help[] =
+    R"(scope_values: Returns a list of a scope's variable values.
+
+  scope_values(scope)
+
+  Returns a list containing the values of all variables defined directly in
+  the given scope, ordered lexicographically by their corresponding variable
+  names (matching the order of scope_keys()). Variables inherited from
+  enclosing scopes are not included.
+
+  Reading all values marks the variables inside the scope as used.
+
+Examples
+
+  s = {
+    b = 2
+    a = "hello"
+  }
+  scope_values(s)  # [ "hello", 2 ]
 )";
 
 }  // namespace functions

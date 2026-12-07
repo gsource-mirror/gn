@@ -367,6 +367,14 @@ Value RunRustProcMacro(Scope* scope,
                        BlockNode* block,
                        Err* err);
 
+extern const char kScopeItems[];
+extern const char kScopeItems_HelpShort[];
+extern const char kScopeItems_Help[];
+Value RunScopeItems(Scope* scope,
+                    const FunctionCallNode* function,
+                    const ListNode* args_list,
+                    Err* err);
+
 extern const char kScopeKeys[];
 extern const char kScopeKeys_HelpShort[];
 extern const char kScopeKeys_Help[];

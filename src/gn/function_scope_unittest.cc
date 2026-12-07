@@ -217,3 +217,109 @@ TEST(ScopeValuesTest, Errors) {
     }
   )");
 }
+
+TEST(ScopeItemsTest, BasicAndSorted) {
+  TestWithScope setup;
+  TestParseInput input(R"(
+    empty = {}
+    assert(scope_items(empty) == [])
+
+    s = {
+      z = 1
+      a = "hello"
+      m = [ 1, 2 ]
+      _private = true
+    }
+    foreach(item, scope_items(s)) {
+      print("${item.key}=${item.value}")
+    }
+
+    assert(scope_items({ b = 2  a = 1 }) == [
+      { key = "a"  value = 1 },
+      { key = "b"  value = 2 },
+    ])
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ(
+      "_private=true\n"
+      "a=hello\n"
+      "m=[1, 2]\n"
+      "z=1\n",
+      setup.print_output());
+}
+
+TEST(ScopeItemsTest, MarksInvokerMembersUsedAndDirectOnly) {
+  TestWithScope setup;
+  TestParseInput input(R"(
+    outer_var = 99
+    template("t") {
+      not_needed([ "target_name" ])
+      assert(outer_var == 99)
+      foreach(item, scope_items(invoker)) {
+        print("${item.key}=${item.value}")
+      }
+    }
+    t("foo") {
+      b = 2
+      a = 1
+    }
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ("a=1\nb=2\ntarget_name=foo\n", setup.print_output());
+}
+
+TEST(ScopeItemsTest, ReadOnlyScope) {
+  TestWithScope setup;
+  Scope const_parent(setup.settings());
+  auto inner = std::make_unique<Scope>(setup.settings());
+  inner->SetValue("b", Value(nullptr, int64_t{2}), nullptr);
+  inner->SetValue("a", Value(nullptr, "one"), nullptr);
+  const_parent.SetValue("ro_scope", Value(nullptr, std::move(inner)), nullptr);
+
+  Scope child(&const_parent);
+  TestParseInput input(R"(
+    foreach(item, scope_items(ro_scope)) {
+      print("${item.key}=${item.value}")
+    }
+  )");
+  ASSERT_FALSE(input.has_error());
+
+  Err err;
+  input.parsed()->Execute(&child, &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_EQ("a=one\nb=2\n", setup.print_output());
+}
+
+TEST(ScopeItemsTest, Errors) {
+  auto run_expect_error = [](const char* code) {
+    TestWithScope setup;
+    TestParseInput input(code);
+    ASSERT_FALSE(input.has_error());
+    Err err;
+    input.parsed()->Execute(setup.scope(), &err);
+    EXPECT_TRUE(err.has_error()) << code;
+  };
+
+  run_expect_error("x = scope_items()");
+  run_expect_error("x = scope_items({}, {})");
+  run_expect_error("x = scope_items(undefined_var)");
+  run_expect_error("x = scope_items(123)");
+  run_expect_error("x = scope_items(\"abc\")");
+  run_expect_error("x = scope_items([])");
+  run_expect_error("x = scope_items(print(\"hi\"))");
+  run_expect_error("scope_items({}) {}");
+  run_expect_error(R"(
+    declare_args() {
+      a = {}
+      b = scope_items(a)
+    }
+  )");
+}

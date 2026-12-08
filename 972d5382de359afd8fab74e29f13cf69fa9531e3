@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "1a6d90f4_1a04dafe",
+        "filename": "src/gn/starlark/crates/providers/src/errors.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 24,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:47:44Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "131ab9f3_4aef47a2",
+      "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "39af6d6f_d02789aa",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "Consider using `Option\u003cNoneOr\u003cstarlark::values::typing::StarlarkCallable\u003c\u0027v\u003e\u003e\u003e` here (and extracting `f.0`) so passing a non-callable `init` (e.g. `provider(fields \u003d [\"a\"], init \u003d 123)`) fails eagerly at `provider()` call time instead of waiting until instantiation, matching Bazel\u0027s behavior.",
       "isAi": true,
+      "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d81d4bca_02a55330",
+        "filename": "src/gn/starlark/crates/providers/src/globals.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:47:44Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "39af6d6f_d02789aa",
       "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -55,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "dd8ce11a_59cb14eb",
+        "filename": "src/gn/starlark/crates/providers/src/globals.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 35,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:47:44Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "d12270dd_bf36cc46",
+      "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "72a1749a_e3bea09e",
@@ -73,6 +127,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "3ed4306f_dcf9bbe1",
+        "filename": "src/gn/starlark/crates/providers/src/provider_type.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 285,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:47:44Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "72a1749a_e3bea09e",
+      "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "445946c7_450ce832",
@@ -87,6 +159,24 @@
       "side": 1,
       "message": "`NoneInitInfo` is loaded here but never instantiated or asserted on (e.g. `assert_eq(repr(NoneInitInfo(a \u003d 1)), \"NoneInitInfo(a \u003d 1)\")`).\n\nConsider also covering a few extra edge cases in `test_provider_init` / `test_provider_init_errors`:\n- Instances from `InitInfo` and `raw_init` compare equal and have the same `type(...)`\n- Calling `raw_init(...)` before freezing fails with `ProviderNotFrozen`\n- `raw_init` rejects positional arguments and unknown fields, and `init` returning only a subset of `fields` leaves omitted fields unset",
       "isAi": true,
+      "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "77deb367_e8c5bebe",
+        "filename": "src/gn/starlark/crates/providers/src/provider_type.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 395,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:47:44Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "445946c7_450ce832",
       "revId": "972d5382de359afd8fab74e29f13cf69fa9531e3",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

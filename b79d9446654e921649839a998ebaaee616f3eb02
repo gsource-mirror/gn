@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "710d31f9_95c5ce05",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b66165a1_44b9b5a6",
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "88266f95_549871ac",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "[AI-generated review] Using `elif` here would miss a bug where a binary target accidentally emits both `CcInfo` and `ConfigInfo`. Consider checking both independently (or failing if both are present), and adding a non-binary native target such as `:multi_output_copy` (plus another binary target type) to `dependencies` in `BUILD.gn` to cover both branches of `Session::run_builtin_rule`.",
       "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6628b2bd_06932cd3",
+        "filename": "integration_tests/starlark/dependencies.scl",
+        "patchSetId": 2
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "88266f95_549871ac",
       "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -55,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "b64f8583_75579d04",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 233,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "d5683587_eb9ea8de",
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "2eb60e1e_194bbf81",
@@ -69,6 +123,24 @@
       "side": 1,
       "message": "[AI-generated review] Since `cc.scl` notes that field order must stay in sync with the builtin constructors, we can enforce that invariant automatically at startup here: pass the expected field names to `load_cc_provider` (for example `\u0026[\"compilation_context\"]` for `CcInfo`) and assert `provider.fields.keys().map(String::as_str).eq(expected.iter().copied())`. That catches field reordering or renames immediately even when the field count stays the same.",
       "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "df862c95_aff5702d",
+        "filename": "src/gn/starlark/crates/providers/src/builtins.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 75,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "That just means we need to keep three things in sync instead of two. There\u0027s no guaruntee that the fields listed here match the field order later in this file.",
+      "parentUuid": "2eb60e1e_194bbf81",
       "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -91,6 +163,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "23dbf2f5_8b27db9f",
+        "filename": "src/gn/starlark/crates/providers/src/builtins.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 202,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "434fae8e_3e17b784",
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "702d6595_02cd78d8",
@@ -105,6 +195,24 @@
       "side": 1,
       "message": "[AI-generated review] Because `ProviderType::export_as` caches the first assigned variable name, aliasing `_CompilationContextInfo` to `CompilationContext` leaks the private workaround name `_CompilationContextInfo` into `repr()`, `type()`, and error messages (as seen in `dependencies.txt`). Also, defining it via `provider()` allows rules to return it as a top-level provider or require it in `attr.label(providers \u003d ...)`.\n\nConsider defining `CompilationContext` via `ProviderType::new_builtin` (which avoids the `Info` suffix restriction and also supports default values when fields are added later), renaming it to `CompilationContextInfo`, or using a dedicated non-provider value type.",
       "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "06f28eb8_1419e98c",
+        "filename": "src/gn/starlark/crates/providers/src/cc.scl",
+        "patchSetId": 2
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "This is a non-issue. We don\u0027t care about it.",
+      "parentUuid": "702d6595_02cd78d8",
       "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -127,6 +235,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6a8fcf47_8033005e",
+        "filename": "src/gn/starlark/crates/providers/src/cc.scl",
+        "patchSetId": 2
+      },
+      "lineNbr": 27,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "677815a1_551050f2",
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "8dfb060e_85879989",
@@ -145,6 +271,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "88189209_52bb3876",
+        "filename": "src/gn/starlark/crates/providers/src/file_target.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 135,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "8dfb060e_85879989",
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "5d9a0736_653a15d0",
@@ -159,6 +303,24 @@
       "side": 1,
       "message": "[AI-generated review] A few suggestions here:\n1. Narrow `alloc` to `pub(crate)`, since it exposes the internal slot-order layout and is only used within the `providers` crate.\n2. Upgrade `debug_assert_eq!` to `assert_eq!`: a mismatch in release builds can cause out-of-bounds panics in `get_attr_hashed`/`iter` or silent miscomparisons in `equals` (via `zip`), while a single length check has negligible cost.\n3. Use `Self { ... }` instead of `ProviderInstance { ... }` to match the return type and satisfy `clippy::use_self`.",
       "isAi": true,
+      "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "50c17f0e_a9d5c9b7",
+        "filename": "src/gn/starlark/crates/providers/src/provider_instance.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T03:09:09Z",
+      "side": 1,
+      "message": "Mostly agree. Not upgrading debug_assert_eq, since it should be really trivial to catch (since it triggers every single time you try to create a provider).",
+      "parentUuid": "5d9a0736_653a15d0",
       "revId": "b79d9446654e921649839a998ebaaee616f3eb02",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

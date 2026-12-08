@@ -17,6 +17,24 @@
       "isAi": true,
       "revId": "e96d638b740710e1a52ffdd128f643bd972901a9",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "355cc03d_3f4702a1",
+        "filename": "src/gn/starlark/crates/providers/src/provider_type.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 37,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:30:43Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "1d1dd076_6ffdd900",
+      "revId": "e96d638b740710e1a52ffdd128f643bd972901a9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

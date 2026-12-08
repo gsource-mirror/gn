@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7e3225e0_0105086b",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 4
+      },
+      "lineNbr": 10,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:39:12Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "495fdbaf_b571b596",
+      "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "94d2c353_d2606907",
@@ -32,6 +50,24 @@
       "writtenOn": "2026-12-08T05:51:22Z",
       "side": 1,
       "message": "Using Args may efficient as we can avoid join here?",
+      "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d4543871_39454b8f",
+        "filename": "integration_tests/starlark/dependencies.scl",
+        "patchSetId": 4
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:39:12Z",
+      "side": 1,
+      "message": "args doesn\u0027t work with ctx.actions.write, only ctx.actions.run. But even if it did, this is just a tiny test and efficiency is not a cencorn.",
+      "parentUuid": "94d2c353_d2606907",
       "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -54,6 +90,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "b140415d_9bcb54a8",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 4
+      },
+      "lineNbr": 249,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:39:12Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "6480830e_10819a49",
+      "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "1d1eb039_e727d1ec",
@@ -72,6 +126,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "f9011b11_45605eaa",
+        "filename": "src/gn/starlark/crates/providers/src/builtins.rs",
+        "patchSetId": 4
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:39:12Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "1d1eb039_e727d1ec",
+      "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e875d36b_22c3eec5",
@@ -86,6 +158,24 @@
       "side": 1,
       "message": "Optional nit: This test covers constructing the providers from Starlark, while the Rust `BuiltinProviders::{new, new_compilation_context, new_cc_info, new_config_info}` helpers are currently only covered indirectly via the integration test. Consider adding a direct Rust unit test for them as well.",
       "isAi": true,
+      "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c67a04f7_739b71af",
+        "filename": "src/gn/starlark/crates/providers/src/builtins.rs",
+        "patchSetId": 4
+      },
+      "lineNbr": 264,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:39:12Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e875d36b_22c3eec5",
       "revId": "f19bf30638e1aabe06c672de425013a4d7af16ae",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

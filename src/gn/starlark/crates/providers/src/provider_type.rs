@@ -107,6 +107,10 @@ impl<'v> StarlarkValue<'v> for ProviderType {
         })
     }
 
+    fn equals(&self, other: Value<'v>) -> starlark::Result<bool> {
+        Ok(Self::from_value(other).is_some_and(|o| o == self))
+    }
+
     fn export_as(&self, name: &str, _eval: &mut Evaluator<'v, '_, '_>) -> starlark::Result<()> {
         if self.data.get().is_some() {
             return Ok(());

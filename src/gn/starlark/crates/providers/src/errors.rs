@@ -17,6 +17,12 @@ pub(crate) enum Error {
     ProviderNotExported,
     #[error("Cannot construct values of non-frozen provider type")]
     ProviderNotFrozen,
+    #[error("Provider init must return a dict, got {0}")]
+    InitMustReturnDict(String),
+    #[error("Provider init dict keys must be strings, got {0}")]
+    InitDictKeysMustBeStrings(String),
+    #[error("Got unexpected field '{field}' in call to instantiate provider '{provider}'")]
+    UnexpectedProviderField { provider: String, field: String },
     #[error("Duplicate provider: {0}")]
     DuplicateProvider(String),
     #[error("Unable to look up non-DefaultInfo providers in file {0} (requested {1})")]

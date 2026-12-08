@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "191d7622_1a806cfb",
+        "filename": "src/gn/starlark/crates/attr/src/ctx.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 102,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:30:30Z",
+      "side": 1,
+      "message": "Still needs unwrap, but it does make it simpler",
+      "parentUuid": "f0a95ca6_8a762020",
+      "revId": "2317fcbbcb3824f314372cd74ff69617566c54a3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "49937ce7_5ee52893",
@@ -37,6 +55,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "42855587_4335f876",
+        "filename": "src/gn/starlark/crates/attr/src/schema.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 246,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:30:30Z",
+      "side": 1,
+      "message": "Removed deriving equality on attrschema instead, it wasn\u0027t required.",
+      "parentUuid": "49937ce7_5ee52893",
+      "revId": "2317fcbbcb3824f314372cd74ff69617566c54a3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "480ae67d_56cbb4de",
@@ -51,6 +87,24 @@
       "side": 1,
       "message": "Since `ProviderType` now implements `StarlarkValue::equals` by `ProviderId`, consider also implementing `StarlarkValue::write_hash` (via `self.id.hash(hasher)`): without it, `starlark`\u0027s default `write_hash` returns `NotHashableValue` for `\"provider\"`, which also causes `ProviderInstance::write_hash` (`self.provider_type.write_hash(hasher)?`) to always fail.\n\nNit: Adding a small unit test for `ProviderType::equals` (e.g. `MyInfo \u003d\u003d MyInfo`, `MyInfo \u003d\u003d OtherInfo`, `alias \u003d\u003d MyInfo`) would also be nice.",
       "isAi": true,
+      "revId": "2317fcbbcb3824f314372cd74ff69617566c54a3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "fdeccc69_aa671caa",
+        "filename": "src/gn/starlark/crates/providers/src/provider_type.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T23:30:30Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "480ae67d_56cbb4de",
       "revId": "2317fcbbcb3824f314372cd74ff69617566c54a3",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "03396488_922dd940",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 4
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T00:14:40Z",
+      "side": 1,
+      "message": "Thanks for all your work on this! I just wanted to get your (and @tikuta@google.com\u0027s) on what amount of testing we should require for compatibility levels? Happy to submit this one as-is.\n\nIn the future, it\u0027ll be landing as a single CL, so obviously we\u0027ll want the new code to be tested. Should we be requiring people to add tests for the legacy code?",
+      "revId": "8e6dd1670184bdf4fe32e5b5800296ea5397e3f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "758c8371_0ea71ba8",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 4
+      },
+      "lineNbr": 42,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-08T00:14:40Z",
+      "side": 1,
+      "message": "Instead of describing it twice, how about we tell users to look at kLevelDescriptions in compatibility_level.cc.\n```suggestion\n  // See kLevelDescriptions for a description of what each feature does.\n  kInitial \u003d 0\n  // link to bug\n  kCheckGeneratedPublicHeaders \u003d 1\n```",
+      "revId": "8e6dd1670184bdf4fe32e5b5800296ea5397e3f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

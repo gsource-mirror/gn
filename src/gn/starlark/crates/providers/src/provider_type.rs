@@ -13,7 +13,7 @@ use starlark::{
     any::ProvidesStaticType,
     collections::SmallMap,
     eval::{Arguments, Evaluator, ParametersSpec, ParametersSpecParam},
-    starlark_simple_value,
+    starlark_complex_value,
     values::{
         Freeze, FreezeResult, Freezer, FrozenHeapName, HeapEdge, OwnedFrozen, StarlarkValue,
         StringValue, Value, ValueTyped,
@@ -35,7 +35,7 @@ pub(crate) struct ProviderTypeData {
 
 /// Represents the provider type constructor.
 #[derive(Allocative, Clone, Debug, NoSerialize, ProvidesStaticType, Trace)]
-pub struct ProviderType {
+pub struct ProviderType<'v> {
     /// The unique type identifier.
     pub(crate) id: ProviderId,
     /// The configured provider fields. This is set when starlark calls
@@ -45,19 +45,21 @@ pub struct ProviderType {
     /// A mapping from field name to index.
     /// This is akin to python's `__slots__`.
     pub(crate) fields: SmallMap<String, usize>,
+    /// Optional custom initializer callback passed via `provider(init = ...)`.
+    pub(crate) init: Option<Value<'v>>,
 }
 
-starlark_simple_value!(ProviderType);
+starlark_complex_value!(pub ProviderType);
 
-impl PartialEq for ProviderType {
+impl<'v> PartialEq for ProviderType<'v> {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
     }
 }
 
-impl Eq for ProviderType {}
+impl<'v> Eq for ProviderType<'v> {}
 
-impl Display for ProviderType {
+impl<'v> Display for ProviderType<'v> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -71,7 +73,7 @@ impl Display for ProviderType {
 }
 
 #[starlark_value(type = "provider")]
-impl<'v> StarlarkValue<'v> for ProviderType {
+impl<'v> StarlarkValue<'v> for ProviderType<'v> {
     type Canonical = Self;
 
     fn invoke(
@@ -139,7 +141,7 @@ impl<'v> StarlarkValue<'v> for ProviderType {
     }
 }
 
-impl ProviderType {
+impl<'v> ProviderType<'v> {
     /// Returns the unique identifier for this provider type.
     pub fn id(&self) -> ProviderId {
         self.id
@@ -159,6 +161,7 @@ impl ProviderType {
             id: ProviderId::next(),
             data: OnceLock::new(),
             fields: field_map,
+            init: None,
         })
     }
 
@@ -211,18 +214,24 @@ impl ProviderType {
             id,
             data,
             fields: field_map,
+            init: None,
         }
     }
 }
 
-impl<'v> Freeze<'v> for ProviderType {
-    type Frozen<'fv> = Self;
+impl<'v> Freeze<'v> for ProviderType<'v> {
+    type Frozen<'fv> = ProviderType<'fv>;
 
-    fn freeze<'fv>(self, _freezer: &Freezer<'v, 'fv>) -> FreezeResult<Self::Frozen<'fv>> {
+    fn freeze<'fv>(self, freezer: &Freezer<'v, 'fv>) -> FreezeResult<Self::Frozen<'fv>> {
         if self.data.get().is_none() {
             return Err(Error::ProviderNotExported.into());
         }
-        Ok(self)
+        Ok(ProviderType {
+            id: self.id,
+            data: self.data,
+            fields: self.fields,
+            init: self.init.freeze(freezer)?,
+        })
     }
 }
 

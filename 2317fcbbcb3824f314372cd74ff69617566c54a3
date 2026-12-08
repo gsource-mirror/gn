@@ -3,6 +3,42 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "f0a95ca6_8a762020",
+        "filename": "src/gn/starlark/crates/attr/src/ctx.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 102,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-08T08:54:43Z",
+      "side": 1,
+      "message": "Nit: `heap.alloc_simple_typed(FrozenRecordType::new(...))` (as used in `rule.rs`) returns `FrozenValueTyped\u003c\u0027fh, FrozenRecordType\u003c\u0027fh\u003e\u003e` directly, avoiding the explicit turbofish and `.unwrap()`.",
+      "isAi": true,
+      "revId": "2317fcbbcb3824f314372cd74ff69617566c54a3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "49937ce7_5ee52893",
+        "filename": "src/gn/starlark/crates/attr/src/schema.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 246,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-08T08:54:43Z",
+      "side": 1,
+      "message": "Two optional nits:\n1. Now that `AttrSchema\u003c\u0027v\u003e` uses `starlark_complex_value!`, `AttrSchema::from_value(*v)` is a bit more idiomatic and consistent with `providers.rs` / `file_target.rs`.\n2. All existing `test_schema_*` tests here leave `providers` empty; consider adding a small test exercising `AttrSchema` equality (or `check_override`) with non-empty `providers` so the `ValueTyped\u003c\u0027v, ProviderType\u003e` equality path is directly covered.",
+      "isAi": true,
+      "revId": "2317fcbbcb3824f314372cd74ff69617566c54a3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "480ae67d_56cbb4de",
         "filename": "src/gn/starlark/crates/providers/src/provider_type.rs",
         "patchSetId": 2

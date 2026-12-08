@@ -15,8 +15,8 @@ use starlark::{
     eval::{Arguments, Evaluator, ParametersSpec, ParametersSpecParam},
     starlark_complex_value,
     values::{
-        Freeze, FreezeResult, Freezer, FrozenHeapName, HeapEdge, OwnedFrozen, StarlarkValue,
-        StringValue, Value, ValueTyped,
+        Freeze, FreezeResult, Freezer, FrozenHeapName, Heap, HeapEdge, OwnedFrozen, StarlarkValue,
+        StringValue, Value, ValueTyped, dict::DictRef,
     },
 };
 use starlark_derive::{NoSerialize, Trace, starlark_value};
@@ -87,26 +87,13 @@ impl<'v> StarlarkValue<'v> for ProviderType<'v> {
         }
 
         let provider_type = ValueTyped::<Self>::new_err(me).unwrap();
-        let data = self.data.get().expect("Frozen providers must be exported");
-        let parameter_spec = HeapEdge::immortal().rebrand_ref(&data.parameter_spec);
-        parameter_spec.parser(args, eval, |param_parser, eval| {
-            let values: Box<[Option<Value<'v>>]> = (0..self.fields.len())
-                .map(|idx| {
-                    let val: Option<Value<'v>> = param_parser.next_opt()?;
-                    Ok(match val {
-                        Some(v) => Some(v),
-                        None => data
-                            .custom_defaults
-                            .get(&idx)
-                            .map(|default_val| default_val.as_ref().add_to_heap(eval.heap())),
-                    })
-                })
-                .collect::<starlark::Result<_>>()?;
-            Ok(eval.heap().alloc_complex(ProviderInstance {
-                provider_type,
-                values,
-            }))
-        })
+        if let Some(init) = self.init {
+            let ret = init.invoke(args, eval)?;
+            let dict = DictRef::from_value(ret)
+                .ok_or_else(|| Error::InitMustReturnDict(ret.get_type().to_owned()))?;
+            return self.alloc_from_dict(provider_type, &dict, eval.heap());
+        }
+        self.alloc_from_args(provider_type, args, eval)
     }
 
     fn equals(&self, other: Value<'v>) -> starlark::Result<bool> {
@@ -147,10 +134,10 @@ impl<'v> ProviderType<'v> {
         self.id
     }
 
-    /// Creates a new provider type with the provided fields.
-    /// This provider is not yet configured, and is unusable until `export_as`
-    /// is called.
-    pub fn new(fields: Vec<String>) -> starlark::Result<Self> {
+    /// Creates a new provider type with the provided fields and optional custom
+    /// initializer. This provider is not yet configured, and is unusable until
+    /// `export_as` is called.
+    pub fn new(fields: Vec<String>, init: Option<Value<'v>>) -> starlark::Result<Self> {
         let mut field_map = SmallMap::with_capacity(fields.len());
         for (idx, field) in fields.into_iter().enumerate() {
             if field_map.insert(field.clone(), idx).is_some() {
@@ -161,7 +148,7 @@ impl<'v> ProviderType<'v> {
             id: ProviderId::next(),
             data: OnceLock::new(),
             fields: field_map,
-            init: None,
+            init,
         })
     }
 
@@ -217,6 +204,60 @@ impl<'v> ProviderType<'v> {
             init: None,
         }
     }
+
+    fn alloc_from_args(
+        &self,
+        provider_type: ValueTyped<'v, Self>,
+        args: &Arguments<'v, '_>,
+        eval: &mut Evaluator<'v, '_, '_>,
+    ) -> starlark::Result<Value<'v>> {
+        let data = self.data.get().expect("Frozen providers must be exported");
+        let parameter_spec = HeapEdge::immortal().rebrand_ref(&data.parameter_spec);
+        parameter_spec.parser(args, eval, |param_parser, eval| {
+            let values: Box<[Option<Value<'v>>]> = (0..self.fields.len())
+                .map(|idx| {
+                    let val: Option<Value<'v>> = param_parser.next_opt()?;
+                    Ok(match val {
+                        Some(v) => Some(v),
+                        None => data
+                            .custom_defaults
+                            .get(&idx)
+                            .map(|default_val| default_val.as_ref().add_to_heap(eval.heap())),
+                    })
+                })
+                .collect::<starlark::Result<_>>()?;
+            Ok(eval.heap().alloc_complex(ProviderInstance {
+                provider_type,
+                values,
+            }))
+        })
+    }
+
+    fn alloc_from_dict(
+        &self,
+        provider_type: ValueTyped<'v, Self>,
+        dict: &DictRef<'v>,
+        heap: Heap<'v>,
+    ) -> starlark::Result<Value<'v>> {
+        let mut values = vec![None; self.fields.len()].into_boxed_slice();
+        for (k, v) in dict.iter() {
+            let key = k
+                .unpack_str()
+                .ok_or_else(|| Error::InitDictKeysMustBeStrings(k.get_type().to_owned()))?;
+            let &idx = self
+                .fields
+                .get(key)
+                .ok_or_else(|| Error::UnexpectedProviderField {
+                    provider: self.to_string(),
+                    field: key.to_owned(),
+                })?;
+            values[idx] = Some(v);
+        }
+        Ok(heap.alloc_complex(ProviderInstance {
+            provider_type,
+            values,
+        }))
+    }
 }
 
 impl<'v> Freeze<'v> for ProviderType<'v> {
@@ -232,6 +273,46 @@ impl<'v> Freeze<'v> for ProviderType<'v> {
             fields: self.fields,
             init: self.init.freeze(freezer)?,
         })
+    }
+}
+
+/// Raw constructor returned as the second element of `provider(fields = ..., init = ...)`.
+/// Calling it bypasses `init` and constructs provider instances directly by field name.
+#[derive(Allocative, Clone, Debug, Freeze, NoSerialize, ProvidesStaticType, Trace)]
+pub(crate) struct ProviderRawConstructor<'v> {
+    provider_type: ValueTyped<'v, ProviderType<'v>>,
+}
+
+starlark_complex_value!(pub(crate) ProviderRawConstructor);
+
+impl<'v> ProviderRawConstructor<'v> {
+    pub(crate) fn new(provider_type: ValueTyped<'v, ProviderType<'v>>) -> Self {
+        Self { provider_type }
+    }
+}
+
+impl<'v> Display for ProviderRawConstructor<'v> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "<raw constructor for {}>", self.provider_type)
+    }
+}
+
+#[starlark_value(type = "RawConstructor")]
+impl<'v> StarlarkValue<'v> for ProviderRawConstructor<'v> {
+    type Canonical = Self;
+
+    fn invoke(
+        &self,
+        me: Value<'v>,
+        args: &Arguments<'v, '_>,
+        eval: &mut Evaluator<'v, '_, '_>,
+    ) -> starlark::Result<Value<'v>> {
+        if !me.is_frozen() {
+            return Err(Error::ProviderNotFrozen.into());
+        }
+        self.provider_type
+            .as_ref()
+            .alloc_from_args(self.provider_type, args, eval)
     }
 }
 
@@ -304,6 +385,145 @@ p = provider(fields=['a'])
         a.fail(
             "x = [provider(fields=['a'])]; x",
             "The result of provider() must be assigned to a variable",
+        );
+    }
+
+    #[test]
+    fn test_provider_init() {
+        let mut a = new_assert();
+
+        a.pass(
+            r#"
+def _init():
+    return {"a": 1}
+
+InitInfo, _raw = provider(fields = ["a"], init = _init)
+"#,
+        );
+
+        a.module(
+            "defs.scl",
+            r#"
+def _init(a, b = None, c = "default_c"):
+    return {"a": a, "b": b, "c": c}
+
+InitInfo, raw_init = provider(fields = ["a", "b", "c"], init = _init)
+"#,
+        );
+
+        a.eq(
+            r#"
+load("defs.scl", "InitInfo")
+repr(InitInfo(10))
+"#,
+            "InitInfo(a = 10, b = None, c = \"default_c\")".to_string(),
+        );
+        a.eq(
+            r#"
+load("defs.scl", "InitInfo")
+hasattr(InitInfo(10), "b")
+"#,
+            true,
+        );
+        a.eq(
+            r#"
+load("defs.scl", "raw_init")
+repr(raw_init(a = 1))
+"#,
+            "InitInfo(a = 1)".to_string(),
+        );
+        a.eq(
+            r#"
+load("defs.scl", "raw_init")
+hasattr(raw_init(a = 1), "b")
+"#,
+            false,
+        );
+        a.eq(
+            r#"
+load("defs.scl", "InitInfo", "raw_init")
+InitInfo(10) == raw_init(a = 10, b = None, c = "default_c")
+"#,
+            true,
+        );
+
+        let none_init = a.pass("NoneInitInfo = provider(fields = ['a'], init = None); NoneInitInfo");
+        a.modify_globals(move |builder| {
+            builder.set("NoneInitInfo", none_init.clone());
+        });
+        a.eq(
+            "repr(NoneInitInfo(a = 5))",
+            "NoneInitInfo(a = 5)".to_string(),
+        );
+    }
+
+    #[test]
+    fn test_provider_init_errors() {
+        let mut a = new_assert();
+
+        a.fail(
+            r#"
+def _init():
+    return {"a": 1}
+BadInfo, _raw = provider(fields = ["a"], init = _init)
+BadInfo()
+"#,
+            "Cannot construct values of non-frozen provider type",
+        );
+
+        a.fail(
+            r#"
+def _init():
+    return {"a": 1}
+_bad_pair = provider(fields = ["a"], init = _init)
+_raw = _bad_pair[1]
+"#,
+            "The result of provider() must be assigned to a variable",
+        );
+
+        let bad_ret = a.pass(
+            r#"
+def _bad_ret():
+    return 123
+BadRetInfo, _raw = provider(fields = ["a"], init = _bad_ret)
+BadRetInfo
+"#,
+        );
+        a.modify_globals(move |builder| {
+            builder.set("BadRetInfo", bad_ret.clone());
+        });
+        a.fail("BadRetInfo()", "Provider init must return a dict, got int");
+
+        let bad_key_type = a.pass(
+            r#"
+def _bad_key_type():
+    return {1: "v"}
+BadKeyTypeInfo, _raw = provider(fields = ["a"], init = _bad_key_type)
+BadKeyTypeInfo
+"#,
+        );
+        a.modify_globals(move |builder| {
+            builder.set("BadKeyTypeInfo", bad_key_type.clone());
+        });
+        a.fail(
+            "BadKeyTypeInfo()",
+            "Provider init dict keys must be strings, got int",
+        );
+
+        let bad_field = a.pass(
+            r#"
+def _bad_field():
+    return {"a": 1, "unknown": 2}
+BadFieldInfo, _raw = provider(fields = ["a"], init = _bad_field)
+BadFieldInfo
+"#,
+        );
+        a.modify_globals(move |builder| {
+            builder.set("BadFieldInfo", bad_field.clone());
+        });
+        a.fail(
+            "BadFieldInfo()",
+            "Got unexpected field 'unknown' in call to instantiate provider 'BadFieldInfo'",
         );
     }
 }

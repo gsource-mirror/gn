@@ -2,11 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "gn/build_settings.h"
 #include "gn/config_values_generator.h"
 #include "gn/err.h"
+#include "gn/ffi/bridge.h"
+#include "gn/ffi/session.h"
 #include "gn/functions.h"
 #include "gn/parse_tree.h"
 #include "gn/scope.h"
+#include "gn/settings.h"
 #include "gn/target_generator.h"
 #include "gn/template.h"
 #include "gn/value.h"
@@ -954,6 +958,18 @@ Value RunTarget(Scope* scope,
   const Template* templ = scope->GetTemplate(target_type);
   if (templ)
     return templ->Invoke(scope, function, target_type, sub_args, block, err);
+
+  // Check if the target type matches a loaded Starlark rule/macro.
+  const Value* val = scope->GetValue(target_type, true);
+  if (val && val->type() == Value::STARLARK_VALUE) {
+    Result<Value> result =
+        RunStarlarkValue(scope, function, target_type, *val, sub_args, block);
+    if (!result) {
+      *err = std::move(result.error());
+      return Value();
+    }
+    return std::move(*result);
+  }
 
   // Otherwise, assume the target is a built-in target type.
   return ExecuteGenericTarget(target_type.c_str(), scope, function, sub_args,

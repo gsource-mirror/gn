@@ -1637,6 +1637,40 @@ const FunctionInfoMap& GetFunctions() {
   return function_info.map;
 }
 
+Result<Value> RunStarlarkValue(Scope* scope,
+                              const FunctionCallNode* function,
+                              std::string_view name,
+                              const Value& val,
+                              const std::vector<Value>& args,
+                              const BlockNode* block) {
+  Err err;
+  std::unique_ptr<Scope> block_scope;
+  if (block) {
+    NonNestableBlock non_nestable(scope, function, "macro invocation");
+    if (!non_nestable.Enter(&err))
+      return err;
+
+    block_scope = std::make_unique<Scope>(scope);
+    block->Execute(block_scope.get(), &err);
+    if (err.has_error())
+      return err;
+  } else {
+    block_scope = std::make_unique<Scope>(scope);
+  }
+
+  Value result;
+  val.starlark_value().invoke(
+      scope->settings()->build_settings()->starlark_session(), args,
+      *block_scope, result, *scope, ParseNodePtr{function}, err);
+
+  if (err.has_error()) {
+    err.AppendSubErr(
+        Err(function, "whence '" + std::string(name) + "' was called."));
+    return err;
+  }
+  return result;
+}
+
 Value RunFunction(Scope* scope,
                   const FunctionCallNode* function,
                   const ListNode* args_list,
@@ -1654,45 +1688,46 @@ Value RunFunction(Scope* scope,
                          block, err);
   }
 
-  // No template matching this, check for a built-in function.
+  // Check if the function name matches a loaded Starlark macro/rule.
+  const Value* val = scope->GetValue(name.value(), true);
+  if (val && val->type() == Value::STARLARK_VALUE) {
+    Value args = args_list->Execute(scope, err);
+    if (err->has_error())
+      return Value();
+
+    std::unique_ptr<Scope> block_scope;
+    if (block) {
+      NonNestableBlock non_nestable(scope, function, "macro invocation");
+      if (!non_nestable.Enter(err))
+        return Value();
+
+      block_scope = std::make_unique<Scope>(scope);
+      block->Execute(block_scope.get(), err);
+      if (err->has_error())
+        return Value();
+    } else {
+      block_scope = std::make_unique<Scope>(scope);
+    }
+
+    Value result;
+    val->starlark_value().invoke(
+        scope->settings()->build_settings()->starlark_session(),
+        args.list_value(), *block_scope, result, *scope, ParseNodePtr{function},
+        *err);
+
+    if (err->has_error()) {
+      err->AppendSubErr(Err(
+          function, "whence '" + std::string(name.value()) + "' was called."));
+      return Value();
+    }
+    return result;
+  }
+
+  // No template or Starlark value matching this, check for a built-in function.
   const FunctionInfoMap& function_map = GetFunctions();
   FunctionInfoMap::const_iterator found_function =
       function_map.find(name.value());
   if (found_function == function_map.end()) {
-    // Check if the function name matches a loaded Starlark macro.
-    const Value* val = scope->GetValue(name.value(), true);
-    if (val && val->type() == Value::STARLARK_VALUE) {
-      Value args = args_list->Execute(scope, err);
-      if (err->has_error())
-        return Value();
-
-      std::unique_ptr<Scope> block_scope;
-      if (block) {
-        NonNestableBlock non_nestable(scope, function, "macro invocation");
-        if (!non_nestable.Enter(err))
-          return Value();
-
-        block_scope = std::make_unique<Scope>(scope);
-        block->Execute(block_scope.get(), err);
-        if (err->has_error())
-          return Value();
-      } else {
-        block_scope = std::make_unique<Scope>(scope);
-      }
-
-      Value result;
-      val->starlark_value().invoke(
-          scope->settings()->build_settings()->starlark_session(),
-          args.list_value(), *block_scope, result, *scope,
-          ParseNodePtr{function}, *err);
-
-      if (err->has_error()) {
-        err->AppendSubErr(Err(function, "whence '" + std::string(name.value()) +
-                                            "' was called."));
-        return Value();
-      }
-      return result;
-    }
     *err = Err(name, "Unknown function.");
     return Value();
   }

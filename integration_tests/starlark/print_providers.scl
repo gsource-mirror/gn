@@ -1,0 +1,28 @@
+# Copyright 2026 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load("//builtins:providers.scl", "GnInputsInfo")
+
+def _print_providers_impl(ctx):
+    out = ctx.actions.declare_file(ctx.label.name + ".txt")
+    lines = []
+    for dep in ctx.attr.deps:
+        providers = []
+        if GnInputsInfo in dep:
+            providers.append(dep[GnInputsInfo])
+        lines.append("{}: {}\n".format(dep.label, repr(providers)))
+    ctx.actions.write(out, "".join(lines))
+    return [DefaultInfo(
+        files = depset(
+            direct = [out],
+            transitive = [dep[DefaultInfo].files for dep in ctx.attr.deps if DefaultInfo in dep],
+        ),
+    )]
+
+print_providers = rule(
+    implementation = _print_providers_impl,
+    attrs = {
+        "deps": attr.label_list(allow_files = True),
+    },
+)

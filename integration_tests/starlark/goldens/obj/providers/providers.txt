@@ -1,0 +1,6 @@
+//:actions: []
+//:custom_shared: [GnInputsInfo(files = {"*.o": depset([File("../first.txt")]), "*.so": depset([File("../second.txt")])})]
+//:filegroup: []
+//:filegroups: []
+//:multiple: []
+//:override_default: [GnInputsInfo(files = {"*.o": depset([File("../first.txt")])})]

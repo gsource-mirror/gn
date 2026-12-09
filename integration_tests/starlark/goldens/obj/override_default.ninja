@@ -1,0 +1,14 @@
+defines =
+include_dirs =
+cflags = -static
+target_out_dir = obj
+target_output_name = liboverride_default
+
+build obj/liboverride_default.static.o: cxx ../static.cc | ../first.txt
+  source_file_part = static.cc
+  source_name_part = static
+
+build obj/liboverride_default.a: alink obj/liboverride_default.static.o
+  arflags =
+  output_extension = .a
+  output_dir =

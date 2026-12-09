@@ -5,6 +5,7 @@
 load(":actions.scl", "action_rules")
 load(":filegroup.scl", "filegroup", "filegroups")
 load(":inputs.scl", "custom_shared_library")
+load(":print_providers.scl", "print_providers")
 
 filegroup("filegroup") {
   srcs = [ "first.txt" ]
@@ -31,5 +32,21 @@ custom_shared_library("custom_shared") {
   link_input = "second.txt"
 }
 
+static_library("override_default") {
+  sources = [ "static.cc" ]
+  input_flag = "first.txt"
+}
+
 action_rules("actions") {
+}
+
+print_providers("providers") {
+  deps = [
+    ":actions",
+    ":custom_shared",
+    ":filegroup",
+    ":filegroups",
+    ":multiple",
+    ":override_default",
+  ]
 }

@@ -3,3 +3,17 @@
 # found in the LICENSE file.
 
 set_default_toolchain("//build/toolchain:gcc")
+
+load("//:override.scl", "static_library")
+
+template("static_library") {
+  target("static_library", target_name) {
+    forward_variables_from(invoker, "*")
+    cflags = [ "-static" ]
+    template_flag = true
+  }
+}
+
+set_defaults("static_library") {
+  set_defaults_flag = true
+}

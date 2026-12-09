@@ -10,6 +10,8 @@
 #include <string_view>
 #include <vector>
 
+#include "gn/err.h"
+
 class Err;
 class BlockNode;
 class FunctionCallNode;
@@ -422,6 +424,13 @@ Value RunStaticLibrary(Scope* scope,
 extern const char kTarget[];
 extern const char kTarget_HelpShort[];
 extern const char kTarget_Help[];
+Result<Value> RunStarlarkValue(Scope* scope,
+                               const FunctionCallNode* function,
+                               std::string_view name,
+                               const Value& val,
+                               const std::vector<Value>& args,
+                               const BlockNode* block);
+
 Value RunTarget(Scope* scope,
                 const FunctionCallNode* function,
                 const std::vector<Value>& args,

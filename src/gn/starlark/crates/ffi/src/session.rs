@@ -50,6 +50,7 @@ impl Session {
     pub fn from_resolver(path_resolver: PathResolver) -> Self {
         let mut builder = starlark::environment::GlobalsBuilder::extended_by(&[
             starlark::environment::LibraryExtension::StructType,
+            starlark::environment::LibraryExtension::Print,
         ]);
         builder.set("attr", attr::AttrModule { make_attr_schema });
         providers::globals::register_providers(&mut builder);

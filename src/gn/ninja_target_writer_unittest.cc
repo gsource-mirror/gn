@@ -4,6 +4,7 @@
 
 #include "gn/ninja_target_writer.h"
 
+#include "gn/compatibility_level.h"
 #include "gn/ninja_action_target_writer.h"
 #include "gn/ninja_group_target_writer.h"
 #include "gn/string_output_buffer.h"
@@ -907,6 +908,117 @@ TEST(NinjaTargetWriter, HardDeps) {
 
   // Rust targets also only include public_deps in their hard deps, while still
   // including private deps in their own input deps.
+  Target rust_lib(setup.settings(), Label(SourceDir("//foo/"), "rust_lib"),
+                  Target::RUST_LIBRARY);
+  rust_lib.visibility().SetPublic();
+  SourceFile lib_rs("//foo/lib.rs");
+  rust_lib.sources().push_back(lib_rs);
+  rust_lib.source_types_used().Set(SourceFile::SOURCE_RS);
+  rust_lib.rust_values().set_crate_root(lib_rs);
+  rust_lib.rust_values().crate_name() = "rust_lib";
+  rust_lib.SetToolchain(setup.toolchain());
+  rust_lib.public_deps().push_back(LabelTargetPair(single.get()));
+  rust_lib.private_deps().push_back(LabelTargetPair(mid.get()));
+  rust_lib.private_deps().push_back(LabelTargetPair(action3.get()));
+  ASSERT_TRUE(rust_lib.OnResolved(&err));
+  EXPECT_EQ("", hard_deps_rule(&rust_lib));
+  EXPECT_EQ("phony/foo/action1 ", hard_deps_outputs(&rust_lib));
+  {
+    StringOutputBuffer stream;
+    TestingNinjaTargetWriter writer(&rust_lib, setup.toolchain(), stream);
+    auto deps = writer.WriteInputDepsStampOrPhonyAndGetDep({}, 1u);
+    EXPECT_EQ("", stream.str());
+    EXPECT_TRUE(deps.implicit.empty());
+    ASSERT_EQ(3u, deps.order_only.size());
+    EXPECT_EQ("phony/foo/action1", deps.order_only[0].value());
+    EXPECT_EQ("phony/foo/action3", deps.order_only[1].value());
+    EXPECT_EQ("phony/foo/mid.harddeps", deps.order_only[2].value());
+  }
+}
+
+TEST(NinjaTargetWriter, WriteHardDepsStampOrPhonyLegacyCompatibilityLevel) {
+  TestWithScope setup;
+  setup.build_settings()->set_no_stamp_files(true);
+  setup.build_settings()->set_compatibility_level(
+      CompatibilityLevel::kCheckGeneratedPublicHeaders - 1);
+  Err err;
+
+  auto make_action = [&](const std::string& name) {
+    auto target = std::make_unique<Target>(
+        setup.settings(), Label(SourceDir("//foo/"), name), Target::ACTION);
+    target->visibility().SetPublic();
+    target->SetToolchain(setup.toolchain());
+    target->action_values().set_script(SourceFile("//foo/script.py"));
+    std::string output = "//out/Debug/" + name + ".out";
+    target->action_values().outputs() =
+        SubstitutionList::MakeForTest(output.c_str());
+    return target;
+  };
+  auto make_source_set = [&](const std::string& name) {
+    auto target = std::make_unique<Target>(
+        setup.settings(), Label(SourceDir("//foo/"), name), Target::SOURCE_SET);
+    target->visibility().SetPublic();
+    target->sources().push_back(SourceFile("//foo/source.cc"));
+    target->source_types_used().Set(SourceFile::SOURCE_CPP);
+    target->SetToolchain(setup.toolchain());
+    return target;
+  };
+  auto hard_deps_rule = [](const Target* target) {
+    StringOutputBuffer out;
+    NinjaTargetWriter::WriteHardDepsStampOrPhony(target, nullptr, out);
+    return out.str();
+  };
+  auto hard_deps_outputs = [](const Target* target) {
+    ResolvedTargetData resolved;
+    std::vector<OutputFile> outputs;
+    NinjaTargetWriter::AppendHardDepsOutputs(target, resolved, &outputs);
+    std::string result;
+    for (const OutputFile& output : outputs)
+      result += std::string(output.value()) + " ";
+    return result;
+  };
+
+  auto action1 = make_action("action1");
+  ASSERT_TRUE(action1->OnResolved(&err));
+  auto action2 = make_action("action2");
+  ASSERT_TRUE(action2->OnResolved(&err));
+  auto action3 = make_action("action3");
+  ASSERT_TRUE(action3->OnResolved(&err));
+
+  auto single = make_source_set("single");
+  single->private_deps().push_back(LabelTargetPair(action1.get()));
+  ASSERT_TRUE(single->OnResolved(&err));
+
+  auto mid = make_source_set("mid");
+  mid->private_deps().push_back(LabelTargetPair(action2.get()));
+  mid->private_deps().push_back(LabelTargetPair(action1.get()));
+  ASSERT_TRUE(mid->OnResolved(&err));
+
+  // At compatibility levels prior to kCheckGeneratedPublicHeaders,
+  // check_includes_strict targets forward private hard deps too and do not
+  // duplicate them in their own input deps.
+  auto strict = make_source_set("strict");
+  strict->set_check_includes_strict(true);
+  strict->public_deps().push_back(LabelTargetPair(single.get()));
+  strict->private_deps().push_back(LabelTargetPair(mid.get()));
+  strict->private_deps().push_back(LabelTargetPair(action3.get()));
+  ASSERT_TRUE(strict->OnResolved(&err));
+  EXPECT_EQ(
+      "build phony/foo/strict.harddeps: phony phony/foo/action1 "
+      "phony/foo/action3 phony/foo/mid.harddeps\n",
+      hard_deps_rule(strict.get()));
+  EXPECT_EQ("phony/foo/strict.harddeps ", hard_deps_outputs(strict.get()));
+  {
+    StringOutputBuffer stream;
+    TestingNinjaTargetWriter writer(strict.get(), setup.toolchain(), stream);
+    auto deps = writer.WriteInputDepsStampOrPhonyAndGetDep({}, 1u);
+    EXPECT_EQ("", stream.str());
+    EXPECT_TRUE(deps.implicit.empty());
+    ASSERT_EQ(1u, deps.order_only.size());
+    EXPECT_EQ("phony/foo/strict.harddeps", deps.order_only[0].value());
+  }
+
+  // Rust targets still only forward public_deps at legacy compatibility levels.
   Target rust_lib(setup.settings(), Label(SourceDir("//foo/"), "rust_lib"),
                   Target::RUST_LIBRARY);
   rust_lib.visibility().SetPublic();

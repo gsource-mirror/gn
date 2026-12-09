@@ -567,6 +567,7 @@ TEST(ResolvedTargetDataTest, HardDepsStrictIncludes) {
 
   // //foo:strict has no exceptions where it is the includer, so it only
   // forwards public hard deps.
+  EXPECT_TRUE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&strict));
   const TargetSet& strict_hard_deps = resolved.GetHardDeps(&strict);
   EXPECT_EQ(1u, strict_hard_deps.size());
   EXPECT_TRUE(strict_hard_deps.contains(&pub_action));
@@ -574,10 +575,21 @@ TEST(ResolvedTargetDataTest, HardDepsStrictIncludes) {
 
   // //bar:exempted matches an exception as the includer, so its optimization
   // is disabled and it forwards both public and private hard deps.
+  EXPECT_FALSE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&exempted));
   const TargetSet& exempted_hard_deps = resolved.GetHardDeps(&exempted);
   EXPECT_EQ(2u, exempted_hard_deps.size());
   EXPECT_TRUE(exempted_hard_deps.contains(&pub_action));
   EXPECT_TRUE(exempted_hard_deps.contains(&priv_action));
+
+  // Also verify explicitly at kCheckGeneratedPublicHeaders.
+  setup.build_settings()->set_compatibility_level(
+      CompatibilityLevel::kCheckGeneratedPublicHeaders);
+  ResolvedTargetData resolved_explicit;
+  EXPECT_TRUE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&strict));
+  const TargetSet& explicit_hard_deps = resolved_explicit.GetHardDeps(&strict);
+  EXPECT_EQ(1u, explicit_hard_deps.size());
+  EXPECT_TRUE(explicit_hard_deps.contains(&pub_action));
+  EXPECT_FALSE(explicit_hard_deps.contains(&priv_action));
 }
 
 TEST(ResolvedTargetDataTest, HardDepsStrictIncludesLegacyCompatibilityLevel) {
@@ -594,17 +606,38 @@ TEST(ResolvedTargetDataTest, HardDepsStrictIncludesLegacyCompatibilityLevel) {
   strict.public_deps().push_back(LabelTargetPair(&pub_action));
   strict.private_deps().push_back(LabelTargetPair(&priv_action));
 
+  Target rust_lib(setup.settings(), Label(SourceDir("//foo/"), "rust_lib"),
+                  Target::RUST_LIBRARY);
+  rust_lib.visibility().SetPublic();
+  SourceFile lib_rs("//foo/lib.rs");
+  rust_lib.sources().push_back(lib_rs);
+  rust_lib.source_types_used().Set(SourceFile::SOURCE_RS);
+  rust_lib.rust_values().set_crate_root(lib_rs);
+  rust_lib.rust_values().crate_name() = "rust_lib";
+  rust_lib.SetToolchain(setup.toolchain());
+  rust_lib.public_deps().push_back(LabelTargetPair(&pub_action));
+  rust_lib.private_deps().push_back(LabelTargetPair(&priv_action));
+
   ASSERT_TRUE(pub_action.OnResolved(&err));
   ASSERT_TRUE(priv_action.OnResolved(&err));
   ASSERT_TRUE(strict.OnResolved(&err));
+  ASSERT_TRUE(rust_lib.OnResolved(&err));
 
   EXPECT_FALSE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&strict));
+  EXPECT_TRUE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&rust_lib));
 
   ResolvedTargetData resolved;
   const TargetSet& strict_hard_deps = resolved.GetHardDeps(&strict);
   EXPECT_EQ(2u, strict_hard_deps.size());
   EXPECT_TRUE(strict_hard_deps.contains(&pub_action));
   EXPECT_TRUE(strict_hard_deps.contains(&priv_action));
+
+  // Rust targets still only forward public hard deps at older compatibility
+  // levels.
+  const TargetSet& rust_hard_deps = resolved.GetHardDeps(&rust_lib);
+  EXPECT_EQ(1u, rust_hard_deps.size());
+  EXPECT_TRUE(rust_hard_deps.contains(&pub_action));
+  EXPECT_FALSE(rust_hard_deps.contains(&priv_action));
 }
 
 TEST(ResolvedTargetDataTest, HardDepsRustLibrary) {

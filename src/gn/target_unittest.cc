@@ -1017,11 +1017,88 @@ TEST_F(TargetTest, GeneratedInputs) {
   EXPECT_TRUE(non_strict.OnResolved(&err)) << err.message();
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
 
+  TestTarget non_strict_missing_public(setup, "//foo:non_strict_missing_public",
+                                       Target::SOURCE_SET);
+  non_strict_missing_public.set_check_includes_strict(false);
+  non_strict_missing_public.set_all_headers_public(false);
+  non_strict_missing_public.public_headers().push_back(generated_header);
+  EXPECT_TRUE(non_strict_missing_public.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&non_strict_missing_public,
+                                           generated_header,
+                                           /*requires_public_dep=*/false);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  TestTarget non_strict_source_header(setup, "//foo:non_strict_source_header",
+                                      Target::SOURCE_SET);
+  non_strict_source_header.set_check_includes_strict(false);
+  non_strict_source_header.sources().push_back(generated_header);
+  non_strict_source_header.private_deps().push_back(
+      LabelTargetPair(&generator));
+  EXPECT_TRUE(non_strict_source_header.OnResolved(&err)) << err.message();
+  EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
+
   TestTarget copy_target(setup, "//foo:copy_target", Target::COPY_FILES);
   copy_target.set_check_includes_strict(true);
   copy_target.sources().push_back(generated_header);
   copy_target.private_deps().push_back(LabelTargetPair(&generator));
   EXPECT_TRUE(copy_target.OnResolved(&err)) << err.message();
+  EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
+}
+
+TEST_F(TargetTest, GeneratedInputsCheckGeneratedPublicHeadersLevel) {
+  TestWithScope setup;
+  setup.build_settings()->set_compatibility_level(
+      CompatibilityLevel::kCheckGeneratedPublicHeaders);
+  Err err;
+
+  SourceFile generated_header("//out/Debug/generated.h");
+
+  TestTarget generator(setup, "//foo:generator", Target::ACTION);
+  generator.action_values().outputs() =
+      SubstitutionList::MakeForTest("//out/Debug/generated.h");
+  EXPECT_TRUE(generator.OnResolved(&err)) << err.message();
+
+  TestTarget strict_public_header(setup, "//foo:strict_public_header",
+                                  Target::SOURCE_SET);
+  strict_public_header.set_check_includes_strict(true);
+  strict_public_header.set_all_headers_public(false);
+  strict_public_header.public_headers().push_back(generated_header);
+  strict_public_header.private_deps().push_back(LabelTargetPair(&generator));
+  EXPECT_TRUE(strict_public_header.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&strict_public_header,
+                                           generated_header,
+                                           /*requires_public_dep=*/true);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  TestTarget strict_source_header(setup, "//foo:strict_source_header",
+                                  Target::SOURCE_SET);
+  strict_source_header.set_check_includes_strict(true);
+  strict_source_header.sources().push_back(generated_header);
+  strict_source_header.private_deps().push_back(LabelTargetPair(&generator));
+  EXPECT_TRUE(strict_source_header.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&strict_source_header,
+                                           generated_header,
+                                           /*requires_public_dep=*/true);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  TestTarget non_strict_missing_public(setup, "//foo:non_strict_missing_public",
+                                       Target::SOURCE_SET);
+  non_strict_missing_public.set_check_includes_strict(false);
+  non_strict_missing_public.set_all_headers_public(false);
+  non_strict_missing_public.public_headers().push_back(generated_header);
+  EXPECT_TRUE(non_strict_missing_public.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&non_strict_missing_public,
+                                           generated_header,
+                                           /*requires_public_dep=*/false);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  TestTarget non_strict_source_header(setup, "//foo:non_strict_source_header",
+                                      Target::SOURCE_SET);
+  non_strict_source_header.set_check_includes_strict(false);
+  non_strict_source_header.sources().push_back(generated_header);
+  non_strict_source_header.private_deps().push_back(
+      LabelTargetPair(&generator));
+  EXPECT_TRUE(non_strict_source_header.OnResolved(&err)) << err.message();
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
 }
 
@@ -1046,6 +1123,14 @@ TEST_F(TargetTest, GeneratedInputsLegacyCompatibilityLevel) {
   skip_public_header.set_all_headers_public(false);
   skip_public_header.public_headers().push_back(generated_header);
   EXPECT_TRUE(skip_public_header.OnResolved(&err)) << err.message();
+  EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
+
+  TestTarget skip_non_strict_public_header(
+      setup, "//foo:skip_non_strict_public_header", Target::SOURCE_SET);
+  skip_non_strict_public_header.set_check_includes_strict(false);
+  skip_non_strict_public_header.set_all_headers_public(false);
+  skip_non_strict_public_header.public_headers().push_back(generated_header);
+  EXPECT_TRUE(skip_non_strict_public_header.OnResolved(&err)) << err.message();
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
 
   // Generated headers in sources() only require private deps even with

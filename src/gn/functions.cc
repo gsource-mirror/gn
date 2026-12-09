@@ -1668,6 +1668,8 @@ Result<Value> RunStarlarkValue(Scope* scope,
         Err(function, "whence '" + std::string(name) + "' was called."));
     return err;
   }
+  if (!block_scope->CheckForUnusedVars(&err))
+    return err;
   return result;
 }
 

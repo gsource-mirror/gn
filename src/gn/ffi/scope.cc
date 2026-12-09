@@ -72,7 +72,8 @@ SliceAny NewStruct(const Settings& settings,
 // * my_struct.srcs would also be accessible.
 SliceAny GetScopeItems(const Scope& scope) {
   auto range =
-      scope.GetCurrentScopeValues() | std::views::transform([](auto pair) {
+      scope.GetCurrentScopeValues() | std::views::transform([&](auto pair) {
+        const_cast<Scope&>(scope).MarkUsed(pair.first);
         return KeyValue{rust::Str(pair.first), *pair.second};
       });
   return IntoSlice(to_vec(range));
@@ -80,7 +81,7 @@ SliceAny GetScopeItems(const Scope& scope) {
 
 const Value* GetValue(const Scope& scope, rust::Str ident) {
   std::string_view ident_sv(ident.data(), ident.size());
-  return scope.GetValue(ident_sv);
+  return const_cast<Scope&>(scope).GetValue(ident_sv, true);
 }
 
 Value& SetValue(Scope& scope, rust::Str ident, ParseNodePtr origin) {

@@ -2,16 +2,29 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+load("//builtins:providers.scl", "GnInputsInfo")
+
 def _dependencies_impl(ctx):
   out = ctx.actions.declare_file(ctx.label.name + ".txt")
-  ctx.actions.write(out, "\n".join([
-    str(dep.label) for dep in ctx.attr.deps
-  ]))
+  lines = []
+  for dep in ctx.attr.deps:
+    providers = []
+    if GnInputsInfo in dep:
+      providers.append(dep[GnInputsInfo])
+    if providers:
+      lines.append("{}:\n".format(dep.label))
+      for provider in providers:
+        lines.append("  {}\n".format(provider))
+    else:
+      lines.append("{}\n".format(dep.label))
+  ctx.actions.write(out, "".join(lines))
 
-  return [DefaultInfo(files = depset(
-    direct = [out],
-    transitive = [dep[DefaultInfo].files for dep in ctx.attr.deps],
-  ))]
+  return [DefaultInfo(
+    files = depset(
+      direct = [out],
+      transitive = [dep[DefaultInfo].files for dep in ctx.attr.deps if DefaultInfo in dep]
+    )
+  )]
 
 dependencies = rule(
   implementation = _dependencies_impl,

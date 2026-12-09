@@ -22,6 +22,30 @@
       },
       "revId": "83dc0ba3965a0bcec86393fcf2ec2b1ac640566e",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2d87c47f_1a0a3dbe",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 53,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-09T02:40:04Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "427784f4_d6edbd93",
+      "range": {
+        "startLine": 52,
+        "startChar": 0,
+        "endLine": 53,
+        "endChar": 59
+      },
+      "revId": "83dc0ba3965a0bcec86393fcf2ec2b1ac640566e",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

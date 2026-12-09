@@ -72,6 +72,13 @@ impl<'v> Display for ProviderType<'v> {
     }
 }
 
+impl<'v> ProviderType<'v> {
+    /// Returns whether this provider is the built-in `DefaultInfo` provider.
+    pub fn is_defaultinfo(&self) -> bool {
+        self.id == crate::builtins::DEFAULT_INFO_ID
+    }
+}
+
 #[starlark_value(type = "provider")]
 impl<'v> StarlarkValue<'v> for ProviderType<'v> {
     type Canonical = Self;

@@ -124,20 +124,37 @@ impl<'v> StarlarkValue<'v> for TargetRef {
     }
 
     fn at(&self, index: Value<'v>, heap: Heap<'v>) -> starlark::Result<Value<'v>> {
+        let Some(provider) = providers::ProviderType::from_value(index) else {
+            return starlark::values::ValueError::unsupported_with(self, "[]", index);
+        };
         self.evaluated()
             .by_ref_with_reconstructor(|evaluated, reconstructor| {
-                match evaluated.providers.get(self, index)? {
+                match evaluated.providers.get(provider) {
                     Some(val) => Ok(reconstructor.edge(heap).rebrand(val)),
                     None => {
-                        Err(crate::errors::Error::MissingProvider(*self, index.to_string()).into())
+                        if provider.is_defaultinfo() {
+                            Ok(crate::bridge::item_session(self.0)
+                                .builtin_providers()
+                                .default_defaultinfo(&heap))
+                        } else {
+                            Err(
+                                crate::errors::Error::MissingProvider(*self, index.to_string())
+                                    .into(),
+                            )
+                        }
                     },
                 }
             })
     }
 
     fn is_in(&self, index: Value<'v>) -> starlark::Result<bool> {
-        self.evaluated()
-            .by_ref(|evaluated| evaluated.providers.contains(self, index))
+        let Some(provider) = providers::ProviderType::from_value(index) else {
+            return starlark::values::ValueError::unsupported_with(self, "in", index);
+        };
+        Ok(self
+            .evaluated()
+            .by_ref(|evaluated| evaluated.providers.contains(provider))
+            || provider.is_defaultinfo())
     }
 
     fn dir_attr(&self) -> Vec<String> {

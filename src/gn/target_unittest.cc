@@ -1017,6 +1017,30 @@ TEST_F(TargetTest, GeneratedInputs) {
   EXPECT_TRUE(non_strict.OnResolved(&err)) << err.message();
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
 
+  // With check_includes_strict = false, generated public_headers() still
+  // require a dependency, though private deps suffice.
+  TestTarget non_strict_missing_public(setup, "//foo:non_strict_missing_public",
+                                       Target::SOURCE_SET);
+  non_strict_missing_public.set_check_includes_strict(false);
+  non_strict_missing_public.set_all_headers_public(false);
+  non_strict_missing_public.public_headers().push_back(generated_header);
+  EXPECT_TRUE(non_strict_missing_public.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&non_strict_missing_public,
+                                           generated_header,
+                                           /*requires_public_dep=*/false);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  // With check_includes_strict = false, generated headers in sources() also
+  // only require a private dep.
+  TestTarget non_strict_source_header(setup, "//foo:non_strict_source_header",
+                                      Target::SOURCE_SET);
+  non_strict_source_header.set_check_includes_strict(false);
+  non_strict_source_header.sources().push_back(generated_header);
+  non_strict_source_header.private_deps().push_back(
+      LabelTargetPair(&generator));
+  EXPECT_TRUE(non_strict_source_header.OnResolved(&err)) << err.message();
+  EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
+
   TestTarget copy_target(setup, "//foo:copy_target", Target::COPY_FILES);
   copy_target.set_check_includes_strict(true);
   copy_target.sources().push_back(generated_header);
@@ -1025,6 +1049,80 @@ TEST_F(TargetTest, GeneratedInputs) {
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
 }
 
+// Pins Target::CheckSourcesGenerated() behavior explicitly at
+// CompatibilityLevel::kCheckGeneratedPublicHeaders (independent of future
+// kCurrent bumps): strict targets require public_deps for generated public
+// headers, while non-strict targets still check public_headers() and headers
+// in sources() against private deps.
+TEST_F(TargetTest, GeneratedInputsCheckGeneratedPublicHeadersLevel) {
+  TestWithScope setup;
+  setup.build_settings()->set_compatibility_level(
+      CompatibilityLevel::kCheckGeneratedPublicHeaders);
+  Err err;
+
+  SourceFile generated_header("//out/Debug/generated.h");
+
+  TestTarget generator(setup, "//foo:generator", Target::ACTION);
+  generator.action_values().outputs() =
+      SubstitutionList::MakeForTest("//out/Debug/generated.h");
+  EXPECT_TRUE(generator.OnResolved(&err)) << err.message();
+
+  // Strict target with a generated header in public_headers() requires
+  // public_deps.
+  TestTarget strict_public_header(setup, "//foo:strict_public_header",
+                                  Target::SOURCE_SET);
+  strict_public_header.set_check_includes_strict(true);
+  strict_public_header.set_all_headers_public(false);
+  strict_public_header.public_headers().push_back(generated_header);
+  strict_public_header.private_deps().push_back(LabelTargetPair(&generator));
+  EXPECT_TRUE(strict_public_header.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&strict_public_header,
+                                           generated_header,
+                                           /*requires_public_dep=*/true);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  // Strict target with an implicitly public generated header in sources()
+  // requires public_deps.
+  TestTarget strict_source_header(setup, "//foo:strict_source_header",
+                                  Target::SOURCE_SET);
+  strict_source_header.set_check_includes_strict(true);
+  strict_source_header.sources().push_back(generated_header);
+  strict_source_header.private_deps().push_back(LabelTargetPair(&generator));
+  EXPECT_TRUE(strict_source_header.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&strict_source_header,
+                                           generated_header,
+                                           /*requires_public_dep=*/true);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  // Non-strict target with a missing generated header in public_headers()
+  // fails, requiring only a private dep.
+  TestTarget non_strict_missing_public(setup, "//foo:non_strict_missing_public",
+                                       Target::SOURCE_SET);
+  non_strict_missing_public.set_check_includes_strict(false);
+  non_strict_missing_public.set_all_headers_public(false);
+  non_strict_missing_public.public_headers().push_back(generated_header);
+  EXPECT_TRUE(non_strict_missing_public.OnResolved(&err)) << err.message();
+  AssertSchedulerHasOneUnknownFileMatching(&non_strict_missing_public,
+                                           generated_header,
+                                           /*requires_public_dep=*/false);
+  scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
+
+  // Non-strict target with a generated header in sources() only requires a
+  // private dep.
+  TestTarget non_strict_source_header(setup, "//foo:non_strict_source_header",
+                                      Target::SOURCE_SET);
+  non_strict_source_header.set_check_includes_strict(false);
+  non_strict_source_header.sources().push_back(generated_header);
+  non_strict_source_header.private_deps().push_back(
+      LabelTargetPair(&generator));
+  EXPECT_TRUE(non_strict_source_header.OnResolved(&err)) << err.message();
+  EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
+}
+
+// Verifies Target::CheckSourcesGenerated() behavior prior to
+// CompatibilityLevel::kCheckGeneratedPublicHeaders: public_headers() are
+// skipped (regardless of check_includes_strict), while generated headers in
+// sources() are checked as ordinary sources requiring only a private dep.
 TEST_F(TargetTest, GeneratedInputsLegacyCompatibilityLevel) {
   TestWithScope setup;
   setup.build_settings()->set_compatibility_level(
@@ -1039,13 +1137,22 @@ TEST_F(TargetTest, GeneratedInputsLegacyCompatibilityLevel) {
       "//out/Debug/generated.cc", "//out/Debug/generated.h");
   EXPECT_TRUE(generator.OnResolved(&err)) << err.message();
 
-  // Skipping generated public header checks skips public_headers() entirely.
+  // Skipping generated public header checks skips public_headers() entirely
+  // for both check_includes_strict = true and false.
   TestTarget skip_public_header(setup, "//foo:skip_public_header",
                                 Target::SOURCE_SET);
   skip_public_header.set_check_includes_strict(true);
   skip_public_header.set_all_headers_public(false);
   skip_public_header.public_headers().push_back(generated_header);
   EXPECT_TRUE(skip_public_header.OnResolved(&err)) << err.message();
+  EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
+
+  TestTarget skip_non_strict_public_header(
+      setup, "//foo:skip_non_strict_public_header", Target::SOURCE_SET);
+  skip_non_strict_public_header.set_check_includes_strict(false);
+  skip_non_strict_public_header.set_all_headers_public(false);
+  skip_non_strict_public_header.public_headers().push_back(generated_header);
+  EXPECT_TRUE(skip_non_strict_public_header.OnResolved(&err)) << err.message();
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
 
   // Generated headers in sources() only require private deps even with

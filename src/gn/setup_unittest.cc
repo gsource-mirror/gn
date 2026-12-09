@@ -4,6 +4,9 @@
 
 #include "gn/setup.h"
 
+#include <stdint.h>
+
+#include <optional>
 #include <string_view>
 
 #include "base/command_line.h"
@@ -1194,17 +1197,32 @@ TEST_F(SetupTest, InvalidCompatibilityLevelInDotfile) {
       "buildconfig = \"//BUILDCONFIG.gn\"\n"
       "compatibility_level = -1\n",
       "Invalid compatibility_level -1 (must be >= 0).");
+  int64_t above_current = CompatibilityLevel::kCurrent + 1;
+  RunDotfileErrorTest(
+      "buildconfig = \"//BUILDCONFIG.gn\"\n"
+      "compatibility_level = " +
+          std::to_string(above_current) + "\n",
+      "Unsupported compatibility_level " + std::to_string(above_current) + ".");
 }
 
+// End-to-end "gn gen" checks for
+// CompatibilityLevel::kCheckGeneratedPublicHeaders:
+// - Default (omitted) and explicit level 1 reject ungenerated public headers
+//   and generated public headers from private deps, and omit private hard deps
+//   from dependents of check_includes_strict targets.
+// - Level 0 skips generated public header checks and forwards private hard
+//   deps on check_includes_strict targets, while still rejecting missing
+//   generated files in sources.
 TEST(GenCommandTest, CheckGeneratedPublicHeadersCompatibilityLevel) {
-  auto run_gen = [](bool legacy_level, std::string* consumer_ninja) -> int {
+  auto run_gen = [](std::optional<int64_t> compatibility_level,
+                    std::string_view targets_gn,
+                    std::string* consumer_ninja) -> int {
     std::string dotfile =
         "buildconfig = \"//BUILDCONFIG.gn\"\n"
         "script_executable = \"\"\n";
-    if (legacy_level) {
+    if (compatibility_level.has_value()) {
       dotfile +=
-          "compatibility_level = " +
-          std::to_string(CompatibilityLevel::kCheckGeneratedPublicHeaders - 1) +
+          "compatibility_level = " + std::to_string(*compatibility_level) +
           "\n";
     }
     base::ScopedTempDir in_temp_dir;
@@ -1212,7 +1230,8 @@ TEST(GenCommandTest, CheckGeneratedPublicHeadersCompatibilityLevel) {
         CreateSourceRoot(&in_temp_dir, dotfile, kToolchainBuildConfig);
     WriteFile(in_path.Append(FILE_PATH_LITERAL("script.py")), "");
     WriteFile(in_path.Append(FILE_PATH_LITERAL("consumer.cc")), "");
-    WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"(
+    WriteFile(in_path.Append(FILE_PATH_LITERAL("pub.h")), "");
+    std::string build_gn = R"(
 toolchain("toolchain") {
   tool("cxx") {
     command = "cxx"
@@ -1225,9 +1244,32 @@ toolchain("toolchain") {
 
 action("gen") {
   script = "//script.py"
-  outputs = [ "$target_gen_dir/gen.h" ]
+  outputs = [
+    "$target_gen_dir/gen.h",
+    "$target_gen_dir/gen.cc",
+  ]
 }
+)";
+    build_gn.append(targets_gn);
+    WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), build_gn);
 
+    base::ScopedTempDir build_temp_dir;
+    CHECK(build_temp_dir.CreateUniqueTempDir());
+
+    base::test::ScopedCommandLine global_cmdline;
+    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+    cmdline->AppendSwitchPath(switches::kRoot, in_path);
+    cmdline->AppendSwitch(switches::kQuiet);
+    MsgLoop msg_loop;
+    int result = commands::RunGen({FilePathToUTF8(build_temp_dir.GetPath())});
+    if (result == 0 && consumer_ninja) {
+      *consumer_ninja = ReadFile(build_temp_dir.GetPath().Append(
+          FILE_PATH_LITERAL("obj/consumer.ninja")));
+    }
+    return result;
+  };
+
+  constexpr std::string_view kInvalidPublicHeadersGn = R"(
 source_set("pub") {
   public = [ "$target_gen_dir/gen.h" ]
 }
@@ -1249,27 +1291,20 @@ group("default") {
     ":strict_priv",
   ]
 }
-)");
+)";
 
-    base::ScopedTempDir build_temp_dir;
-    CHECK(build_temp_dir.CreateUniqueTempDir());
+  constexpr int64_t kLegacyLevel =
+      CompatibilityLevel::kCheckGeneratedPublicHeaders - 1;
 
-    base::test::ScopedCommandLine global_cmdline;
-    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
-    cmdline->AppendSwitchPath(switches::kRoot, in_path);
-    cmdline->AppendSwitch(switches::kQuiet);
-    MsgLoop msg_loop;
-    int result = commands::RunGen({FilePathToUTF8(build_temp_dir.GetPath())});
-    if (result == 0 && consumer_ninja) {
-      *consumer_ninja = ReadFile(build_temp_dir.GetPath().Append(
-          FILE_PATH_LITERAL("obj/consumer.ninja")));
-    }
-    return result;
-  };
-
-  {
+  // Both default (omitted) and explicit kCheckGeneratedPublicHeaders reject
+  // generated public headers missing from public_deps (whether listed in
+  // "public" or exposed via "sources").
+  for (std::optional<int64_t> level :
+       {std::optional<int64_t>{std::nullopt},
+        std::optional<int64_t>{
+            CompatibilityLevel::kCheckGeneratedPublicHeaders}}) {
     ScopedBufferedOutput buffered_out;
-    EXPECT_NE(0, run_gen(/*legacy_level=*/false, nullptr));
+    EXPECT_NE(0, run_gen(level, kInvalidPublicHeadersGn, nullptr));
     std::string output;
     for (const auto& item : buffered_out.GetItems())
       output += item.output;
@@ -1279,7 +1314,67 @@ group("default") {
     EXPECT_TRUE(output.contains("generated by a private dependency")) << output;
   }
 
-  std::string consumer_ninja;
-  EXPECT_EQ(0, run_gen(/*legacy_level=*/true, &consumer_ninja));
-  EXPECT_TRUE(consumer_ninja.contains("|| phony/gen")) << consumer_ninja;
+  // At the legacy level, "gn gen" succeeds and forwards strict_priv's private
+  // hard dep (:gen) to consumer.
+  {
+    std::string consumer_ninja;
+    EXPECT_EQ(0,
+              run_gen(kLegacyLevel, kInvalidPublicHeadersGn, &consumer_ninja));
+    EXPECT_TRUE(consumer_ninja.contains("|| phony/gen")) << consumer_ninja;
+  }
+
+  constexpr std::string_view kMissingSourceGn = R"(
+source_set("missing_source") {
+  sources = [ "$target_gen_dir/gen.h" ]
+}
+
+group("default") {
+  deps = [ ":missing_source" ]
+}
+)";
+  // Even at the legacy level, generated files in "sources" without any
+  // generating dependency still fail "gn gen".
+  {
+    ScopedBufferedOutput buffered_out;
+    EXPECT_NE(0, run_gen(kLegacyLevel, kMissingSourceGn, nullptr));
+    std::string output;
+    for (const auto& item : buffered_out.GetItems())
+      output += item.output;
+    EXPECT_TRUE(output.contains("//:missing_source")) << output;
+    EXPECT_TRUE(output.contains("not generated by any dependencies")) << output;
+  }
+
+  constexpr std::string_view kValidStrictPrivateHardDepGn = R"(
+source_set("strict_lib") {
+  public = [ "pub.h" ]
+  sources = [ "$target_gen_dir/gen.cc" ]
+  deps = [ ":gen" ]
+}
+
+source_set("consumer") {
+  sources = [ "consumer.cc" ]
+  deps = [ ":strict_lib" ]
+}
+
+group("default") {
+  deps = [ ":consumer" ]
+}
+)";
+  // On a valid check_includes_strict target (non-generated public header,
+  // generated .cc from a private dep), dependents do not inherit the private
+  // hard dep at default or explicit level 1, but do inherit it at level 0.
+  for (std::optional<int64_t> level :
+       {std::optional<int64_t>{std::nullopt},
+        std::optional<int64_t>{
+            CompatibilityLevel::kCheckGeneratedPublicHeaders}}) {
+    std::string consumer_ninja;
+    EXPECT_EQ(0, run_gen(level, kValidStrictPrivateHardDepGn, &consumer_ninja));
+    EXPECT_FALSE(consumer_ninja.contains("phony/gen")) << consumer_ninja;
+  }
+  {
+    std::string consumer_ninja;
+    EXPECT_EQ(0, run_gen(kLegacyLevel, kValidStrictPrivateHardDepGn,
+                         &consumer_ninja));
+    EXPECT_TRUE(consumer_ninja.contains("|| phony/gen")) << consumer_ninja;
+  }
 }

@@ -1,0 +1,4 @@
+# Format: https://chromium.googlesource.com/infra/infra/+/main/go/src/infra/tools/dirmd/proto/dir_metadata.proto
+
+agentic_review {}
+

@@ -955,6 +955,15 @@ Value RunTarget(Scope* scope,
   if (templ)
     return templ->Invoke(scope, function, target_type, sub_args, block, err);
 
+  // Check if the target type matches a loaded Starlark rule/macro.
+  const Value* val = scope->GetValue(target_type, true);
+  if (val && val->type() == Value::STARLARK_VALUE) {
+    ASSIGN_OR_RETURN_PTR(
+        Value result, err,
+        RunStarlarkValue(scope, function, target_type, *val, sub_args, block));
+    return result;
+  }
+
   // Otherwise, assume the target is a built-in target type.
   return ExecuteGenericTarget(target_type.c_str(), scope, function, sub_args,
                               block, err);

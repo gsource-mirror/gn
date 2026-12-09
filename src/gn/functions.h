@@ -10,6 +10,8 @@
 #include <string_view>
 #include <vector>
 
+#include "gn/err.h"
+
 class Err;
 class BlockNode;
 class FunctionCallNode;
@@ -561,6 +563,17 @@ void FillNeedsBlockError(const FunctionCallNode* function, Err* err);
 bool EnsureSingleStringArg(const FunctionCallNode* function,
                            const std::vector<Value>& args,
                            Err* err);
+
+namespace functions {
+
+Result<Value> RunStarlarkValue(Scope* scope,
+                               const FunctionCallNode* function,
+                               std::string_view name,
+                               const Value& val,
+                               const std::vector<Value>& args,
+                               const BlockNode* block);
+
+}  // namespace functions
 
 // Returns the name of the toolchain for the given scope.
 const Label& ToolchainLabelForScope(const Scope* scope);

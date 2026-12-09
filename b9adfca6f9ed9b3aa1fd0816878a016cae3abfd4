@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "c9c86d05_6f06e317",
+        "filename": "integration_tests/starlark/dependencies.scl",
+        "patchSetId": 3
+      },
+      "lineNbr": 23,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-09T23:18:39Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "d37fb2cb_0014ba12",
+      "revId": "b9adfca6f9ed9b3aa1fd0816878a016cae3abfd4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "88a3f653_9dc63616",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "[AI-generated review] Consider checking `provider.is_defaultinfo()` first (`provider.is_defaultinfo() || self.evaluated()...`) so `DefaultInfo in dep` short-circuits without forcing lazy `evaluated()` initialization on built-in targets (and similarly in `has_provider` below if `DEFAULT_INFO_ID` is checked there).",
       "isAi": true,
+      "revId": "b9adfca6f9ed9b3aa1fd0816878a016cae3abfd4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2cfe681b_8182a9a6",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 154,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-09T23:18:39Z",
+      "side": 1,
+      "message": "Actually, the opposite is true. `DefaultInfo in dep` should almost never be called, and even if it was, it would definitely be followed up with `dep[DefaultInfo]`. So we should have it be the fallback condition",
+      "parentUuid": "88a3f653_9dc63616",
       "revId": "b9adfca6f9ed9b3aa1fd0816878a016cae3abfd4",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -55,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6fea1499_53c76640",
+        "filename": "src/gn/starlark/crates/providers/src/provider_type.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 75,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-09T23:18:39Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "5a21fb5f_8bf28bb0",
+      "revId": "b9adfca6f9ed9b3aa1fd0816878a016cae3abfd4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "b00582cb_612d4ebe",
@@ -69,6 +123,24 @@
       "side": 1,
       "message": "[AI-generated review] `contains_id` (used by `ffi::TargetRef::has_provider` for `attr.label(providers \u003d [DefaultInfo])`, `rule/src/implementation.rs` for `rule(provides \u003d [DefaultInfo])`, and `FakeTargetRef::has_provider`) still only checks `self.providers.contains_key(\u0026id)`.\n\nBecause of this, a target returning `[]` satisfies `DefaultInfo in dep` and `dep[DefaultInfo]`, yet fails `attr.label(providers \u003d [DefaultInfo])` and `rule(provides \u003d [DefaultInfo])` with a missing `DefaultInfo` error. Returning `id \u003d\u003d crate::builtins::DEFAULT_INFO_ID || self.providers.contains_key(\u0026id)` here (and in `contains`) would keep all lookup and validation paths consistent.",
       "isAi": true,
+      "revId": "b9adfca6f9ed9b3aa1fd0816878a016cae3abfd4",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "26e04d16_e3f41c18",
+        "filename": "src/gn/starlark/crates/providers/src/providers.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-09T23:18:39Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b00582cb_612d4ebe",
       "revId": "b9adfca6f9ed9b3aa1fd0816878a016cae3abfd4",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

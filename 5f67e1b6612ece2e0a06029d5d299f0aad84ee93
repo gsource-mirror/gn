@@ -1,0 +1,40 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4cc4537e_32e22685",
+        "filename": "integration_tests/starlark/build/BUILDCONFIG.gn",
+        "patchSetId": 3
+      },
+      "lineNbr": 22,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T06:48:14Z",
+      "side": 1,
+      "message": "[AI-generated review] Nit: In GN terminology, `set_defaults` applies to a `template` (or built-in target type) rather than a `macro`.",
+      "isAi": true,
+      "revId": "5f67e1b6612ece2e0a06029d5d299f0aad84ee93",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "59ff9c33_3955ab6f",
+        "filename": "integration_tests/starlark/dependencies.scl",
+        "patchSetId": 3
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T06:48:14Z",
+      "side": 1,
+      "message": "[AI-generated review] Since CL 30120 guarantees that every target (as well as source files) has `DefaultInfo`, adding `if DefaultInfo in dep` here would silently mask a regression if a target ever stopped exposing `DefaultInfo`. Consider dropping the `if DefaultInfo in dep` guard so `dep[DefaultInfo].files` is verified unconditionally.",
+      "isAi": true,
+      "revId": "5f67e1b6612ece2e0a06029d5d299f0aad84ee93",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

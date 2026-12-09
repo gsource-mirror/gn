@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "84a53efa_96311e54",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 1647,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T06:48:19Z",
+      "side": 1,
+      "message": "[AI-generated review] Nit: Since `block_scope` is now always constructed unconditionally, it can be stack-allocated as `Scope block_scope(scope);` (matching line 1741) instead of `std::make_unique\u003cScope\u003e(scope)`.",
+      "isAi": true,
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e63aadb4_8b27cbfc",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 1689,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T06:48:19Z",
+      "side": 1,
+      "message": "[AI-generated review] Calling `scope-\u003eGetValue(name.value(), /*counts_as_used\u003d*/true)` before checking `val-\u003etype() \u003d\u003d Value::STARLARK_VALUE` will mark an unrelated non-Starlark variable with the same name as a built-in function (for example `action \u003d \"foo\"` followed by `action(\"t\") {}`) as used, silently suppressing GN\u0027s unused-variable error (`Assignment had no effect`).\n\nConsider looking it up with `counts_as_used \u003d false` first, and only calling `scope-\u003eGetValue(name.value(), true)` inside the `val \u0026\u0026 val-\u003etype() \u003d\u003d Value::STARLARK_VALUE` branch (note: `Scope::MarkUsed` does not walk parent scopes and hits `NOTREACHED()` if the variable is in an enclosing scope).\n\nAlso: please confirm whether a non-callable `STARLARK_VALUE` with the same name as a built-in function is intentionally supposed to shadow the built-in (and fail as non-callable), and consider adding a C++ unit test in `functions_unittest.cc` verifying both the override precedence and that same-named non-Starlark variables still trigger unused-variable errors.",
+      "isAi": true,
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "67d7681d_eccfaf25",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 4
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T06:48:19Z",
+      "side": 1,
+      "message": "[AI-generated review] Nit: Now that `\"gn/err.h\"` is included above, this `class Err;` forward declaration is redundant and can be removed.",
+      "isAi": true,
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "355c0b7a_19bf8352",
+        "filename": "src/gn/functions_target.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 959,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T06:48:19Z",
+      "side": 1,
+      "message": "[AI-generated review] Same issue as in `RunFunction`: calling `scope-\u003eGetValue(target_type, true)` before checking `val-\u003etype() \u003d\u003d Value::STARLARK_VALUE` will mark an unrelated non-Starlark variable with the same name as a built-in target type as used and suppress unused-variable errors. Please look up with `counts_as_used \u003d false` first and mark used only when `val-\u003etype() \u003d\u003d Value::STARLARK_VALUE`.",
+      "isAi": true,
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "400b19b9_ecd7a48a",
+        "filename": "DIR_METADATA",
+        "patchSetId": 1
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-09T04:52:34Z",
+      "side": 1,
+      "message": "Could you leave link to \nhttps://chromium.googlesource.com/infra/infra/+/main/go/src/infra/tools/dirmd/proto/dir_metadata.proto\nas a reference to this file format?",
+      "revId": "a3612ab953e10e019d86717abf35c30836432b8f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

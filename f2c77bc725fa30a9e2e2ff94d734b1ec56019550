@@ -16,6 +16,24 @@
       "message": "Is this line expected? If so, could you add comment for corresponding line in the rule?",
       "revId": "f2c77bc725fa30a9e2e2ff94d734b1ec56019550",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9ffc9a8b_2c06106c",
+        "filename": "integration_tests/starlark/goldens/obj/dependencies/dependencies.txt",
+        "patchSetId": 4
+      },
+      "lineNbr": 4,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T03:11:04Z",
+      "side": 1,
+      "message": "This is WAI. It comes from here:\n\nhttps://source.corp.google.com/h/gn/gn/+/starlark:integration_tests/starlark/inputs.scl;l\u003d14-17;drc\u003d52405dd84a5691597539b643939c4855dd31b2f2\n\nI don\u0027t think it needs a comment in the rule. It\u0027s universally the case that if you want to find the providers you look in the rule the target invoked",
+      "parentUuid": "a92c9649_c1983f59",
+      "revId": "f2c77bc725fa30a9e2e2ff94d734b1ec56019550",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

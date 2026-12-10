@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ab2f2fde_ca8b08fe",
+        "filename": "integration_tests/starlark/goldens/build.ninja",
+        "patchSetId": 4
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-10T02:42:28Z",
+      "side": 1,
+      "message": "Can we remove this and below trailing space?",
+      "range": {
+        "startLine": 31,
+        "startChar": 18,
+        "endLine": 31,
+        "endChar": 19
+      },
+      "revId": "7504c56765a4947253472e8236a6a3d49ff1a5cf",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

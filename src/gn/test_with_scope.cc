@@ -10,7 +10,31 @@
 #include "gn/parser.h"
 #include "gn/tokenizer.h"
 
+<<<<<<< HEAD   (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+namespace {
+
+BuildSettings CreateBuildSettingsForTest() {
+  BuildSettings build_settings;
+  build_settings.SetBuildDir(SourceDir("//out/Debug/"));
+  return build_settings;
+}
+
+}  // namespace
+
+=======
+namespace {
+
+BuildSettings* InitBuildSettingsForTest(BuildSettings* build_settings) {
+  build_settings->SetBuildDir(SourceDir("//out/Debug/"));
+  return build_settings;
+}
+
+}  // namespace
+
+>>>>>>> BRANCH (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
 TestWithScope::TestWithScope()
+<<<<<<< HEAD   (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
     : TestWithScope(nullptr, SourceDir(), SourceDir("//out/Debug/")) {}
 
 TestWithScope::TestWithScope(const base::FilePath& root_path,
@@ -25,6 +49,12 @@ TestWithScope::TestWithScope(const base::FilePath* root_path,
       settings_(InitBuildSettings(root_path), std::string()),
       // Requires build_settings to be initialized first, then settings, then
       // toolchain. Each is dependent on the previous.
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+    : build_settings_(CreateBuildSettingsForTest()),
+      settings_(&build_settings_, std::string()),
+=======
+    : settings_(InitBuildSettingsForTest(&build_settings_), std::string()),
+>>>>>>> BRANCH (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
       toolchain_(&settings_, Label(SourceDir("//toolchain/"), "default")),
       scope_(&settings_),
       scope_progammatic_provider_(&scope_, true) {

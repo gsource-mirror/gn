@@ -16,6 +16,7 @@
 #include "base/files/file_path.h"
 #include "gn/args.h"
 #include "gn/check_includes_strict_exceptions.h"
+#include "gn/compatibility_level.h"
 #include "gn/label.h"
 #include "gn/label_pattern.h"
 #include "gn/scope.h"
@@ -34,9 +35,16 @@ class BuildSettings {
   using PrintCallback = std::function<void(const std::string&)>;
 
   BuildSettings();
+<<<<<<< HEAD   (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
   explicit BuildSettings(SourceDir build_dir);
   BuildSettings(const BuildSettings&) = delete;
   ~BuildSettings();
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+  BuildSettings(const BuildSettings& other);
+=======
+  BuildSettings(const BuildSettings&) = delete;
+  BuildSettings& operator=(const BuildSettings&) = delete;
+>>>>>>> BRANCH (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
 
   // Root target label.
   const Label& root_target_label() const { return root_target_label_; }
@@ -197,6 +205,14 @@ class BuildSettings {
     experimental_collect_validations_metadata_ = value;
   }
 
+  // Returns whether a given compatibility level is supported.
+  bool SupportsCompatibilityLevel(CompatibilityLevel level) const {
+    return compatibility_level_ >= level;
+  }
+  void set_compatibility_level(CompatibilityLevel level) {
+    compatibility_level_ = level;
+  }
+
  private:
   Label root_target_label_;
   std::vector<LabelPattern> root_patterns_;
@@ -212,6 +228,7 @@ class BuildSettings {
   Version ninja_required_version_{1, 7, 2};
   bool no_stamp_files_ = true;
   bool experimental_collect_validations_metadata_ = false;
+  CompatibilityLevel compatibility_level_;
 
   SourceFile build_config_file_;
   SourceFile arg_file_template_path_;
@@ -227,10 +244,16 @@ class BuildSettings {
       std::make_unique<SourceFileSet>();
   std::unique_ptr<std::vector<LabelPattern>>
       allow_circular_includes_from_allowlist_;
+<<<<<<< HEAD   (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
 
   Session* starlark_session_ = nullptr;
 
   BuildSettings& operator=(const BuildSettings&) = delete;
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+
+  BuildSettings& operator=(const BuildSettings&) = delete;
+=======
+>>>>>>> BRANCH (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
 };
 
 #endif  // TOOLS_GN_BUILD_SETTINGS_H_

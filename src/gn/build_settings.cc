@@ -28,6 +28,7 @@ std::string ComputeSourceRootRel(const SourceDir& build_dir,
 
 BuildSettings::BuildSettings() = default;
 
+<<<<<<< HEAD   (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
 BuildSettings::BuildSettings(SourceDir build_dir)
     : build_dir_(std::move(build_dir)) {}
 
@@ -37,6 +38,24 @@ BuildSettings::~BuildSettings() {
   }
 }
 
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+BuildSettings::BuildSettings(const BuildSettings& other)
+    : dotfile_name_(other.dotfile_name_),
+      root_path_(other.root_path_),
+      root_path_utf8_(other.root_path_utf8_),
+      secondary_source_path_(other.secondary_source_path_),
+      python_path_(other.python_path_),
+      python_args_(other.python_args_),
+      python_path_is_relative_to_build_dir_(
+          other.python_path_is_relative_to_build_dir_),
+      ninja_required_version_(other.ninja_required_version_),
+      build_config_file_(other.build_config_file_),
+      arg_file_template_path_(other.arg_file_template_path_),
+      build_dir_(other.build_dir_),
+      build_args_(other.build_args_) {}
+
+=======
+>>>>>>> BRANCH (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
 void BuildSettings::SetRootTargetLabel(const Label& r) {
   root_target_label_ = r;
 }

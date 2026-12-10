@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ffbf4d8a_54ccead9",
+        "filename": "src/gn/scope.h",
+        "patchSetId": 1
+      },
+      "lineNbr": 238,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-10T02:26:24Z",
+      "side": 1,
+      "message": "`src/gn/err.h` defines two error-handling styles: the new style returning `Err` (or `Result\u003cT\u003e`) by value, and the legacy style taking `Err*`. Changing this to `Err\u0026` introduces a third style into `Scope`\u0027s public C++ API.\n\nCould we instead either migrate `Scope::CheckForUnusedVars` to the new style (`Err CheckForUnusedVars() const`) or keep `Err*`, and put a thin wrapper taking `Err\u0026` in `src/gn/ffi/` for the `cxx` bridge? That keeps the FFI constraint localized to `src/gn/ffi/` while keeping C++ APIs consistent (and usable with `RETURN_IF_ERROR` / `RETURN_IF_ERROR_PTR`).",
+      "isAi": true,
+      "revId": "4f1e81c2e15af38c0d6f20834153cbc275f5c341",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

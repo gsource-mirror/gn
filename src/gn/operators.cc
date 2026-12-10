@@ -269,8 +269,35 @@ void RemoveMatchesFromList(const BinaryOpNode* op_node,
     case Value::BOOLEAN:
     case Value::INTEGER:  // Filter out the individual int/string.
     case Value::STRING:
+<<<<<<< HEAD   (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
     case Value::SCOPE: {
       if (std::erase(v, to_remove) == 0) {
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+    case Value::SCOPE: {
+      bool found_match = false;
+      for (size_t i = 0; i < v.size(); /* nothing */) {
+        if (v[i] == to_remove) {
+          found_match = true;
+          v.erase(v.begin() + i);
+        } else {
+          i++;
+        }
+      }
+      if (!found_match) {
+=======
+    case Value::SCOPE:
+    case Value::STARLARK_VALUE: {
+      bool found_match = false;
+      for (size_t i = 0; i < v.size(); /* nothing */) {
+        if (v[i] == to_remove) {
+          found_match = true;
+          v.erase(v.begin() + i);
+        } else {
+          i++;
+        }
+      }
+      if (!found_match) {
+>>>>>>> BRANCH (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
         *err = Err(to_remove.origin()->GetRange(), "Item not found",
                    "You were trying to remove " + to_remove.ToString(true) +
                        "\nfrom the list but it wasn't there.");

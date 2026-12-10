@@ -1,0 +1,42 @@
+# Copyright 2026 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load("//builtins:providers.scl", "GnInputsInfo")
+
+def _dependencies_impl(ctx):
+  out = ctx.actions.declare_file(ctx.label.name + ".txt")
+  lines = []
+  for dep in ctx.attr.deps:
+    providers = []
+    if GnInputsInfo in dep:
+      providers.append(dep[GnInputsInfo])
+    if providers:
+      lines.append("{}:\n".format(dep.label))
+      for provider in providers:
+        lines.append("  {}\n".format(provider))
+    else:
+      lines.append("{}\n".format(dep.label))
+  ctx.actions.write(out, "".join(lines))
+
+  return [DefaultInfo(
+    files = depset(
+      direct = [out],
+      transitive = [dep[DefaultInfo].files for dep in ctx.attr.deps]
+    )
+  )]
+
+dependencies = rule(
+  implementation = _dependencies_impl,
+  attrs = {
+    # All targets should have DefaultInfo
+    "deps": attr.label_list(allow_files = True, providers = [DefaultInfo])
+  }
+)
+
+def _empty_impl(ctx):
+  return []
+
+empty_rule = rule(
+  implementation = _empty_impl,
+)

@@ -45,7 +45,8 @@ using TargetSet = PointerSet<const Target>;
 class Target : public Item {
  public:
   enum OutputType {
-    GROUP = 1,
+    NOOP,
+    GROUP,
     EXECUTABLE,
     SHARED_LIBRARY,
     LOADABLE_MODULE,
@@ -59,6 +60,10 @@ class Target : public Item {
     GENERATED_FILE,
     RUST_LIBRARY,
     RUST_PROC_MACRO,
+    // If new types are added, make sure to also update output_type.rs
+    // But also reconsider whether to add more output types in the first place -
+    // starlark's provider & rules based approach mostly make output types
+    // redundant.
   };
 
   enum DepsIterationType {
@@ -83,7 +88,8 @@ class Target : public Item {
   Target(const Settings* settings,
          const Label& label,
          OutputType output_type,
-         const SourceFileSet& build_dependency_files = {});
+         SourceFileSet build_dependency_files = {},
+         bool init_rust = true);
   ~Target() override;
 
   // Returns a string naming the output type.
@@ -317,6 +323,14 @@ class Target : public Item {
   // have cycles so care should be taken if iterating over them recursively.
   const LabelTargetVector& gen_deps() const { return gen_deps_; }
   LabelTargetVector& gen_deps() { return gen_deps_; }
+
+  // Dependencies only known to starlark.
+  // Ensures all of a target's starlark dependencies are resolved before itself,
+  // and must preserve both the exact traversal order of `Attr::dependencies()`
+  // and duplicate entries (never sorted or deduplicated), since
+  // `create_ctx_fields()` consumes it positionally.
+  const LabelItemVector& starlark_deps() const { return starlark_deps_; }
+  LabelItemVector& starlark_deps() { return starlark_deps_; }
 
   // List of configs that this class inherits settings from. Once a target is
   // resolved, this will also list all-dependent and public configs.
@@ -600,6 +614,7 @@ class Target : public Item {
   LabelTargetVector data_deps_;
   LabelTargetVector validations_;
   LabelTargetVector gen_deps_;
+  LabelItemVector starlark_deps_;
 
   // See getters for more info.
   UniqueVector<LabelConfigPair> configs_;

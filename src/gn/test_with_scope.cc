@@ -10,6 +10,7 @@
 #include "gn/parser.h"
 #include "gn/tokenizer.h"
 
+<<<<<<< HEAD   (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
 namespace {
 
 BuildSettings* InitBuildSettingsForTest(BuildSettings* build_settings) {
@@ -19,11 +20,47 @@ BuildSettings* InitBuildSettingsForTest(BuildSettings* build_settings) {
 
 }  // namespace
 
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+namespace {
+
+BuildSettings CreateBuildSettingsForTest() {
+  BuildSettings build_settings;
+  build_settings.SetBuildDir(SourceDir("//out/Debug/"));
+  return build_settings;
+}
+
+}  // namespace
+
+=======
+>>>>>>> BRANCH (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
 TestWithScope::TestWithScope()
+<<<<<<< HEAD   (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
     : settings_(InitBuildSettingsForTest(&build_settings_), std::string()),
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+    : build_settings_(CreateBuildSettingsForTest()),
+      settings_(&build_settings_, std::string()),
+=======
+    : TestWithScope(nullptr, SourceDir(), SourceDir("//out/Debug/")) {}
+
+TestWithScope::TestWithScope(const base::FilePath& root_path,
+                             SourceDir source_dir,
+                             SourceDir build_dir)
+    : TestWithScope(&root_path, std::move(source_dir), std::move(build_dir)) {}
+
+TestWithScope::TestWithScope(const base::FilePath* root_path,
+                             SourceDir source_dir,
+                             SourceDir build_dir)
+    : build_settings_(std::move(build_dir)),
+      settings_(InitBuildSettings(root_path), std::string()),
+      // Requires build_settings to be initialized first, then settings, then
+      // toolchain. Each is dependent on the previous.
+>>>>>>> BRANCH (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
       toolchain_(&settings_, Label(SourceDir("//toolchain/"), "default")),
       scope_(&settings_),
       scope_progammatic_provider_(&scope_, true) {
+  if (root_path) {
+    scope_.set_source_dir(source_dir);
+  }
   build_settings_.set_print_callback(
       [this](const std::string& str) { AppendPrintOutput(str); });
 
@@ -32,6 +69,17 @@ TestWithScope::TestWithScope()
 
   SetupToolchain(&toolchain_);
   scope_.set_item_collector(&items_);
+}
+
+BuildSettings* TestWithScope::InitBuildSettings(
+    const base::FilePath* root_path) {
+  if (root_path) {
+    build_settings_.SetRootPath(*root_path);
+    build_settings_.InitStarlarkSession();
+  } else {
+    build_settings_.InitStarlarkSessionForTesting();
+  }
+  return &build_settings_;
 }
 
 TestWithScope::~TestWithScope() = default;

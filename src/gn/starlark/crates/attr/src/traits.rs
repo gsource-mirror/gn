@@ -10,16 +10,21 @@ pub use types::{EvalContext, OutputType, Session, TargetRef};
 pub trait TargetAttrExt: TargetRef {
     /// Returns the resolved custom attributes of the target.
     fn attrs(&self) -> &[crate::Attr];
+
+    /// Returns an iterator over the resolved dependencies of this target in
+    /// attribute traversal order.
+    fn deps(&self) -> impl Iterator<Item = Self> + '_;
 }
 
 /// Extension trait for EvalContext to support target creation.
 pub trait EvalContextAttrExt: types::EvalContext {
+    /// Creates and registers a new target.
     fn create_target(
         &self,
         target_type: Option<OutputType>,
         target_name: &str,
-        scope: &Self::Scope,
-        rule: starlark::values::FrozenValue,
+        scope: std::pin::Pin<&mut Self::Scope>,
+        rule: starlark::values::Value<'static>,
         attrs: Vec<crate::Attr>,
-    ) -> starlark::Result<<Self::Session as types::Session>::TargetRef>;
+    ) -> starlark::Result<()>;
 }

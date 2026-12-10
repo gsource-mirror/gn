@@ -2,17 +2,105 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use allocative::Allocative;
 use starlark::values::{AllocValue, Heap, ProvidesStaticType, StarlarkValue, Value};
-use starlark_derive::{starlark_value, NoSerialize};
-use types::LabelRef;
+use starlark_derive::{NoSerialize, starlark_value};
+use types::{LabelRef, TargetRef as _};
 
-#[derive(Clone, Allocative, ProvidesStaticType, Debug, NoSerialize, PartialEq, Eq, Hash)]
-pub struct TargetRef;
+/// A reference to a GN target-like object (item) exposed to Starlark.
+#[derive(Clone, Copy, ProvidesStaticType, NoSerialize)]
+pub struct TargetRef(&'static crate::bridge::CxxItem);
+
+impl TargetRef {
+    /// Creates a new reference to a C++ item.
+    pub fn new(item: &'static crate::bridge::CxxItem) -> Self {
+        Self(item)
+    }
+
+    /// Returns the package directory of this target.
+    pub fn package(self) -> &'static types::PackageRef {
+        self.0.label().package()
+    }
+
+    /// Returns the settings for the target.
+    pub fn settings(&self) -> &'static crate::Settings {
+        // Safety: Settings pointer is always valid and non-null on constructed Items.
+        unsafe { self.0.settings_cxx().as_ref() }.unwrap()
+    }
+
+    /// Returns the toolchain label for this item.
+    pub fn toolchain(&self) -> LabelRef<'static> {
+        self.settings().toolchain_label().as_ref()
+    }
+
+    /// Returns the underlying `CxxTarget` if this item is a target.
+    pub fn as_target(&self) -> Option<&crate::bridge::CxxTarget> {
+        // Safety: `AsTarget()` returns either null or a valid `Target*` with the
+        // same lifetime as `self`.
+        unsafe { self.as_target_cxx().as_ref() }
+    }
+
+    /// Returns the evaluated rule result, lazily evaluating built-in targets on demand.
+    pub fn evaluated(
+        &self,
+    ) -> &starlark::values::OwnedFrozen<
+        starlark::values::ValueTyped<'static, rule::EvaluatedTarget<'static>>,
+    > {
+        self.rust_target().evaluated.get_or_init(|| {
+            assert!(self.is_builtin(), "Non-builtin rules should be evaluated eagerly and thus should have no race conditions");
+            let session = crate::bridge::item_session(self.0);
+            rule::run(self, |t| {
+                crate::eval_context::EvalContext::new_rule_impl(session, *t)
+            })
+            .expect("Built-in rule evaluation cannot fail")
+        })
+    }
+}
+
+impl allocative::Allocative for TargetRef {
+    fn visit<'a, 'b: 'a>(&self, visitor: &'a mut allocative::Visitor<'b>) {
+        let visitor = visitor.enter_self_sized::<Self>();
+        visitor.exit();
+    }
+}
+
+// Safety: Target pointers in GN are heap-allocated and thread-safe to transfer
+// across evaluation boundaries.
+unsafe impl Send for TargetRef {}
+// Safety: Target pointers in GN are thread-safe to reference across evaluation
+// boundaries.
+unsafe impl Sync for TargetRef {}
+
+impl PartialEq for TargetRef {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.0, other.0)
+    }
+}
+impl Eq for TargetRef {}
+
+impl std::ops::Deref for TargetRef {
+    type Target = crate::bridge::CxxItem;
+
+    fn deref(&self) -> &Self::Target {
+        self.0
+    }
+}
+
+impl std::hash::Hash for TargetRef {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        std::ptr::hash(self.0, state);
+    }
+}
+
+impl std::fmt::Debug for TargetRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Delegate to Display
+        write!(f, "{self}")
+    }
+}
 
 impl std::fmt::Display for TargetRef {
-    fn fmt(&self, _f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        todo!()
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.label())
     }
 }
 
@@ -20,15 +108,63 @@ impl types::IPromiseToImplementStarlarkEqAndHash for TargetRef {}
 
 #[starlark_value(type = "Target")]
 impl<'v> StarlarkValue<'v> for TargetRef {
-    fn equals(&self, _other: Value<'v>) -> starlark::Result<bool> {
-        todo!()
+    fn equals(&self, other: Value<'v>) -> starlark::Result<bool> {
+        Ok(other
+            .downcast_ref::<Self>()
+            .is_some_and(|other| other == self))
     }
 
     fn write_hash(
         &self,
-        _hasher: &mut starlark::collections::StarlarkHasher,
+        hasher: &mut starlark::collections::StarlarkHasher,
     ) -> starlark::Result<()> {
-        todo!()
+        use std::hash::Hash as _;
+        self.hash(hasher);
+        Ok(())
+    }
+
+    fn at(&self, index: Value<'v>, heap: Heap<'v>) -> starlark::Result<Value<'v>> {
+        let Some(provider) = providers::ProviderType::from_value(index) else {
+            return starlark::values::ValueError::unsupported_with(self, "[]", index);
+        };
+        self.evaluated()
+            .by_ref_with_reconstructor(|evaluated, reconstructor| {
+                match evaluated.providers.get(provider) {
+                    Some(val) => Ok(reconstructor.edge(heap).rebrand(val)),
+                    None => {
+                        if provider.is_defaultinfo() {
+                            Ok(crate::bridge::item_session(self.0)
+                                .builtin_providers()
+                                .default_defaultinfo(&heap))
+                        } else {
+                            Err(
+                                crate::errors::Error::MissingProvider(*self, index.to_string())
+                                    .into(),
+                            )
+                        }
+                    },
+                }
+            })
+    }
+
+    fn is_in(&self, index: Value<'v>) -> starlark::Result<bool> {
+        let Some(provider) = providers::ProviderType::from_value(index) else {
+            return starlark::values::ValueError::unsupported_with(self, "in", index);
+        };
+        Ok(self
+            .evaluated()
+            .by_ref(|evaluated| evaluated.providers.contains(provider)))
+    }
+
+    fn dir_attr(&self) -> Vec<String> {
+        vec!["label".to_owned()]
+    }
+
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        match attribute {
+            "label" => Some(heap.alloc(self.label().to_owned())),
+            _ => None,
+        }
     }
 }
 
@@ -39,27 +175,141 @@ impl<'v> AllocValue<'v> for TargetRef {
 }
 
 impl types::TargetRef for TargetRef {
+    type ProviderType<'v> = providers::ProviderType<'v>;
+    type Rule = rule::Rule<'static, crate::eval_context::EvalContext>;
+
     fn label(&self) -> LabelRef<'_> {
-        todo!()
+        self.0.label().as_ref()
     }
 
-    fn toolchain(&self) -> LabelRef<'_> {
-        todo!()
+    fn toolchain(&self) -> LabelRef<'static> {
+        self.toolchain()
+    }
+
+    fn rule(&self) -> &'static Self::Rule {
+        self.rule
     }
 
     fn outputs(&self) -> Vec<types::File> {
-        todo!()
+        self.as_target()
+            .map(|t| t.computed_outputs().iter().map(|f| f.to_rust()).collect())
+            .unwrap_or_default()
     }
 
-    fn target_out_dir(&self, _prefix: &str, _suffix: &str, _separator: &str) -> String {
-        todo!()
+    fn output_type(&self) -> Option<types::OutputType> {
+        self.rule.output_type()
     }
 
-    fn register_dependencies<S: types::Session<TargetRef = Self>>(
-        &self,
-        _session: &S,
-        _toolchain: LabelRef<'_>,
-    ) {
-        todo!()
+    fn is_default_toolchain(&self) -> bool {
+        self.settings().is_default()
+    }
+
+    fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>> {
+        let (Some(output_type), Some(cxx_target)) = (self.output_type(), self.as_target()) else {
+            return vec![];
+        };
+        let mut attrs = vec![];
+        let settings = self.settings();
+        // The order here needs to match the order in OutputType::attrs
+        if output_type.has_sources() {
+            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
+                cxx_target
+                    .sources()
+                    .iter()
+                    .filter(|s| !s.is_header())
+                    .map(|s| heap.alloc(s.to_rust(settings)))
+                    .collect::<Vec<_>>()
+            } else {
+                cxx_target
+                    .sources()
+                    .iter()
+                    .map(|s| heap.alloc(s.to_rust(settings)))
+                    .collect::<Vec<_>>()
+            }));
+        }
+        if output_type.has_public() {
+            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
+                cxx_target
+                    .sources()
+                    .iter()
+                    .filter(|s| s.is_header())
+                    .map(|s| heap.alloc(s.to_rust(settings)))
+                    .collect::<Vec<_>>()
+            } else {
+                cxx_target
+                    .public_headers()
+                    .iter()
+                    .map(|s| heap.alloc(s.to_rust(settings)))
+                    .collect::<Vec<_>>()
+            }));
+        }
+        if output_type.has_deps() {
+            attrs.push(
+                heap.alloc(
+                    cxx_target
+                        .private_deps()
+                        .iter()
+                        // Safety: Builder resolves `private_deps` before rule evaluation.
+                        .map(|target| heap.alloc(unsafe { target.to_rust() }))
+                        .collect::<Vec<_>>(),
+                ),
+            );
+        }
+        if output_type.has_public_deps() {
+            attrs.push(
+                heap.alloc(
+                    cxx_target
+                        .public_deps()
+                        .iter()
+                        // Safety: Builder resolves `public_deps` before rule evaluation.
+                        .map(|target| heap.alloc(unsafe { target.to_rust() }))
+                        .collect::<Vec<_>>(),
+                ),
+            );
+        }
+        attrs
+    }
+
+    fn has_provider(&self, id: &providers::ProviderType<'_>) -> bool {
+        self.evaluated().by_ref(|e| e.providers.contains(id))
+    }
+}
+
+impl attr::TargetAttrExt for TargetRef {
+    fn attrs(&self) -> &[attr::Attr] {
+        self.attrs.as_slice()
+    }
+
+    fn deps(&self) -> impl Iterator<Item = Self> + '_ {
+        self.as_target().into_iter().flat_map(|cxx| {
+            cxx.starlark_deps()
+                .iter()
+                // Safety: Builder resolves `starlark_deps` before rule evaluation.
+                .map(|pair| unsafe { pair.to_rust() })
+        })
+    }
+}
+
+impl crate::bridge::LabelItemPair {
+    /// Returns the resolved item as a `TargetRef`.
+    ///
+    /// # Safety
+    /// Must only be called after `Builder` has resolved this dependency so
+    /// `self.ptr` is non-null.
+    pub(crate) unsafe fn to_rust(&self) -> TargetRef {
+        // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
+        TargetRef(unsafe { crate::bridge::label_item_pair_item(self) })
+    }
+}
+
+impl crate::bridge::LabelTargetPair {
+    /// Returns the resolved target as a `TargetRef`.
+    ///
+    /// # Safety
+    /// Must only be called after `Builder` has resolved this dependency so
+    /// `self.ptr` is non-null.
+    pub(crate) unsafe fn to_rust(&self) -> TargetRef {
+        // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
+        TargetRef(unsafe { crate::bridge::label_target_pair_item(self) })
     }
 }

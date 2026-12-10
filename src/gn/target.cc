@@ -7,14 +7,17 @@
 #include <stddef.h>
 
 #include <algorithm>
+#include <utility>
 
 #include "base/stl_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
+#include "gn/build_settings.h"
 #include "gn/c_tool.h"
 #include "gn/compatibility_level.h"
 #include "gn/config_values_extractors.h"
 #include "gn/deps_iterator.h"
+#include "gn/ffi/bridge.h"
 #include "gn/filesystem_utils.h"
 #include "gn/functions.h"
 #include "gn/rust_tool.h"
@@ -410,11 +413,19 @@ Dependencies
 Target::Target(const Settings* settings,
                const Label& label,
                OutputType output_type,
-               const SourceFileSet& build_dependency_files)
-    : Item(settings, label, build_dependency_files),
+               SourceFileSet build_dependency_files,
+               bool init_rust)
+    : Item(settings, label, std::move(build_dependency_files)),
       output_type_(output_type),
       module_name_(
-          label.GetUserVisibleName(settings->default_toolchain_label())) {}
+          label.GetUserVisibleName(settings->default_toolchain_label())) {
+  if (init_rust) {
+    DCHECK(output_type_ != NOOP);
+    FfiTarget::new_builtin(settings->build_settings()->starlark_session(),
+                           claim_rust_target_storage(),
+                           static_cast<uint8_t>(output_type_));
+  }
+}
 
 Target::~Target() = default;
 
@@ -567,6 +578,8 @@ const char* Target::GetStringForOutputType(OutputType type) {
       return functions::kRustLibrary;
     case RUST_PROC_MACRO:
       return functions::kRustProcMacro;
+    case NOOP:
+      return "noop";
     default:
       return "";
   }
@@ -627,6 +640,20 @@ bool Target::OnResolvedWithoutChecks(Err* err) {
 
   if (!SwiftValues::OnTargetResolved(this, err))
     return false;
+
+  if (!rust_target().is_builtin()) {
+    auto phony = execute_rule_impl(
+        *this, settings()->build_settings()->starlark_session(), *err);
+    if (err->has_error()) {
+      err->AppendSubErr(Err(
+          user_friendly_location(),
+          "when evaluating target '" + label().GetUserVisibleName(true) + "'"));
+      return false;
+    }
+    if (!phony.empty()) {
+      dependency_output_alias_ = OutputFile(std::string_view(phony));
+    }
+  }
 
   if (!write_runtime_deps_output_.value().empty())
     g_scheduler->AddWriteRuntimeDepsTarget(this);
@@ -723,6 +750,12 @@ std::string Target::GetComputedOutputName() const {
 bool Target::SetToolchain(const Toolchain* toolchain, Err* err) {
   DCHECK(!toolchain_);
   toolchain_ = toolchain;
+
+  // Pure starlark rules don't need a toolchain.
+  // Toolchains can be defined as just regular starlark rules.
+  // They do, however, need a toolchain label to distinguish them.
+  if (output_type_ == NOOP)
+    return true;
 
   const Tool* tool = toolchain->GetToolForTargetFinalOutput(this);
   if (tool)
@@ -968,6 +1001,10 @@ bool Target::HasRealInputs() const {
 }
 
 bool Target::FillOutputFiles(Err* err) {
+  // Filled by the rule implementation
+  if (output_type_ == NOOP)
+    return true;
+
   const Tool* tool = toolchain_->GetToolForTargetFinalOutput(this);
   bool check_tool_outputs = false;
   switch (output_type_) {

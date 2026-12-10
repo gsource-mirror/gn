@@ -25,6 +25,7 @@
 #include "gn/version.h"
 
 class Item;
+struct Session;
 
 // Settings for one build, which is one toplevel output directory. There
 // may be multiple Settings objects that refer to this, one for each toolchain.
@@ -34,8 +35,16 @@ class BuildSettings {
   using PrintCallback = std::function<void(const std::string&)>;
 
   BuildSettings();
+<<<<<<< HEAD   (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
   BuildSettings(const BuildSettings&) = delete;
   BuildSettings& operator=(const BuildSettings&) = delete;
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+  BuildSettings(const BuildSettings& other);
+=======
+  explicit BuildSettings(SourceDir build_dir);
+  BuildSettings(const BuildSettings&) = delete;
+  ~BuildSettings();
+>>>>>>> BRANCH (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
 
   // Root target label.
   const Label& root_target_label() const { return root_target_label_; }
@@ -160,6 +169,12 @@ class BuildSettings {
     expand_directory_allowlist_ = std::move(list);
   }
 
+  const Session& starlark_session() const;
+  // `InitStarlarkSession[ForTesting]` may only be called once.
+  // It depends upon having a correct build dir and root path set.
+  void InitStarlarkSession();
+  void InitStarlarkSessionForTesting();
+
   // A list of target label patterns that can use allow_circular_includes_from.
   // If the returned pointer is null, allow_circular_includes_from may be used
   // anywhere.
@@ -229,6 +244,16 @@ class BuildSettings {
       std::make_unique<SourceFileSet>();
   std::unique_ptr<std::vector<LabelPattern>>
       allow_circular_includes_from_allowlist_;
+<<<<<<< HEAD   (b81108519d9a556ae5a36f055214470d8cc7af11 Gate generated public header check on compatibility_level)
+||||||| BASE   (67f518ef229384ebc9ca5407299948866f73f3ed Remove legacy OutputType setter from Target.)
+
+  BuildSettings& operator=(const BuildSettings&) = delete;
+=======
+
+  Session* starlark_session_ = nullptr;
+
+  BuildSettings& operator=(const BuildSettings&) = delete;
+>>>>>>> BRANCH (ecd2b0c8be326a977af9cff2c383ec61b6e471a4 Add integration tests for overriding built-in target types i)
 };
 
 #endif  // TOOLS_GN_BUILD_SETTINGS_H_

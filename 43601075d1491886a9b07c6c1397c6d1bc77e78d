@@ -17,6 +17,24 @@
       "isAi": true,
       "revId": "43601075d1491886a9b07c6c1397c6d1bc77e78d",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "83c6c924_e08235b7",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 5
+      },
+      "lineNbr": 569,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T22:26:03Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "cec94db8_2c6cac22",
+      "revId": "43601075d1491886a9b07c6c1397c6d1bc77e78d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

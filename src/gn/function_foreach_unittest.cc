@@ -70,7 +70,7 @@ TEST(FunctionForeach, MarksIdentAsUsed) {
   setup.print_output().clear();
 
   // Check for unused vars.
-  EXPECT_TRUE(setup.scope()->CheckForUnusedVars(&err));
+  EXPECT_TRUE(setup.scope()->CheckForUnusedVars(err));
   EXPECT_SUCCESS(err);
 }
 

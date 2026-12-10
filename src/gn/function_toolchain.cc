@@ -257,7 +257,7 @@ Value RunToolchain(Scope* scope,
     toolchain->set_propagates_configs(propagates_configs->boolean_value());
   }
 
-  if (!block_scope.CheckForUnusedVars(err))
+  if (!block_scope.CheckForUnusedVars(*err))
     return Value();
 
   // Save this toolchain.
@@ -969,7 +969,7 @@ Value RunTool(Scope* scope,
   toolchain->SetTool(std::move(tool));
 
   // Make sure there weren't any vars set in this tool that were unused.
-  if (!block_scope.CheckForUnusedVars(err))
+  if (!block_scope.CheckForUnusedVars(*err))
     return Value();
 
   return Value();

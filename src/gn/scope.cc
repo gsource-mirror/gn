@@ -263,7 +263,7 @@ bool Scope::IsSetButUnused(std::string_view ident) const {
   return false;
 }
 
-bool Scope::CheckForUnusedVars(Err* err) const {
+bool Scope::CheckForUnusedVars(Err& err) const {
   for (const auto& pair : values_) {
     if (!pair.second.used) {
       std::string help =
@@ -282,11 +282,11 @@ bool Scope::CheckForUnusedVars(Err* err) const {
       const BinaryOpNode* binary = pair.second.value.origin()->AsBinaryOp();
       if (binary && binary->op().type() == Token::EQUAL) {
         // Make a nicer error message for normal var sets.
-        *err =
+        err =
             Err(binary->left()->GetRange(), "Assignment had no effect.", help);
       } else {
         // This will happen for internally-generated variables.
-        *err =
+        err =
             Err(pair.second.value.origin(), "Assignment had no effect.", help);
       }
       return false;

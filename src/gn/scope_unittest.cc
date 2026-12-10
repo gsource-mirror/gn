@@ -193,7 +193,7 @@ TEST(Scope, NonRecursiveMergeTo) {
     EXPECT_TRUE(setup.scope()->NonRecursiveMergeTo(&new_scope, options,
                                                    &assignment, "error", &err));
     EXPECT_SUCCESS(err);
-    EXPECT_FALSE(new_scope.CheckForUnusedVars(&err));
+    EXPECT_FALSE(new_scope.CheckForUnusedVars(err));
     EXPECT_TRUE(err.has_error());
   }
 
@@ -207,7 +207,7 @@ TEST(Scope, NonRecursiveMergeTo) {
     EXPECT_TRUE(setup.scope()->NonRecursiveMergeTo(&new_scope, options,
                                                    &assignment, "error", &err));
     EXPECT_SUCCESS(err);
-    EXPECT_TRUE(new_scope.CheckForUnusedVars(&err));
+    EXPECT_TRUE(new_scope.CheckForUnusedVars(err));
     EXPECT_SUCCESS(err);
   }
 
@@ -310,12 +310,12 @@ TEST(Scope, GetMutableValue) {
   // Make sure CheckForUnusedVars works on scope1 (we didn't mark the value as
   // used in the previous step).
   Err err;
-  EXPECT_FALSE(mutable_scope1.CheckForUnusedVars(&err));
+  EXPECT_FALSE(mutable_scope1.CheckForUnusedVars(err));
   mutable1_result =
       mutable_scope2.GetMutableValue(kOnMutable1, Scope::SEARCH_NESTED, true);
   EXPECT_TRUE(mutable1_result);
   err = Err();
-  EXPECT_TRUE(mutable_scope1.CheckForUnusedVars(&err));
+  EXPECT_TRUE(mutable_scope1.CheckForUnusedVars(err));
 
   // Test reading a value from scope 2.
   Value* mutable2_result =

@@ -235,7 +235,7 @@ class Scope {
 
   // Checks the scope to see if any values were set but not used, and fills in
   // the error and returns false if they were.
-  bool CheckForUnusedVars(Err* err) const;
+  bool CheckForUnusedVars(Err& err) const;
 
   // Returns all values set in the current scope, without going to the parent
   // scopes.

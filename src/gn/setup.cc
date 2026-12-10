@@ -615,7 +615,7 @@ bool Setup::DoSetupWithErr(const std::string& build_dir,
     return false;
 
   // Check for unused variables in the .gn file.
-  if (!dotfile_scope_.CheckForUnusedVars(err)) {
+  if (!dotfile_scope_.CheckForUnusedVars(*err)) {
     return false;
   }
 

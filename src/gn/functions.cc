@@ -1637,7 +1637,7 @@ Value RunFunction(Scope* scope,
     if (err->has_error())
       return Value();
 
-    if (!block_scope.CheckForUnusedVars(err))
+    if (!block_scope.CheckForUnusedVars(*err))
       return Value();
     return result;
   }

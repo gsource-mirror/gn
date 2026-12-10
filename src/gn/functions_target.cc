@@ -61,7 +61,7 @@ Value ExecuteGenericTarget(const char* target_type,
   if (err->has_error())
     return Value();
 
-  block_scope.CheckForUnusedVars(err);
+  block_scope.CheckForUnusedVars(*err);
   return Value();
 }
 

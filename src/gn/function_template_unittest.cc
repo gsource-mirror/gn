@@ -24,6 +24,6 @@ TEST(FunctionTemplate, MarkUsed) {
   // since normal blocks don't do this check. To avoid having to make this
   // test much more complicated, just explicitly do the check to make sure
   // things are marked properly.
-  setup.scope()->CheckForUnusedVars(&err);
+  setup.scope()->CheckForUnusedVars(err);
   EXPECT_SUCCESS(err);
 }

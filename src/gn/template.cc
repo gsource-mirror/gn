@@ -114,7 +114,7 @@ Value Template::Invoke(Scope* scope,
   Value* invoker_value = template_scope.GetMutableValue(
       variables::kInvoker, Scope::SEARCH_NESTED, false);
   if (invoker_value && invoker_value->type() == Value::SCOPE) {
-    if (!invoker_value->scope_value()->CheckForUnusedVars(err)) {
+    if (!invoker_value->scope_value()->CheckForUnusedVars(*err)) {
       // If there was an error, append the caller location so the error message
       // displays a stack trace of how it got here.
       err->AppendSubErr(
@@ -124,7 +124,7 @@ Value Template::Invoke(Scope* scope,
   }
 
   // Check for unused variables in the template itself.
-  if (!template_scope.CheckForUnusedVars(err)) {
+  if (!template_scope.CheckForUnusedVars(*err)) {
     // If there was an error, append the caller location so the error message
     // displays a stack trace of how it got here.
     err->AppendSubErr(

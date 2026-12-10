@@ -265,7 +265,7 @@ void LoaderImpl::BackgroundLoadFile(const Settings* settings,
   Err err;
   root->Execute(&our_scope, &err);
   if (!err.has_error())
-    our_scope.CheckForUnusedVars(&err);
+    our_scope.CheckForUnusedVars(err);
 
   if (err.has_error()) {
     if (!origin.is_null())

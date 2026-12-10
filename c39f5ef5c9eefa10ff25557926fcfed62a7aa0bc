@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "51e9aede_f713936d",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 1647,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T00:46:03Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "84a53efa_96311e54",
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e63aadb4_8b27cbfc",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "[AI-generated review] Calling `scope-\u003eGetValue(name.value(), /*counts_as_used\u003d*/true)` before checking `val-\u003etype() \u003d\u003d Value::STARLARK_VALUE` will mark an unrelated non-Starlark variable with the same name as a built-in function (for example `action \u003d \"foo\"` followed by `action(\"t\") {}`) as used, silently suppressing GN\u0027s unused-variable error (`Assignment had no effect`).\n\nConsider looking it up with `counts_as_used \u003d false` first, and only calling `scope-\u003eGetValue(name.value(), true)` inside the `val \u0026\u0026 val-\u003etype() \u003d\u003d Value::STARLARK_VALUE` branch (note: `Scope::MarkUsed` does not walk parent scopes and hits `NOTREACHED()` if the variable is in an enclosing scope).\n\nAlso: please confirm whether a non-callable `STARLARK_VALUE` with the same name as a built-in function is intentionally supposed to shadow the built-in (and fail as non-callable), and consider adding a C++ unit test in `functions_unittest.cc` verifying both the override precedence and that same-named non-Starlark variables still trigger unused-variable errors.",
       "isAi": true,
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d26071ae_e24a4d5e",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 1689,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T00:46:03Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e63aadb4_8b27cbfc",
       "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -55,6 +91,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8d818256_ac8a341f",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 4
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T00:46:03Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "67d7681d_eccfaf25",
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "355c0b7a_19bf8352",
@@ -69,6 +123,24 @@
       "side": 1,
       "message": "[AI-generated review] Same issue as in `RunFunction`: calling `scope-\u003eGetValue(target_type, true)` before checking `val-\u003etype() \u003d\u003d Value::STARLARK_VALUE` will mark an unrelated non-Starlark variable with the same name as a built-in target type as used and suppress unused-variable errors. Please look up with `counts_as_used \u003d false` first and mark used only when `val-\u003etype() \u003d\u003d Value::STARLARK_VALUE`.",
       "isAi": true,
+      "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e3376021_9a7de1fc",
+        "filename": "src/gn/functions_target.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 959,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T00:46:03Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "355c0b7a_19bf8352",
       "revId": "c39f5ef5c9eefa10ff25557926fcfed62a7aa0bc",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

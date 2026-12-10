@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cec94db8_2c6cac22",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 5
+      },
+      "lineNbr": 569,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-10T11:22:19Z",
+      "side": 1,
+      "message": "Nit: Please add `#include \u003coptional\u003e` to this header for `std::optional`.",
+      "isAi": true,
+      "revId": "43601075d1491886a9b07c6c1397c6d1bc77e78d",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

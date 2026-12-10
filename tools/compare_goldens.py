@@ -22,12 +22,16 @@ STRIP_REGEN_COMMAND = re.compile(
     r'^(rule gn|build build.ninja.stamp.*)\n(?:[ \t]+.+\n)*', flags=re.MULTILINE
 )
 
+IGNORED_FILES = [
+  'args.gn',
+  '.gitignore'
+]
 
 def get_ninja_files(directory: Path) -> set[Path]:
   ninja_files = set()
   for root, _, files in os.walk(directory):
     for f in files:
-      if f.endswith('.ninja'):
+      if f not in IGNORED_FILES:
         rel = os.path.relpath(os.path.join(root, f), directory)
         ninja_files.add(Path(rel))
   return ninja_files
@@ -68,7 +72,7 @@ def compare_files(want: Path, got: Path, update) -> bool:
   return True
 
 
-def main():
+def main() -> int:
   parser = argparse.ArgumentParser(
       description='Compare or update ninja output files.'
   )
@@ -84,6 +88,14 @@ def main():
 
   want_files = get_ninja_files(want_dir)
   got_files = get_ninja_files(got_dir)
+  # clean.py wipes generated_dir before `gn gen`, so a failed `gn gen` leaves
+  # it empty; refuse to --update so we don't delete all golden files.
+  if args.update and not got_files:
+    print(
+        f'Error: Refusing to update goldens from empty directory {got_dir} (gn gen likely failed)',
+        file=sys.stderr,
+    )
+    return 1
 
   return_code = 0
   all_files = want_files | got_files
@@ -100,6 +112,7 @@ def main():
         return_code = 1
     elif f not in want_files:
       if args.update:
+        os.makedirs(want.parent, exist_ok=True)
         shutil.copy2(got, want)
       else:
         print(f'Error: Unexpected generated file: {f}', file=sys.stderr)
@@ -120,8 +133,8 @@ def main():
         f'Run `{cmd}` to update the golden files if the changes are'
         ' intentional.'
     )
-  sys.exit(return_code)
+  return return_code
 
 
 if __name__ == '__main__':
-  main()
+  sys.exit(main())

@@ -1,0 +1,67 @@
+ninja_required_version = 1.7.2
+
+
+# The 'gn' rule also writes build.ninja, unbeknownst to ninja. The
+# build.ninja edge is separate to prevent ninja from deleting it
+# (due to depfile usage) if interrupted. gn uses atomic writes to
+# ensure that build.ninja is always valid even if interrupted.
+
+build build.ninja: phony build.ninja.stamp
+  generator = 1
+
+rule action_ACTION
+  command = $command
+  restat = 1
+  description = ACTION $out
+
+rule action_TOOL
+  command = $command
+  restat = 1
+  description = TOOL $out
+
+build phony/$:another_multi_output_copy_0: phony gen/another/second.txt gen/another/third.txt
+build phony/$:multi_output_copy_0: phony gen/first.txt gen/second.txt
+
+subninja toolchain.ninja
+
+build actions: phony obj/actions/actions.c
+build another_multi_output_copy: phony phony/another_multi_output_copy
+build custom_shared: phony ./libcustom_shared.so
+build dependencies: phony phony/$:dependencies_0
+build empty: phony
+build filegroup: phony ../first.txt
+build filegroups: phony phony/$:filegroups_0
+build multi_output_copy: phony phony/multi_output_copy
+build multi_output_group: phony phony/$:multi_output_group_0
+build multiple: phony phony/$:multiple_0
+build non_starlark: phony ./libnon_starlark.so
+build override_template: phony obj/liboverride_template.a
+build $:actions: phony obj/actions/actions.c
+build $:another_multi_output_copy: phony phony/another_multi_output_copy
+build $:custom_shared: phony ./libcustom_shared.so
+build $:dependencies: phony phony/$:dependencies_0
+build $:empty: phony
+build $:filegroup: phony ../first.txt
+build $:filegroups: phony phony/$:filegroups_0
+build $:multi_output_copy: phony phony/multi_output_copy
+build $:multi_output_group: phony phony/$:multi_output_group_0
+build $:multiple: phony phony/$:multiple_0
+build $:non_starlark: phony ./libnon_starlark.so
+build $:override_nontemplate: phony override_nontemplate
+build $:override_template: phony obj/liboverride_template.a
+
+build all: phony $
+    obj/actions/actions.c $
+    phony/another_multi_output_copy $
+    ./libcustom_shared.so $
+    phony/$:dependencies_0 $
+    ../first.txt $
+    phony/$:filegroups_0 $
+    phony/multi_output_copy $
+    phony/$:multi_output_group_0 $
+    phony/$:multiple_0 $
+    ./libnon_starlark.so $
+    override_nontemplate $
+    obj/liboverride_template.a
+
+default all

@@ -1,0 +1,102 @@
+# Copyright 2026 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load(":actions.scl", "action_rules")
+load(":dependencies.scl", "dependencies", "empty_rule")
+load(":filegroup.scl", "filegroup", "filegroups")
+load(":inputs.scl", "custom_shared_library")
+
+filegroup("filegroup") {
+  srcs = [ "first.txt" ]
+  generate_manifest = true
+}
+
+filegroup("multiple") {
+  srcs = [
+    "second.txt",
+    "third.txt",
+  ]
+  generate_manifest = true
+}
+
+filegroups("filegroups") {
+  filegroups = [
+    ":filegroup",
+    ":multiple",
+  ]
+  filegroups2 = [ ":multiple" ]
+}
+
+custom_shared_library("custom_shared") {
+  sources = [ "shared.cc" ]
+  compile_input = "first.txt"
+  link_input = "second.txt"
+}
+
+static_library("override_template") {
+  sources = [ "override_template.cc" ]
+}
+
+executable("override_nontemplate") {
+  sources = [ "override_nontemplate.cc" ]
+}
+
+action_rules("actions") {
+}
+
+empty_rule("empty") {
+}
+
+dependencies("dependencies") {
+  deps = [
+    ":actions",
+    ":config",
+    ":custom_shared",
+    ":empty",
+    ":filegroup",
+    ":filegroups",
+    ":multiple",
+    ":non_starlark",
+    ":override_nontemplate",
+    ":override_template",
+    ":pool",
+    "first.txt",
+  ]
+}
+
+shared_library("non_starlark") {
+  sources = [ "non_starlark.cc" ]
+}
+
+config("config") {
+  defines = [ "FOO=BAR" ]
+}
+
+pool("pool") {
+  depth = 1
+}
+
+copy("multi_output_copy") {
+  sources = [
+    "first.txt",
+    "second.txt",
+  ]
+  outputs = [ "$target_gen_dir/{{source_file_part}}" ]
+}
+
+# Defined after multi_output_copy to verify label-sorted phony emission.
+copy("another_multi_output_copy") {
+  sources = [
+    "second.txt",
+    "third.txt",
+  ]
+  outputs = [ "$target_gen_dir/another/{{source_file_part}}" ]
+}
+
+filegroup("multi_output_group") {
+  srcs = [
+    ":another_multi_output_copy",
+    ":multi_output_copy",
+  ]
+}

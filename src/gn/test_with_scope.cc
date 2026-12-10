@@ -10,20 +10,27 @@
 #include "gn/parser.h"
 #include "gn/tokenizer.h"
 
-namespace {
-
-BuildSettings* InitBuildSettingsForTest(BuildSettings* build_settings) {
-  build_settings->SetBuildDir(SourceDir("//out/Debug/"));
-  return build_settings;
-}
-
-}  // namespace
-
 TestWithScope::TestWithScope()
-    : settings_(InitBuildSettingsForTest(&build_settings_), std::string()),
+    : TestWithScope(nullptr, SourceDir(), SourceDir("//out/Debug/")) {}
+
+TestWithScope::TestWithScope(const base::FilePath& root_path,
+                             SourceDir source_dir,
+                             SourceDir build_dir)
+    : TestWithScope(&root_path, std::move(source_dir), std::move(build_dir)) {}
+
+TestWithScope::TestWithScope(const base::FilePath* root_path,
+                             SourceDir source_dir,
+                             SourceDir build_dir)
+    : build_settings_(std::move(build_dir)),
+      settings_(InitBuildSettings(root_path), std::string()),
+      // Requires build_settings to be initialized first, then settings, then
+      // toolchain. Each is dependent on the previous.
       toolchain_(&settings_, Label(SourceDir("//toolchain/"), "default")),
       scope_(&settings_),
       scope_progammatic_provider_(&scope_, true) {
+  if (root_path) {
+    scope_.set_source_dir(source_dir);
+  }
   build_settings_.set_print_callback(
       [this](const std::string& str) { AppendPrintOutput(str); });
 
@@ -32,6 +39,17 @@ TestWithScope::TestWithScope()
 
   SetupToolchain(&toolchain_);
   scope_.set_item_collector(&items_);
+}
+
+BuildSettings* TestWithScope::InitBuildSettings(
+    const base::FilePath* root_path) {
+  if (root_path) {
+    build_settings_.SetRootPath(*root_path);
+    build_settings_.InitStarlarkSession();
+  } else {
+    build_settings_.InitStarlarkSessionForTesting();
+  }
+  return &build_settings_;
 }
 
 TestWithScope::~TestWithScope() = default;

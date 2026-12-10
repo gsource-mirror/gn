@@ -269,7 +269,8 @@ void RemoveMatchesFromList(const BinaryOpNode* op_node,
     case Value::BOOLEAN:
     case Value::INTEGER:  // Filter out the individual int/string.
     case Value::STRING:
-    case Value::SCOPE: {
+    case Value::SCOPE:
+    case Value::STARLARK_VALUE: {
       if (std::erase(v, to_remove) == 0) {
         *err = Err(to_remove.origin()->GetRange(), "Item not found",
                    "You were trying to remove " + to_remove.ToString(true) +

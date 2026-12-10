@@ -22,6 +22,30 @@
       },
       "revId": "7504c56765a4947253472e8236a6a3d49ff1a5cf",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "37162124_92b05bd8",
+        "filename": "integration_tests/starlark/goldens/build.ninja",
+        "patchSetId": 4
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-10T03:01:44Z",
+      "side": 1,
+      "message": "I\u0027ll do it in a follow-up CL, since it\u0027s unrelated to this CL",
+      "parentUuid": "ab2f2fde_ca8b08fe",
+      "range": {
+        "startLine": 31,
+        "startChar": 18,
+        "endLine": 31,
+        "endChar": 19
+      },
+      "revId": "7504c56765a4947253472e8236a6a3d49ff1a5cf",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

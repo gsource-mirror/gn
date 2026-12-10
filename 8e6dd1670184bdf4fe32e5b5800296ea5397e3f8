@@ -18,6 +18,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "31752e4d_edd3a905",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 4
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-10T10:49:48Z",
+      "side": 1,
+      "message": "Thanks, yes we should test this more carefully. I\u0027ve uploaded a follow-up CL at https://gn-review.googlesource.com/c/gn/+/30240 to expand the unit test suite, in order to submit this as-is.",
+      "parentUuid": "03396488_922dd940",
+      "revId": "8e6dd1670184bdf4fe32e5b5800296ea5397e3f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "758c8371_0ea71ba8",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-08T00:14:40Z",
       "side": 1,
       "message": "Instead of describing it twice, how about we tell users to look at kLevelDescriptions in compatibility_level.cc.\n```suggestion\n  // See kLevelDescriptions for a description of what each feature does.\n  kInitial \u003d 0\n  // link to bug\n  kCheckGeneratedPublicHeaders \u003d 1\n```",
+      "revId": "8e6dd1670184bdf4fe32e5b5800296ea5397e3f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d136fb5d_04536f4a",
+        "filename": "src/gn/compatibility_level.h",
+        "patchSetId": 4
+      },
+      "lineNbr": 42,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-10T10:49:48Z",
+      "side": 1,
+      "message": "Good idea. Done.",
+      "parentUuid": "758c8371_0ea71ba8",
       "revId": "8e6dd1670184bdf4fe32e5b5800296ea5397e3f8",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

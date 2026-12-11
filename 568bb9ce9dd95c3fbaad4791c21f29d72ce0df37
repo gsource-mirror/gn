@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "26890be5_7c36ce3e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T14:31:16Z",
+      "side": 1,
+      "message": "This seems rather harmless, though some maintainers prefer to keep GN\u0027s configuration language simple, so adding a few other OWNERS for their feedback on this.",
+      "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

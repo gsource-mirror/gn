@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d3867172_d757f41b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T14:34:17Z",
+      "side": 1,
+      "message": "A lot of these changes seem over-agressive, they remove features that could very easily used in future CLs (especially the template modifications). Wdyt?",
+      "revId": "2fba3a39451fa864fba6c8ddc667f31392920575",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

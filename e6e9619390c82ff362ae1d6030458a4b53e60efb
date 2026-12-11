@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "15d3dc3d_c895dd78",
+        "filename": "src/gn/operators.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 37,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T14:40:05Z",
+      "side": 1,
+      "message": "nit: This seems fragile. Can you move this to tokenizer.h instead where it will be easier to maintain safely.",
+      "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e72c25f8_988d98e7",
+        "filename": "src/gn/operators.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 94,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T14:40:05Z",
+      "side": 1,
+      "message": "nit: Can we switch to default initializers in the class definition instead?",
+      "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

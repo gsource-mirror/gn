@@ -16,6 +16,23 @@
       "message": "This seems rather harmless, though some maintainers prefer to keep GN\u0027s configuration language simple, so adding a few other OWNERS for their feedback on this.",
       "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7062bc64_c870cfd6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000055
+      },
+      "writtenOn": "2026-12-11T18:26:04Z",
+      "side": 1,
+      "message": "sg, but to bikeshed... GN\u0027s already kinda python-y, so maybe call it \"type()\"?",
+      "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

@@ -1,0 +1,129 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1beaa783_40109480",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Thank you, that\u0027s a very welcomed improvement! The Review comments are here to ensure this is as solid as possible.",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "27cd0889_d378213c",
+        "filename": "src/gn/command_format.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 1105,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Nit: `FormatTest.ChainedAccessors` tests `w \u003d !a.b.c` (where `parenthesized` is false), so this new parenthesization branch is not yet covered by a test. Consider adding a case like `(!a)[0]` or `(!a).b` (including the JSON round-trip) to exercise `parenthesized \u003d\u003d true`.",
+      "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "12b5e8fc_149528f2",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 518,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Nit: `kDefined_Help` (and regenerated `docs/reference.md`) still describes `defined(foo.bar)` and `defined(foo[...])` only in terms of a single named scope `foo`. Worth updating it to note that chained accessors are supported and that intermediate segments must already exist and resolve to scopes/lists.",
+      "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f80f2a94_9a682064",
+        "filename": "src/gn/parse_tree_unittest.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 482,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Because `const_parent` is non-`const`, `\u0026const_parent` has type `Scope*`, so `Scope child(\u0026const_parent)` resolves to `Scope(Scope* parent)` (`mutable_containing_`) rather than `Scope(const Scope* parent)` (`const_containing_`). As a result, this test exercises the mutable path and marks `ro`, `inner`, and `leaf` as used, rather than testing read-only parent scope behavior.\n\nPlease pass `static_cast\u003cconst Scope*\u003e(\u0026const_parent)` to `Scope child(...)` and assert `IsSetButUnused` on `const_parent` (\"ro\"), `outer` (\"inner\"), and `inner` (\"leaf\") after executing `print(ro.inner.leaf)`.",
+      "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5bbee286_d411db8d",
+        "filename": "src/gn/parser.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 111,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Updating `ArrayAccess` and `ScopeAccess` to accept arbitrary `PrimaryExpr` has two side effects on `${...}` string interpolation:\n\n1. `AppendInterpolatedExpression` (`src/gn/string_utils.cc:89`) only checks `node-\u003eAsIdentifier() || node-\u003eAsAccessor()`. Previously that guaranteed an identifier base, rejecting `${1 + 2}` and `${print(1)}`. Now arbitrary expressions wrapped in an accessor slip past the check: `${[1 + 2][0]}` evaluates to `\"3\"`, and `${print(1)[0]}` executes `print(1)` before failing on `Value::NONE` rather than `\"Invalid string interpolation.\"`.\n2. `BracketExpansion` (line 63 and `docs/reference.md:8249`) now transitively allows `Block` (`{...}`) and `string` (`\"...\"`) via `PrimaryExpr`, even though `AppendStringInterpolation` (`src/gn/string_utils.cc:163`) scans naively to the first `}` (breaking `\"${{ k \u003d 1 }.k}\"`) and tokenizes raw unescaped bytes (breaking `\"${a[\\\"b\\\"]}\"`).\n\nIf `${...}` is meant to allow only identifier-rooted accessor chains (per `src/gn/string_utils.cc:52-56`), consider walking `accessor-\u003ebase()` to require an `IdentifierNode` root and reflecting that in `BracketExpansion`; otherwise, please clarify the intended behavior and add coverage in `src/gn/string_utils_unittest.cc`.",
+      "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9eccb26b_6feabcde",
+        "filename": "src/gn/parser.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 583,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Nit: This help text (and the matching message at `src/gn/operators.cc:103`) says \"Chained accessors cannot be assigned to.\" whenever `base()` is not an `IdentifierNode`, even for non-chained bases like `f()[0] \u003d 5`, `[1][0] \u003d 5`, or `(a + b)[0] \u003d 5`. Consider rewording to something like \"Only an identifier can be used as the base of an assigned accessor.\" (or gating the \"Chained accessors\" wording on `left_accessor-\u003ebase()-\u003eAsAccessor() !\u003d nullptr`).",
+      "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "14556054_ed053ab1",
+        "filename": "src/gn/parser.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 605,
+      "author": {
+        "id": 1000067
+      },
+      "writtenOn": "2026-12-11T16:18:16Z",
+      "side": 1,
+      "message": "Removing the identifier check here allows a `BlockCommentNode` to become the base of a `Subscript` accessor inside `ParseList`. Because `ParseList` (line 648) calls `ParseExpression(PRECEDENCE_OR)` without first handling `LookAhead(Token::BLOCK_COMMENT)`, a standalone block comment followed by a nested list literal like:\n\n```gn\nitems \u003d [\n  # Group 1.\n\n  [ \"a\" ],\n]\n```\n\nis now silently parsed as `AccessorNode(base\u003dBlockCommentNode, subscript\u003dLiteralNode(\"a\"))`. Running `gn format` then prints the comment with no trailing newline followed directly by `[\"a\"],`, rewriting it to `# Group 1.[\"a\"],` and silently swallowing the list element into the comment. At runtime it fails with \"This does not evaluate to a value.\" on the comment.\n\nConsider returning `left` immediately in `Parser::ParseExpression` when `token.type() \u003d\u003d Token::BLOCK_COMMENT` (since a block comment can never be an infix operand), or handling `LookAhead(Token::BLOCK_COMMENT)` directly in `ParseList` and rejecting `left-\u003eAsBlockComment()` here and in `DotOperator`. Returning early in `ParseExpression` also lets multi-element nested lists after block comments parse cleanly.",
+      "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

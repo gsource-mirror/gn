@@ -56,6 +56,40 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "91bf6d59_5b035042",
+        "filename": "src/gn/parse_tree.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 169,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-13T22:50:42Z",
+      "side": 1,
+      "message": "It looks like the read-only part of this comment was removed? But it\u0027s still read-only?",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0a790911_6e75d744",
+        "filename": "src/gn/parse_tree.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-13T22:50:42Z",
+      "side": 1,
+      "message": "IIUC we only ever need one of these fields. How about the following instead?\n```\nstruct ResolvedValue {\n  std::variant\u003cconst Value*, Value*, Value\u003e\n  \n  const Value\u0026 get() const\n  Value* get_mutable()\n}\n```",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "f80f2a94_9a682064",
         "filename": "src/gn/parse_tree_unittest.cc",
         "patchSetId": 2

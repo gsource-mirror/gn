@@ -3,6 +3,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "592ec9e2_f534a75f",
+        "filename": "src/gn/operators.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 36,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-13T22:32:35Z",
+      "side": 1,
+      "message": "Is this actually neccesary in the first place? IMO, you should be able to write:\n```python\ninvoker[\"if\"] \u003d 1\ninvoker[\"if\"] # 1\ninvoker.if # 1\n\nforward_variables_from(invoker, \"*\")\nif # variable is in the scope but inaccessible\n```\n\nI wouldn\u0027t put effort into doing it like this, but I certainly wouldn\u0027t put effort into explicitly stopping it.\n\nIn python, for example, `foo(**{\"\": 1})` is allowed",
+      "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "15d3dc3d_c895dd78",
         "filename": "src/gn/operators.cc",
         "patchSetId": 3

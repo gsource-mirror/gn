@@ -33,6 +33,41 @@
       "message": "sg, but to bikeshed... GN\u0027s already kinda python-y, so maybe call it \"type()\"?",
       "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "43f9dda4_87de8ddd",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-13T22:19:44Z",
+      "side": 1,
+      "message": "+1. Marking as unresolved",
+      "parentUuid": "7062bc64_c870cfd6",
+      "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "88e585ad_20f59665",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 463,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-13T22:19:44Z",
+      "side": 1,
+      "message": "Why can\u0027t this take a `const std::vector\u003cValue\u003e\u0026` like the other functions? That would significantly simplify the implementation.",
+      "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

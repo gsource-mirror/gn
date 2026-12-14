@@ -16,6 +16,24 @@
       "message": "A lot of these changes seem over-agressive, they remove features that could very easily used in future CLs (especially the template modifications). Wdyt?",
       "revId": "2fba3a39451fa864fba6c8ddc667f31392920575",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b7c08aaa_eabdb63a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T06:18:50Z",
+      "side": 1,
+      "message": "Makes sense. I reverted the other deletions and narrowed this CL to removing `PointerSet::const_iterator::operator-\u003e()`, which takes the address of a prvalue from `const_cast` and does not compile if instantiated.",
+      "parentUuid": "d3867172_d757f41b",
+      "revId": "2fba3a39451fa864fba6c8ddc667f31392920575",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

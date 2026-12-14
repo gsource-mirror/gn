@@ -36,6 +36,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "a6231831_019eb909",
+        "filename": "src/gn/command_format.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 1105,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Done — added `(!a)[0]` and `(!a).b` to `FormatTest.ChainedAccessors` (covering both formatting and the JSON round-trip).",
+      "parentUuid": "27cd0889_d378213c",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "12b5e8fc_149528f2",
@@ -50,6 +68,24 @@
       "side": 1,
       "message": "Nit: `kDefined_Help` (and regenerated `docs/reference.md`) still describes `defined(foo.bar)` and `defined(foo[...])` only in terms of a single named scope `foo`. Worth updating it to note that chained accessors are supported and that intermediate segments must already exist and resolve to scopes/lists.",
       "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d06dea12_557bd236",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 518,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Done — updated `kDefined_Help` and regenerated `docs/reference.md` to document chained accessors and the intermediate-segment requirements.",
+      "parentUuid": "12b5e8fc_149528f2",
       "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -71,6 +107,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "515c76d3_e90f1f98",
+        "filename": "src/gn/parse_tree.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 169,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Single-level assignments (`a.b \u003d v`, `a[i] \u003d v`) have been supported in `operators.cc` for a long time (the old comment was stale), while chained and non-identifier-base accessors remain read-only. Clarified the comment to state that explicitly.",
+      "parentUuid": "91bf6d59_5b035042",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0a790911_6e75d744",
@@ -84,6 +138,24 @@
       "writtenOn": "2026-12-13T22:50:42Z",
       "side": 1,
       "message": "IIUC we only ever need one of these fields. How about the following instead?\n```\nstruct ResolvedValue {\n  std::variant\u003cconst Value*, Value*, Value\u003e\n  \n  const Value\u0026 get() const\n  Value* get_mutable()\n}\n```",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ad349ea9_6e5f7f3e",
+        "filename": "src/gn/parse_tree.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Done — switched `ResolvedValue` to `std::variant\u003cconst Value*, Value*, Value\u003e` with `get()` and `get_mutable()`. When traversing an owned temporary `Value`, `ResolveBase` extracts/moves the child `Value` into a local before replacing the variant so no pointer into a dying temporary can dangle (with a new unit test covering chained reads through temporary scopes and lists).",
+      "parentUuid": "0a790911_6e75d744",
       "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -106,6 +178,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ba6fc267_c8009a19",
+        "filename": "src/gn/parse_tree_unittest.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 482,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Good catch! Updated to `Scope child(static_cast\u003cconst Scope*\u003e(\u0026const_parent))` and added `IsSetButUnused` assertions for `ro`, `inner`, and `leaf`.",
+      "parentUuid": "f80f2a94_9a682064",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "5bbee286_d411db8d",
@@ -120,6 +210,24 @@
       "side": 1,
       "message": "Updating `ArrayAccess` and `ScopeAccess` to accept arbitrary `PrimaryExpr` has two side effects on `${...}` string interpolation:\n\n1. `AppendInterpolatedExpression` (`src/gn/string_utils.cc:89`) only checks `node-\u003eAsIdentifier() || node-\u003eAsAccessor()`. Previously that guaranteed an identifier base, rejecting `${1 + 2}` and `${print(1)}`. Now arbitrary expressions wrapped in an accessor slip past the check: `${[1 + 2][0]}` evaluates to `\"3\"`, and `${print(1)[0]}` executes `print(1)` before failing on `Value::NONE` rather than `\"Invalid string interpolation.\"`.\n2. `BracketExpansion` (line 63 and `docs/reference.md:8249`) now transitively allows `Block` (`{...}`) and `string` (`\"...\"`) via `PrimaryExpr`, even though `AppendStringInterpolation` (`src/gn/string_utils.cc:163`) scans naively to the first `}` (breaking `\"${{ k \u003d 1 }.k}\"`) and tokenizes raw unescaped bytes (breaking `\"${a[\\\"b\\\"]}\"`).\n\nIf `${...}` is meant to allow only identifier-rooted accessor chains (per `src/gn/string_utils.cc:52-56`), consider walking `accessor-\u003ebase()` to require an `IdentifierNode` root and reflecting that in `BracketExpansion`; otherwise, please clarify the intended behavior and add coverage in `src/gn/string_utils_unittest.cc`.",
       "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "163fdcfa_48d7bf59",
+        "filename": "src/gn/parser.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 111,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Great catch — updated `AppendInterpolatedExpression` in `string_utils.cc` to walk `accessor-\u003ebase()` and require an `IdentifierNode` root, updated `BracketExpansion` in `parser.cc` and `docs/reference.md` to `IdentifierAccess \u003d identifier { \"[\" Expr \"]\" | \".\" identifier }`, and added coverage in `string_utils_unittest.cc` (including verifying `${print(1)[0]}` fails with \"Invalid string interpolation.\" without executing).",
+      "parentUuid": "5bbee286_d411db8d",
       "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -142,6 +250,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "86ae5656_5ff8edc4",
+        "filename": "src/gn/parser.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 583,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Done — reworded both `parser.cc` and `operators.cc` to \"Only an identifier can be used as the base of an assigned accessor.\"",
+      "parentUuid": "9eccb26b_6feabcde",
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "14556054_ed053ab1",
@@ -156,6 +282,24 @@
       "side": 1,
       "message": "Removing the identifier check here allows a `BlockCommentNode` to become the base of a `Subscript` accessor inside `ParseList`. Because `ParseList` (line 648) calls `ParseExpression(PRECEDENCE_OR)` without first handling `LookAhead(Token::BLOCK_COMMENT)`, a standalone block comment followed by a nested list literal like:\n\n```gn\nitems \u003d [\n  # Group 1.\n\n  [ \"a\" ],\n]\n```\n\nis now silently parsed as `AccessorNode(base\u003dBlockCommentNode, subscript\u003dLiteralNode(\"a\"))`. Running `gn format` then prints the comment with no trailing newline followed directly by `[\"a\"],`, rewriting it to `# Group 1.[\"a\"],` and silently swallowing the list element into the comment. At runtime it fails with \"This does not evaluate to a value.\" on the comment.\n\nConsider returning `left` immediately in `Parser::ParseExpression` when `token.type() \u003d\u003d Token::BLOCK_COMMENT` (since a block comment can never be an infix operand), or handling `LookAhead(Token::BLOCK_COMMENT)` directly in `ParseList` and rejecting `left-\u003eAsBlockComment()` here and in `DotOperator`. Returning early in `ParseExpression` also lets multi-element nested lists after block comments parse cleanly.",
       "isAi": true,
+      "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "08261c5b_1338e142",
+        "filename": "src/gn/parser.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 605,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:30:24Z",
+      "side": 1,
+      "message": "Great catch! Updated `Parser::ParseExpression` to return `left` immediately when `token.type() \u003d\u003d Token::BLOCK_COMMENT`, and added regression tests in `Parser.BlockCommentBeforeNestedList` and `FormatTest.ChainedAccessors`.",
+      "parentUuid": "14556054_ed053ab1",
       "revId": "b4c8035b105789a63978f72e5aa670e304bad585",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

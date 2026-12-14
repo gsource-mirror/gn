@@ -4,7 +4,7 @@
 
 use starlark::values::{AllocValue, Heap, ProvidesStaticType, StarlarkValue, Value};
 use starlark_derive::{NoSerialize, starlark_value};
-use types::{LabelRef, TargetRef as _};
+use types::{BuiltinAttr, LabelRef, TargetRef as _};
 
 /// A reference to a GN target-like object (item) exposed to Starlark.
 #[derive(Clone, Copy, ProvidesStaticType, NoSerialize)]
@@ -204,47 +204,65 @@ impl types::TargetRef for TargetRef {
         self.settings().is_default()
     }
 
-    fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>> {
-        let (Some(output_type), Some(cxx_target)) = (self.output_type(), self.as_target()) else {
-            return vec![];
+    fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> (Vec<Value<'v>>, Vec<Value<'v>>) {
+        let Some(output_type) = self.output_type() else {
+            return (vec![], vec![]);
         };
-        let mut attrs = vec![];
+        let mut attrs = vec![Value::new_none(); output_type.attrs_len()];
+        let mut files = vec![Value::new_none(); output_type.files_len()];
+        let mut attr_count = 0usize;
+        let mut file_count = 0usize;
+        let mut fill_attr = |attr: BuiltinAttr, f: &mut dyn FnMut() -> Value<'v>| {
+            debug_assert!(!attr.has_files());
+            if let Some(idx) = output_type.slot(attr) {
+                debug_assert!(attrs[idx].is_none(), "duplicate built-in attr {attr:?}");
+                attr_count += 1;
+                attrs[idx] = f();
+            }
+        };
+        let mut fill_files = |attr: BuiltinAttr, f: &mut dyn FnMut() -> Value<'v>| {
+            debug_assert!(attr.has_files());
+            if let Some(idx) = output_type.slot(attr) {
+                debug_assert!(files[idx].is_none(), "duplicate built-in attr {attr:?}");
+                file_count += 1;
+                files[idx] = f();
+            }
+        };
         let settings = self.settings();
-        // The order here needs to match the order in OutputType::attrs
-        if output_type.has_sources() {
-            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
-                cxx_target
-                    .sources()
-                    .iter()
-                    .filter(|s| !s.is_header())
-                    .map(|s| heap.alloc(s.to_rust(settings)))
-                    .collect::<Vec<_>>()
-            } else {
-                cxx_target
-                    .sources()
-                    .iter()
-                    .map(|s| heap.alloc(s.to_rust(settings)))
-                    .collect::<Vec<_>>()
-            }));
-        }
-        if output_type.has_public() {
-            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
-                cxx_target
-                    .sources()
-                    .iter()
-                    .filter(|s| s.is_header())
-                    .map(|s| heap.alloc(s.to_rust(settings)))
-                    .collect::<Vec<_>>()
-            } else {
-                cxx_target
-                    .public_headers()
-                    .iter()
-                    .map(|s| heap.alloc(s.to_rust(settings)))
-                    .collect::<Vec<_>>()
-            }));
-        }
-        if output_type.has_deps() {
-            attrs.push(
+        if let Some(cxx_target) = self.as_target() {
+            fill_files(BuiltinAttr::Sources, &mut || {
+                heap.alloc(if cxx_target.all_headers_public() {
+                    cxx_target
+                        .sources()
+                        .iter()
+                        .filter(|s| !s.is_header())
+                        .map(|s| heap.alloc(s.to_rust(settings)))
+                        .collect::<Vec<_>>()
+                } else {
+                    cxx_target
+                        .sources()
+                        .iter()
+                        .map(|s| heap.alloc(s.to_rust(settings)))
+                        .collect::<Vec<_>>()
+                })
+            });
+            fill_files(BuiltinAttr::Public, &mut || {
+                heap.alloc(if cxx_target.all_headers_public() {
+                    cxx_target
+                        .sources()
+                        .iter()
+                        .filter(|s| s.is_header())
+                        .map(|s| heap.alloc(s.to_rust(settings)))
+                        .collect::<Vec<_>>()
+                } else {
+                    cxx_target
+                        .public_headers()
+                        .iter()
+                        .map(|s| heap.alloc(s.to_rust(settings)))
+                        .collect::<Vec<_>>()
+                })
+            });
+            fill_attr(BuiltinAttr::Deps, &mut || {
                 heap.alloc(
                     cxx_target
                         .private_deps()
@@ -252,11 +270,9 @@ impl types::TargetRef for TargetRef {
                         // Safety: Builder resolves `private_deps` before rule evaluation.
                         .map(|target| heap.alloc(unsafe { target.to_rust() }))
                         .collect::<Vec<_>>(),
-                ),
-            );
-        }
-        if output_type.has_public_deps() {
-            attrs.push(
+                )
+            });
+            fill_attr(BuiltinAttr::PublicDeps, &mut || {
                 heap.alloc(
                     cxx_target
                         .public_deps()
@@ -264,10 +280,12 @@ impl types::TargetRef for TargetRef {
                         // Safety: Builder resolves `public_deps` before rule evaluation.
                         .map(|target| heap.alloc(unsafe { target.to_rust() }))
                         .collect::<Vec<_>>(),
-                ),
-            );
+                )
+            });
         }
-        attrs
+        debug_assert_eq!(attr_count, attrs.len());
+        debug_assert_eq!(file_count, files.len());
+        (attrs, files)
     }
 
     fn has_provider(&self, id: &providers::ProviderType<'_>) -> bool {

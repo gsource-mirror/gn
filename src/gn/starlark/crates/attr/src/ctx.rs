@@ -64,21 +64,21 @@ impl<'v> CtxAttrSchema<'v> {
         heap: &FrozenHeap<'fh>,
         edge: HeapEdge<'v, 'fh>,
     ) -> Self {
-        let builtin_fields = builtin.map(OutputType::attrs).unwrap_or_default();
-        let mut attrs_fields = SmallMap::with_capacity(
-            attrs.len() + builtin_fields.file_and_attr.len() + builtin_fields.attr_only.len(),
-        );
+        let builtin_len = builtin.map(OutputType::attrs_len).unwrap_or(0);
+        let mut attrs_fields = SmallMap::with_capacity(attrs.len() + builtin_len);
         let mut file_fields = SmallMap::new();
         let mut files_fields = SmallMap::new();
 
         let any = || Field::new(starlark::values::typing::TypeCompiled::any(), None);
 
-        for name in builtin_fields.file_and_attr {
-            attrs_fields.insert(name.to_string(), any());
-            files_fields.insert(name.to_string(), any());
-        }
-        for name in builtin_fields.attr_only {
-            attrs_fields.insert(name.to_string(), any());
+        // Builtin attrs populate *one of* ctx.files or ctx.attr (see BuiltinAttr).
+        for attr in builtin.into_iter().flat_map(OutputType::attrs) {
+            let name: &'static str = attr.into();
+            if attr.has_files() {
+                files_fields.insert(name.to_string(), any());
+            } else {
+                attrs_fields.insert(name.to_string(), any());
+            }
         }
 
         for (name, attr) in &attrs {
@@ -121,19 +121,12 @@ impl<'v> CtxAttrSchema<'v> {
         &self,
         fields: &[Attr],
         mut deps: impl Iterator<Item = T>,
-        output_type: Option<OutputType>,
         mut ctx_attr: Vec<Value<'v>>,
+        mut ctx_files: Vec<Value<'v>>,
         heap: &Heap<'v>,
     ) -> starlark::Result<CtxAttr<'v>> {
-        let builtin_fields = output_type.map(OutputType::attrs).unwrap_or_default();
-        debug_assert!(
-            builtin_fields.file_and_attr.len() + builtin_fields.attr_only.len() == ctx_attr.len()
-        );
         ctx_attr.reserve_exact(self.attr.len() - ctx_attr.len());
-        let mut ctx_files = Vec::with_capacity(self.files.len());
-        for &attr_val in ctx_attr.iter().take(builtin_fields.file_and_attr.len()) {
-            ctx_files.push(attr_val);
-        }
+        ctx_files.reserve_exact(self.files.len() - ctx_files.len());
         let mut ctx_file = Vec::with_capacity(self.file.len());
 
         debug_assert!(fields.len() == self.attrs.len());
@@ -226,7 +219,8 @@ mod tests {
                 .iter()
                 .flat_map(|field| field.dependencies(context.current_toolchain.as_ref()))
                 .map(|(lbl, tc)| context.session.get_target(lbl, tc));
-            let ctx = schema.create_ctx_fields(&fields, deps, None, Vec::new(), &eval.heap())?;
+            let ctx =
+                schema.create_ctx_fields(&fields, deps, Vec::new(), Vec::new(), &eval.heap())?;
 
             Ok(eval.heap().alloc((ctx.attr, ctx.files, ctx.file)))
         }

@@ -237,6 +237,10 @@ class Scope {
   // the error and returns false if they were.
   bool CheckForUnusedVars(Err* err) const;
 
+  // Same as CheckForUnusedVars, but errors are formatted as extra parameters
+  // to `rule_name`.
+  std::string CheckForUnusedVarsStarlark(std::string_view rule_name) const;
+
   // Returns all values set in the current scope, without going to the parent
   // scopes.
   void GetCurrentScopeValues(KeyValueMap* output) const;

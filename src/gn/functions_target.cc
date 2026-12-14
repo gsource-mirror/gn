@@ -21,6 +21,7 @@
   "  General: check_includes, configs, data, friend, inputs, metadata,\n"  \
   "           output_extension, output_name, public, sources, testonly,\n" \
   "           visibility\n"
+#define BINARY_TARGET_VARS "  Binary variables: write_compile_flags\n"
 #define RUST_VARS "  Rust variables: aliased_deps, crate_root, crate_name\n"
 #define RUST_SHARED_VARS \
   "  Rust variables: aliased_deps, crate_root, crate_name, crate_type\n"
@@ -639,7 +640,7 @@ Language and compilation
 Variables
 
 )" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
-        RUST_VARS;
+        BINARY_TARGET_VARS RUST_VARS;
 
 Value RunExecutable(Scope* scope,
                     const FunctionCallNode* function,
@@ -709,7 +710,7 @@ Language and compilation
 Variables
 
 )" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
-        RUST_SHARED_VARS;
+        BINARY_TARGET_VARS RUST_SHARED_VARS;
 
 Value RunLoadableModule(Scope* scope,
                         const FunctionCallNode* function,
@@ -739,7 +740,7 @@ Language and compilation
 Variables
 
 )" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
-        RUST_VARS;
+        BINARY_TARGET_VARS RUST_VARS;
 Value RunRustLibrary(Scope* scope,
                      const FunctionCallNode* function,
                      const std::vector<Value>& args,
@@ -772,7 +773,7 @@ Language and compilation
 Variables
 
 )" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
-        RUST_VARS;
+        BINARY_TARGET_VARS RUST_VARS;
 Value RunRustProcMacro(Scope* scope,
                        const FunctionCallNode* function,
                        const std::vector<Value>& args,
@@ -803,7 +804,7 @@ Language and compilation
 Variables
 
 )" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
-        RUST_SHARED_VARS;
+        BINARY_TARGET_VARS RUST_SHARED_VARS;
 
 Value RunSharedLibrary(Scope* scope,
                        const FunctionCallNode* function,
@@ -848,7 +849,8 @@ C-language source_sets
 
 Variables
 
-)" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS;
+)" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
+        BINARY_TARGET_VARS;
 
 Value RunSourceSet(Scope* scope,
                    const FunctionCallNode* function,
@@ -877,7 +879,7 @@ Variables
 
   complete_static_lib
 )" CONFIG_VALUES_VARS_HELP DEPS_VARS DEPENDENT_CONFIG_VARS GENERAL_TARGET_VARS
-        RUST_VARS LANGUAGE_HELP;
+        BINARY_TARGET_VARS RUST_VARS LANGUAGE_HELP;
 
 Value RunStaticLibrary(Scope* scope,
                        const FunctionCallNode* function,

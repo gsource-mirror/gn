@@ -295,6 +295,17 @@ bool Scope::CheckForUnusedVars(Err* err) const {
   return true;
 }
 
+std::string Scope::CheckForUnusedVarsStarlark(
+    std::string_view rule_name) const {
+  for (const auto& pair : values_) {
+    if (!pair.second.used) {
+      return "Found `" + std::string(pair.first) +
+             "` extra named parameter(s) for call to " + std::string(rule_name);
+    }
+  }
+  return "";
+}
+
 void Scope::GetCurrentScopeValues(KeyValueMap* output) const {
   for (const auto& pair : values_)
     (*output)[pair.first] = pair.second.value;

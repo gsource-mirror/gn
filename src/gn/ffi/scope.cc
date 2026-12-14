@@ -87,6 +87,10 @@ Value& SetValue(Scope& scope, rust::Str ident, ParseNodePtr origin) {
   return *scope.SetValue(std::string_view(ident), Value(), origin.ptr);
 }
 
+rust::String CheckForUnusedVars(const Scope& scope, rust::Str rule_name) {
+  return scope.CheckForUnusedVarsStarlark(std::string_view(rule_name));
+}
+
 void free_vector_buffer(Any* ptr) {
   ::operator delete(ptr);
 }

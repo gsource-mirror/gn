@@ -94,6 +94,15 @@ impl types::Scope for Scope {
         // lifetime.
         unsafe { val_ptr.as_ref() }.map(|val| val.to_rust(heap))
     }
+
+    fn check_for_unused_vars(&self, rule_name: &str) -> starlark::Result<()> {
+        let msg = crate::bridge::CheckForUnusedVars(self, rule_name);
+        if !msg.is_empty() {
+            Err(starlark::Error::new_other(anyhow::anyhow!("{msg}")))
+        } else {
+            Ok(())
+        }
+    }
 }
 
 #[cfg(test)]

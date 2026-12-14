@@ -104,6 +104,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "aa1dc070_d271bc2a",
+        "filename": "src/gn/desc_builder.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 627,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-14T11:51:40Z",
+      "side": 1,
+      "message": "Done, moved it into `BuildCompileFlags`.",
+      "parentUuid": "9c987ca5_6dbbd707",
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "5d46fb0f_a39b6457",
@@ -118,6 +136,24 @@
       "side": 1,
       "message": "Nit: Line 145 checks `if (g_scheduler)` before calling `g_scheduler-\u003eAddWrittenFile(file)`, whereas here `g_scheduler-\u003eFailWithError(err)` is called unconditionally. Consider guarding this with `if (g_scheduler)` as well for consistency.",
       "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c41d3b73_5220dcea",
+        "filename": "src/gn/ninja_binary_target_writer.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 113,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-14T11:51:40Z",
+      "side": 1,
+      "message": "Done, made it unconditional. Scheduler is owned by setup and stays alive for the duration of the writer.",
+      "parentUuid": "5d46fb0f_a39b6457",
       "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -140,6 +176,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "069e0618_d888f61c",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2624,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-14T11:51:40Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "25f0680b_cf997e6d",
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "89aef49e_6bc7f12e",
@@ -154,6 +208,24 @@
       "side": 1,
       "message": "Nit: Consider also noting here (and in `docs/reference.md`) that the path should be unique per target and toolchain (e.g. under `$target_gen_dir` or `$root_out_dir`), since `write_compile_flags` files are written in parallel during generation without cross-target collision detection.",
       "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b79c48e8_00c81e0c",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2638,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-14T11:51:40Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "89aef49e_6bc7f12e",
       "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -176,6 +248,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6eeb0156_4a793f0c",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2673,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-14T11:51:40Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "27620ab1_f5c31319",
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "cff746af_6d7a14e5",
@@ -190,6 +280,24 @@
       "side": 1,
       "message": "Nit: Consider placing `WriteCompileFlags` before `WriteRuntimeDeps` here (and `kWriteCompileFlags*` before `kWriteRuntimeDeps*` in `src/gn/variables.h`) to match the alphabetical order used in `src/gn/variables.cc` above.",
       "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a04cbcc3_d165cc2d",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2894,
+      "author": {
+        "id": 1001342
+      },
+      "writtenOn": "2026-12-14T11:51:40Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "cff746af_6d7a14e5",
       "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

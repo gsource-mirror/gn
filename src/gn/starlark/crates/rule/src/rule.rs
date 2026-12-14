@@ -119,7 +119,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         &self,
         me: Value<'v>,
         target_name: &str,
-        scope: std::pin::Pin<&mut C::Scope>,
+        mut scope: std::pin::Pin<&mut C::Scope>,
         context: &C,
         heap: &Heap<'_>,
     ) -> starlark::Result<()> {
@@ -133,7 +133,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             .attrs()
             .iter()
             .map(|(name, schema)| {
-                let value_opt = scope.get(name, heap);
+                let value_opt = scope.as_mut().get(name, heap);
                 self.create_attr(name, schema, value_opt, package, path_resolver)
             })
             .collect::<Result<Vec<_>, _>>()?;

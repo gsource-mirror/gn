@@ -1,0 +1,58 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "06b7fa71_41db1747",
+        "filename": "src/gn/functions_unittest.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 1106,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T05:01:06Z",
+      "side": 1,
+      "message": "Nit: These two test blocks were placed outside the `{ ... }` scope above (line 1104) that writes `rules.scl`. Moving them inside that scope keeps all tests depending on `rules.scl` grouped together. Consider also adding a positive case passing a valid native GN attribute (e.g. `sources \u003d [\"foo.cc\"]`) through `my_target(my_rule_extension, ...)`.",
+      "isAi": true,
+      "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "45fb328c_5e5a9cf2",
+        "filename": "src/gn/scope.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 298,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T05:01:06Z",
+      "side": 1,
+      "message": "Two concerns here:\n\n1. `values_` is a `std::unordered_map`, so returning on the first unused entry makes the reported variable non-deterministic when multiple extra parameters are passed (and despite the `parameter(s)` wording, only one is reported). Collecting and sorting all unused variable names makes the output deterministic and consistent with `starlark-rs`.\n2. Keeping Starlark-specific error wording and `rule_name` inside core `Scope` mixes responsibilities. Consider returning the sorted unused variable names (e.g. from `Scope` / `src/gn/ffi/scope.cc`) and formatting the error in Rust via `rule::Error` (matching CL 30342).",
+      "isAi": true,
+      "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2da55645_71734e96",
+        "filename": "src/gn/starlark/crates/ffi/src/scope.rs",
+        "patchSetId": 4
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T05:01:06Z",
+      "side": 1,
+      "message": "Following up on the `src/gn/scope.cc` comment: constructing the error via a `thiserror` variant on `rule::Error` (e.g. `ExtraParameters { params, rule }`) instead of `anyhow::anyhow!(\"{msg}\")` would align with `.agents/AGENTS.md` and CL 30342\u0027s `MissingParameter` / `InvalidAttribute` errors.",
+      "isAi": true,
+      "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

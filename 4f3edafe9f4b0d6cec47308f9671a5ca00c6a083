@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8b7dacc8_08761ecf",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:16:28Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "18d34850_59c51859",
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "ead04ddf_4396588e",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "Consider calling `context.require_macro()?;` at the start of `invoke_from_gn` (matching `Rule::invoke`) so this `pub` method enforces the macro-context precondition at entry instead of relying on callers.",
       "isAi": true,
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d7d75987_b707657a",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 126,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:16:28Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ead04ddf_4396588e",
       "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
@@ -60,6 +96,30 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "0b2311fc_a6a6fd3e",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 140,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:16:28Z",
+      "side": 1,
+      "message": "I\u0027ve intentionally ignored it because that\u0027s what the child CLs are for",
+      "parentUuid": "c30448be_d633c18d",
+      "range": {
+        "startLine": 131,
+        "startChar": 0,
+        "endLine": 140,
+        "endChar": 0
+      },
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d3cd12e3_e63f774b",
@@ -73,6 +133,30 @@
       "writtenOn": "2026-12-14T04:55:41Z",
       "side": 1,
       "message": "Please fix this WARNING reported by Chromium Code Review Agent: Unrecognized attributes set in a GN block for pure Starlark rules (`output_type....\n\nUnrecognized attributes set in a GN block for pure Starlark rules (`output_type.is_none()`) are now silently ignored instead of raising an error.\n\nPreviously, GN invocations of Starlark rules went through `Rule::invoke` -\u003e `signature.parser(...)`, where pure Starlark rules have `kwargs \u003d false` in `ParametersSpec` and therefore rejected unknown or misspelled attributes (e.g. `filegroup(\"fg\") { src \u003d [\"a.txt\"] }`). With `invoke_from_gn`, only keys in `self.schema.attrs()` are read from `scope`, `TargetGenerator` for `\"noop\"` only reads `testonly` and `visibility`, and `RunStarlarkValue` (`src/gn/functions.cc`) does not call `block_scope.CheckForUnusedVars(\u0026err)`.\n\nOnce `Scope::get` marks Starlark attributes as used, calling `CheckForUnusedVars` on the block scope after rule invocation (matching `ExecuteGenericTarget` in `src/gn/functions_target.cc`) would catch unknown/typo\u0027d attributes for both pure and builtin-derived Starlark rules.\n\nref: f/50ac4c67",
+      "range": {
+        "startLine": 118,
+        "startChar": 0,
+        "endLine": 143,
+        "endChar": 0
+      },
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c3afa6fb_9355f50d",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 143,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:16:28Z",
+      "side": 1,
+      "message": "I\u0027ve intentionally ignored it because that\u0027s what the child CLs are for",
+      "parentUuid": "d3cd12e3_e63f774b",
       "range": {
         "startLine": 118,
         "startChar": 0,

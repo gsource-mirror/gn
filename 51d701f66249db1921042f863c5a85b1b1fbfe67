@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ca228ecc_6d08eb8f",
+        "filename": "src/gn/ffi/scope.h",
+        "patchSetId": 3
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:16:36Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "794efd37_6ec0a88e",
+      "revId": "51d701f66249db1921042f863c5a85b1b1fbfe67",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "028eef78_b35b4d5e",
@@ -33,6 +51,24 @@
       "side": 1,
       "message": "Nit: Consider mentioning in the docstring that `get` marks the retrieved variable as used, which explains why it takes `Pin\u003c\u0026mut Self\u003e`.",
       "isAi": true,
+      "revId": "51d701f66249db1921042f863c5a85b1b1fbfe67",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e2b6ddbb_68dba8f8",
+        "filename": "src/gn/starlark/crates/types/src/scope.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 26,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:16:36Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "028eef78_b35b4d5e",
       "revId": "51d701f66249db1921042f863c5a85b1b1fbfe67",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

@@ -18,6 +18,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "852c2fa0_635e1410",
+        "filename": "src/gn/operators.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 36,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:27:50Z",
+      "side": 1,
+      "message": "Removed the keyword exclusion (`if`/`else`/`true`/`false`) so `s[\"if\"] \u003d 1` works, matching `from_json`. Kept the identifier-character / non-empty check via a shared `Tokenizer::IsIdentifier` helper for now, because arbitrary keys currently run into unescaped JSON key output in `RenderScopeToJSON` (`output_conversion.cc`) and the empty-`string_view` not-found sentinel in `Scope::GetStorageKey` / `forward_variables_from` / `defined()`. Lifting arbitrary string keys cleanly fits better as a follow-up that addresses those together.",
+      "parentUuid": "592ec9e2_f534a75f",
+      "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "15d3dc3d_c895dd78",
@@ -35,6 +53,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "bfa5209e_1a304a62",
+        "filename": "src/gn/operators.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 37,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:27:50Z",
+      "side": 1,
+      "message": "Dropped the keyword list (matching `input_conversion.cc`) and moved the shared identifier-character check to `Tokenizer::IsIdentifier` in `tokenizer.h`/`tokenizer.cc`, deduplicating `input_conversion.cc` as well.",
+      "parentUuid": "15d3dc3d_c895dd78",
+      "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e72c25f8_988d98e7",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-11T14:40:05Z",
       "side": 1,
       "message": "nit: Can we switch to default initializers in the class definition instead?",
+      "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6b324b49_55adab5b",
+        "filename": "src/gn/operators.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 94,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:27:50Z",
+      "side": 1,
+      "message": "Done — switched `ValueDestination` members to default initializers and `ValueDestination() \u003d default;`.",
+      "parentUuid": "e72c25f8_988d98e7",
       "revId": "e6e9619390c82ff362ae1d6030458a4b53e60efb",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

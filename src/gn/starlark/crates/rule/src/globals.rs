@@ -204,10 +204,10 @@ load("//builtins:rules.scl", "rust_library")
 rule(
     implementation = lambda ctx: [],
     parent = rust_library,
-    attrs = {"outputs": attr.string_list()},
+    attrs = {"crate_root": attr.string()},
 )
 "#,
-            "Attribute 'outputs' is reserved",
+            "Attribute 'crate_root' is reserved",
         );
     }
 

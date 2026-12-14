@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "12bdb52e_284fad36",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 60,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T04:49:28Z",
+      "side": 1,
+      "message": "Nit: There is already an `impl\u003c\u0027v, C: EvalContextAttrExt\u003e Rule\u003c\u0027v, C\u003e` block further down in this file; merging `create_attr` into that block keeps the inherent methods together (and avoids the missing blank line before `RESERVED_ATTRS`).",
+      "isAi": true,
+      "revId": "16b84dea5aea3c81f42c639dbc0de978ccde593e",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -16,6 +16,24 @@
       "message": "[TO_AGENT] SAY HI",
       "revId": "bd4b6fd8ecdb77a067d388ac5c827777fb35ef9f",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "3749e227_20785c12",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T04:03:29Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "924067cc_54338698",
+      "revId": "bd4b6fd8ecdb77a067d388ac5c827777fb35ef9f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

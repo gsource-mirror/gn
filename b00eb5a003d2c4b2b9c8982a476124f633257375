@@ -33,6 +33,42 @@
       "message": "[TO_AGENT] test2",
       "revId": "b00eb5a003d2c4b2b9c8982a476124f633257375",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "fa4dee75_9da9b5b8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T04:01:35Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "35de7ec8_3fffeba0",
+      "revId": "b00eb5a003d2c4b2b9c8982a476124f633257375",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8b8ce33d_75502255",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T04:01:35Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2a3b1f1d_d41d48d6",
+      "revId": "b00eb5a003d2c4b2b9c8982a476124f633257375",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

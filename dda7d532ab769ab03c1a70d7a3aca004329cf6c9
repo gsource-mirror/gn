@@ -19,6 +19,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4abfabef_e651b254",
+        "filename": "src/gn/functions_unittest.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 1106,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:26:27Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "06b7fa71_41db1747",
+      "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "45fb328c_5e5a9cf2",
@@ -37,6 +55,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "84cf6ba2_19151b56",
+        "filename": "src/gn/scope.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 298,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:26:27Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "45fb328c_5e5a9cf2",
+      "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "2da55645_71734e96",
@@ -51,6 +87,24 @@
       "side": 1,
       "message": "Following up on the `src/gn/scope.cc` comment: constructing the error via a `thiserror` variant on `rule::Error` (e.g. `ExtraParameters { params, rule }`) instead of `anyhow::anyhow!(\"{msg}\")` would align with `.agents/AGENTS.md` and CL 30342\u0027s `MissingParameter` / `InvalidAttribute` errors.",
       "isAi": true,
+      "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5c6b0641_cb673382",
+        "filename": "src/gn/starlark/crates/ffi/src/scope.rs",
+        "patchSetId": 4
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T05:26:27Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2da55645_71734e96",
       "revId": "dda7d532ab769ab03c1a70d7a3aca004329cf6c9",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

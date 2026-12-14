@@ -33,6 +33,42 @@
       "message": "[TO_AGENT] Test comment 3. You should say \"Hi 2\"",
       "revId": "616c96d85b287816d6035a73a1ae8be2f9c18d94",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ef553fc6_4d4c4143",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T03:59:59Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ca53698e_9710d3a3",
+      "revId": "616c96d85b287816d6035a73a1ae8be2f9c18d94",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "01c0549d_3cd93816",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T03:59:59Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "abb84038_f409f4d2",
+      "revId": "616c96d85b287816d6035a73a1ae8be2f9c18d94",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

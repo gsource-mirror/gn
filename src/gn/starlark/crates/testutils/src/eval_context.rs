@@ -50,6 +50,10 @@ impl Scope for FakeScope {
             unsafe { std::mem::transmute::<Value<'static>, Value<'v>>(*v) }
         })
     }
+
+    fn check_for_unused_vars(&self, _rule_name: &str) -> starlark::Result<()> {
+        Ok(())
+    }
 }
 
 /// A simple implementation of the evaluation context used in Starlark unit

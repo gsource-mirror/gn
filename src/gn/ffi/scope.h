@@ -45,6 +45,7 @@ SliceAny GetScopeItems(const Scope& scope);
 // Returns a pointer to the value in the scope or nullptr if not found.
 // Marks the variable as used.
 const Value* GetValue(Scope& scope, rust::Str ident);
+rust::String CheckForUnusedVars(const Scope& scope, rust::Str rule_name);
 
 // Adds a value slot to the scope under `ident` and returns a reference to it.
 Value& SetValue(Scope& scope, rust::Str ident, ParseNodePtr origin);

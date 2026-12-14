@@ -1,0 +1,86 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "18d34850_59c51859",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T04:55:41Z",
+      "side": 1,
+      "message": "Nit: Using `rule.invoke_from_gn(...).map(|()| starlark::values::Value::new_none())` instead of `?` followed by `Ok(...)` would keep error handling consistent with the `else` branches of `let res \u003d ...`.",
+      "isAi": true,
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ead04ddf_4396588e",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 126,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T04:55:41Z",
+      "side": 1,
+      "message": "Consider calling `context.require_macro()?;` at the start of `invoke_from_gn` (matching `Rule::invoke`) so this `pub` method enforces the macro-context precondition at entry instead of relying on callers.",
+      "isAi": true,
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c30448be_d633c18d",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 140,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T04:55:41Z",
+      "side": 1,
+      "message": "Please fix this WARNING reported by Chromium Code Review Agent: `scope.get(name, heap)` does not mark the looked-up variable as used in the GN `...\n\n`scope.get(name, heap)` does not mark the looked-up variable as used in the GN `Scope`.\n\n`types::Scope::get` (`src/gn/starlark/crates/ffi/src/scope.rs`) calls `GetValue(const Scope\u0026, rust::Str)` in `src/gn/ffi/scope.cc`, which invokes the `const` overload `Scope::GetValue(std::string_view)` (`src/gn/scope.cc`). Unlike `Scope::GetValue(ident, /*counts_as_used\u003d*/true)` used by `TargetGenerator`, the `const` overload never sets `used \u003d true` on the variable record.\n\nAs a result, defining a Starlark-declared rule attribute in an enclosing scope (e.g., `srcs \u003d [\"first.txt\"]` followed by `filegroup(\"fg\") {}`, or `compile_input \u003d \"first.txt\"` followed by `custom_shared_library(\"lib\") { ... }`) will read the value during `invoke_from_gn`, but GN\u0027s end-of-file `CheckForUnusedVars` will fail with `\"Assignment had no effect\"`.\n\nSince `invoke_from_gn` already holds `Pin\u003c\u0026mut C::Scope\u003e`, consider changing `Scope::get` (or adding a mutable lookup method) to take `Pin\u003c\u0026mut Self\u003e` and call `scope.GetValue(ident_sv, /*counts_as_used\u003d*/true)` on the C++ side.\n\nref: f/9e3664e5",
+      "range": {
+        "startLine": 131,
+        "startChar": 0,
+        "endLine": 140,
+        "endChar": 0
+      },
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d3cd12e3_e63f774b",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 143,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T04:55:41Z",
+      "side": 1,
+      "message": "Please fix this WARNING reported by Chromium Code Review Agent: Unrecognized attributes set in a GN block for pure Starlark rules (`output_type....\n\nUnrecognized attributes set in a GN block for pure Starlark rules (`output_type.is_none()`) are now silently ignored instead of raising an error.\n\nPreviously, GN invocations of Starlark rules went through `Rule::invoke` -\u003e `signature.parser(...)`, where pure Starlark rules have `kwargs \u003d false` in `ParametersSpec` and therefore rejected unknown or misspelled attributes (e.g. `filegroup(\"fg\") { src \u003d [\"a.txt\"] }`). With `invoke_from_gn`, only keys in `self.schema.attrs()` are read from `scope`, `TargetGenerator` for `\"noop\"` only reads `testonly` and `visibility`, and `RunStarlarkValue` (`src/gn/functions.cc`) does not call `block_scope.CheckForUnusedVars(\u0026err)`.\n\nOnce `Scope::get` marks Starlark attributes as used, calling `CheckForUnusedVars` on the block scope after rule invocation (matching `ExecuteGenericTarget` in `src/gn/functions_target.cc`) would catch unknown/typo\u0027d attributes for both pure and builtin-derived Starlark rules.\n\nref: f/50ac4c67",
+      "range": {
+        "startLine": 118,
+        "startChar": 0,
+        "endLine": 143,
+        "endChar": 0
+      },
+      "revId": "4f3edafe9f4b0d6cec47308f9671a5ca00c6a083",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

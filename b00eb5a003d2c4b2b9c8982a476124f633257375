@@ -16,6 +16,23 @@
       "message": "[TO_AGENT] this is a test",
       "revId": "b00eb5a003d2c4b2b9c8982a476124f633257375",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2a3b1f1d_d41d48d6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-14T03:11:07Z",
+      "side": 1,
+      "message": "[TO_AGENT] test2",
+      "revId": "b00eb5a003d2c4b2b9c8982a476124f633257375",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

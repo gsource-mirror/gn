@@ -84,6 +84,114 @@
       "message": "Need another owner review and help landing this change. Thanks!",
       "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9c987ca5_6dbbd707",
+        "filename": "src/gn/desc_builder.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 627,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T09:18:19Z",
+      "side": 1,
+      "message": "Nit: Using `omit_empty_externs` to also gate whether `c_additional_outputs` is emitted is a bit surprising given the parameter name. Consider either renaming the parameter (e.g. `bool is_compile_flags`) or moving the `c_additional_outputs` block into `BuildCompileFlags()`.",
+      "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5d46fb0f_a39b6457",
+        "filename": "src/gn/ninja_binary_target_writer.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 113,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T09:18:19Z",
+      "side": 1,
+      "message": "Nit: Line 145 checks `if (g_scheduler)` before calling `g_scheduler-\u003eAddWrittenFile(file)`, whereas here `g_scheduler-\u003eFailWithError(err)` is called unconditionally. Consider guarding this with `if (g_scheduler)` as well for consistency.",
+      "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "25f0680b_cf997e6d",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2624,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T09:18:19Z",
+      "side": 1,
+      "message": "Nit: Consider also listing `write_compile_flags` in the `Variables` sections of the binary target help strings in `src/gn/functions_target.cc` (e.g. `executable`, `source_set`, `static_library`, `shared_library`, `loadable_module`, `rust_library`, `rust_proc_macro`) and regenerating `docs/reference.md`, so users discover it alongside `write_runtime_deps`.",
+      "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "89aef49e_6bc7f12e",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2638,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T09:18:19Z",
+      "side": 1,
+      "message": "Nit: Consider also noting here (and in `docs/reference.md`) that the path should be unique per target and toolchain (e.g. under `$target_gen_dir` or `$root_out_dir`), since `write_compile_flags` files are written in parallel during generation without cross-target collision detection.",
+      "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "27620ab1_f5c31319",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2673,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T09:18:19Z",
+      "side": 1,
+      "message": "Nit: `ConfigValuesIterator` includes the target\u0027s own `config_values().inputs()` in addition to its configs, so `\"inputs\"` also includes inputs set directly on the target (not just from configs). Consider rewording to \"from the target and its configs\".",
+      "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cff746af_6d7a14e5",
+        "filename": "src/gn/variables.cc",
+        "patchSetId": 4
+      },
+      "lineNbr": 2894,
+      "author": {
+        "id": 1000030
+      },
+      "writtenOn": "2026-12-14T09:18:19Z",
+      "side": 1,
+      "message": "Nit: Consider placing `WriteCompileFlags` before `WriteRuntimeDeps` here (and `kWriteCompileFlags*` before `kWriteRuntimeDeps*` in `src/gn/variables.h`) to match the alphabetical order used in `src/gn/variables.cc` above.",
+      "isAi": true,
+      "revId": "d4d5740403ce68f5056417e45b3f005c2383c664",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }
   ]
 }

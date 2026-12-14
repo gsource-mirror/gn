@@ -53,6 +53,24 @@
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ce3ec16c_ecc1286c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:28:41Z",
+      "side": 1,
+      "message": "Done — renamed to `type()`. Confirmed that variables named `type` live in a separate namespace from built-in functions (and added a unit test for `type(type)`).",
+      "parentUuid": "43f9dda4_87de8ddd",
+      "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "88e585ad_20f59665",
@@ -66,6 +84,24 @@
       "writtenOn": "2026-12-13T22:19:44Z",
       "side": 1,
       "message": "Why can\u0027t this take a `const std::vector\u003cValue\u003e\u0026` like the other functions? That would significantly simplify the implementation.",
+      "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "eb2e6c6a_86eacba3",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 463,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-12-14T20:28:41Z",
+      "side": 1,
+      "message": "Good point — switched `RunType` to a `NoBlockFunction` taking `const std::vector\u003cValue\u003e\u0026`, matching `len()`. `ListNode::Execute()` handles argument evaluation, `Value::NONE`, and `declare_args` checks, and `Scope::MakeClosure()` is `const` so `type(invoker)` still leaves `invoker` members unmarked.",
+      "parentUuid": "88e585ad_20f59665",
       "revId": "568bb9ce9dd95c3fbaad4791c21f29d72ce0df37",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     }

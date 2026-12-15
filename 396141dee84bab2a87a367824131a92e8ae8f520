@@ -1,0 +1,67 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f6ecda6f_2f6c13d5",
+        "filename": "src/gn/function_scope.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 1000055
+      },
+      "writtenOn": "2026-12-15T19:53:15Z",
+      "side": 1,
+      "message": "Should this be called \"function_scope_keys.cc\"?",
+      "revId": "396141dee84bab2a87a367824131a92e8ae8f520",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8b9a0d5d_179bc805",
+        "filename": "src/gn/function_scope.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 32,
+      "author": {
+        "id": 1000055
+      },
+      "writtenOn": "2026-12-15T19:53:15Z",
+      "side": 1,
+      "message": "Please fix this INFO reported by Chromium Code Review Agent: `GetSortedScopeEntries` has only one caller (`RunScopeKeys`), which discards the...\n\n`GetSortedScopeEntries` has only one caller (`RunScopeKeys`), which discards the `const Value*` values (`unused_val` on line 104). Carrying `const Value*` in `ScopeEntryList` also forces the caller to own and pass `evaluated_storage` solely to keep those pointers alive.\n\nConsider simplifying this to only collect the keys (or inlining the extraction into `RunScopeKeys` with a local `Value evaluated` and `std::vector\u003cstd::string_view\u003e`) until a second function actually needs the values.\n\nref: f/15237cee",
+      "range": {
+        "startLine": 21,
+        "startChar": 0,
+        "endLine": 32,
+        "endChar": 0
+      },
+      "revId": "396141dee84bab2a87a367824131a92e8ae8f520",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "968f43e0_ca96c68b",
+        "filename": "src/gn/function_scope_unittest.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 1000055
+      },
+      "writtenOn": "2026-12-15T19:53:15Z",
+      "side": 1,
+      "message": "Please fix this WARNING reported by Clank Commons Review Agent: Suggestion: ReadOnlyScope test passes a mutable parent Scope.\n\nCast `\u0026const_parent` to `const Scope*` (`Scope child(static_cast\u003cconst Scope*\u003e(\u0026const_parent));`) so `child` binds `const_containing_` instead of `mutable_containing_`. Add `EXPECT_TRUE(const_parent.IsSetButUnused(\"ro_scope\"));` after execution to verify `const_parent` is not mutated.\n\nSuggested replacement:\n```\n  Scope child(static_cast\u003cconst Scope*\u003e(\u0026const_parent));\n  TestParseInput input(\"print(scope_keys(ro_scope))\\n\");\n  ASSERT_FALSE(input.has_error());\n\n  Err err;\n  input.parsed()-\u003eExecute(\u0026child, \u0026err);\n  ASSERT_SUCCESS(err);\n  EXPECT_EQ(\"[\\\"a\\\", \\\"b\\\"]\\n\", setup.print_output());\n  EXPECT_TRUE(const_parent.IsSetButUnused(\"ro_scope\"));\n```\n\n---\n\n**Explanation:**\n\nBecause `const_parent` (`src/gn/function_scope_unittest.cc:87`) is a non-`const` `Scope`, `\u0026const_parent` has type `Scope*` and selects `Scope::Scope(Scope* parent)` (`src/gn/scope.h:125`, `src/gn/scope.cc:56-61`), leaving `const_containing_` null and `mutable_containing_` pointing to `const_parent`. When `RunScopeKeys` calls `scope-\u003eGetValueWithScope(\"ro_scope\", true, \u0026found_in_scope)` (`src/gn/function_scope.cc:51`), `Scope::GetValueWithScope` (`src/gn/scope.cc:109-114`) skips the `if (const_containing_)` read-only branch, walks `mutable_containing_`, and sets `found-\u003esecond.used \u003d true` on `const_parent`. As written, a regression using `GetMutableValue` (which returns null for a `const_containing_` scope) would still pass this test. `src/gn/scope_unittest.cc:248` uses `static_cast\u003cconst Scope*\u003e(...)` for the same reason.",
+      "range": {
+        "startLine": 93,
+        "startChar": 0,
+        "endLine": 101,
+        "endChar": 0
+      },
+      "revId": "396141dee84bab2a87a367824131a92e8ae8f520",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

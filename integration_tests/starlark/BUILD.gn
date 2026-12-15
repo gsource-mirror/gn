@@ -32,6 +32,7 @@ filegroups("filegroups") {
 
 custom_shared_library("custom_shared") {
   sources = [ "shared.cc" ]
+  defines = [ "CUSTOM_DEFINE=1" ]
   compile_input = "first.txt"
   link_input = "second.txt"
 }

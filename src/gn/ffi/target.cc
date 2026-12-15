@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "gn/build_settings.h"
+#include "gn/config.h"
 #include "gn/ffi/bridge.h"
 #include "gn/item.h"
 #include "gn/label.h"

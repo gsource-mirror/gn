@@ -6,6 +6,8 @@ load("//builtins:providers.scl", "GnInputsInfo", "GnSubstitutionsInfo")
 load("//builtins:rules.scl", "shared_library")
 
 def _custom_shared_library_impl(ctx):
+  if ctx.attr.defines != ["CUSTOM_DEFINE=1"]:
+    fail("Expected defines to be ['CUSTOM_DEFINE=1'], got: " + str(ctx.attr.defines))
   cflags = ctx.actions.args()
   cflags.add("-DFOO=bar")
   ldflags = ctx.actions.args()

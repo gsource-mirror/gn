@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "32089b7e_749bff42",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 3
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 1000055
+      },
+      "writtenOn": "2026-12-15T02:01:21Z",
+      "side": 1,
+      "message": "Is there a bug that would make sense to tag for this? Please also use Gerrit\u0027s \"Format\" button to wrap the lines.",
+      "revId": "8b68648f81e466465fde59cb5618b748ceee485f",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

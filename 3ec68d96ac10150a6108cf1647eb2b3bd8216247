@@ -1,0 +1,40 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "aa9b5b64_b7ee4522",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:57Z",
+      "side": 1,
+      "message": "This CL doesn\u0027t skip initializing `FfiTarget` yet (no `init_rust` flag is added here). Please drop \"or eagerly initializing a built-in FfiTarget\" from the description so it matches the diff.",
+      "isAi": true,
+      "revId": "3ec68d96ac10150a6108cf1647eb2b3bd8216247",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1fa36a85_5b2d9336",
+        "filename": "src/gn/functions.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:57Z",
+      "side": 1,
+      "message": "Nit: Consider adding a brief comment matching the other helpers in this header noting that the returned `Config*` is owned by `scope`\u0027s item collector, or `nullptr` with `err` set on failure.",
+      "isAi": true,
+      "revId": "3ec68d96ac10150a6108cf1647eb2b3bd8216247",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

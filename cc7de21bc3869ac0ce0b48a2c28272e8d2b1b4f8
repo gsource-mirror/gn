@@ -1,0 +1,112 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e66a75ff_c666fa6c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:37:17Z",
+      "side": 1,
+      "message": "This patch set is stacked on a \"temporary commit\" merge (CL 30401) and outdated PS 2 of CL 30422 (pulling in PS 1 of CL 30420/30421). Please rebase it linearly onto the latest stack without CL 30401 (or drop the override.scl test change until CL 30422 lands) and re-run CQ.",
+      "isAi": true,
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cdaacd8d_45bfba82",
+        "filename": "integration_tests/starlark/inputs.scl",
+        "patchSetId": 3
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:37:17Z",
+      "side": 1,
+      "message": "Follow-up: Consider also adding a sub-config or `configs` entry in the integration test to confirm `ctx.attr.defines` returns only the item\u0027s own values and not inherited ones.",
+      "isAi": true,
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a21f4ee1_84272d29",
+        "filename": "src/gn/item.h",
+        "patchSetId": 3
+      },
+      "lineNbr": 65,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:37:17Z",
+      "side": 1,
+      "message": "Follow-up: Since `Item` already exposes `AsConfig()` and `AsTarget()`, we could keep `GetOwnConfigValues` as a small `item_own_config_values(const Item\u0026)` helper in src/gn/ffi/target.cc to avoid touching item.h, item.cc, config.h, and target.h against main.",
+      "isAi": true,
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c248c9e1_dd93641a",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:37:17Z",
+      "side": 1,
+      "message": "Nit: `get_own_config_values` can be private since it is only called inside this file.",
+      "isAi": true,
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f9e4133a_41807753",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 282,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:37:17Z",
+      "side": 1,
+      "message": "Follow-up: GN allows arbitrary raw bytes via `$0xFF` in strings, so `.expect()` here will abort across the `noexcept` FFI boundary on non-UTF-8 input. Fine if we want to match `Value::string_value`\u0027s existing UTF-8 assumption; otherwise consider tracking a non-panicking error or lossy conversion.",
+      "isAi": true,
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "52dfe2de_dd625ed2",
+        "filename": "src/gn/starlark/crates/types/src/builtin_attr.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 212,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:37:17Z",
+      "side": 1,
+      "message": "Nit: `Action` and `ActionForeach` also run `ConfigValuesGenerator` (src/gn/action_target_generator.cc:80); both are disallowed and unreachable in Starlark rule evaluation today, so this is only a minor consistency note against CL 30360 and `LoadableModule` if you want the table to mirror all `ConfigValuesGenerator` callers.",
+      "isAi": true,
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 //:actions
 //:config:
-  ConfigInfo()
+  ConfigInfo(defines = ["FOO=BAR"], cflags = [])
 //:custom_shared:
   GnInputsInfo(files = {"*.o": depset([File("../first.txt")]), "*.so": depset([File("../second.txt")])})
 //:empty

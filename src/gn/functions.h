@@ -14,6 +14,7 @@
 #include "gn/err.h"
 
 class BlockNode;
+class Config;
 class FunctionCallNode;
 class Label;
 class ListNode;
@@ -105,6 +106,12 @@ Value RunConfig(const FunctionCallNode* function,
                 const std::vector<Value>& args,
                 Scope* block_scope,
                 Err* err);
+
+Config* CreateConfig(const FunctionCallNode* function,
+                     std::string_view name,
+                     Scope* scope,
+                     Err* err,
+                     bool init_rust = true);
 
 extern const char kCopy[];
 extern const char kCopy_HelpShort[];

@@ -73,6 +73,7 @@ impl OutputType {
                 | Self::SourceSet
                 | Self::RustLibrary
                 | Self::RustProcMacro
+                | Self::Config
         )
     }
 }

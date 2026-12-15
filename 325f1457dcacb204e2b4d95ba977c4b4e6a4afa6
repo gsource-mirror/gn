@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cc3a6295_beca16cb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:39:25Z",
+      "side": 1,
+      "message": "Follow-up: Consider adding a unit test in src/gn/builder_unittest.cc (here or in a follow-up) where a `Config` forward-references a `starlark_deps` item, covering both generated and ungenerated configs since `ConfigDefined` takes separate branches for them.",
+      "isAi": true,
+      "revId": "325f1457dcacb204e2b4d95ba977c4b4e6a4afa6",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "79c07bc3_50b05c14",
+        "filename": "src/gn/builder.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 96,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:39:25Z",
+      "side": 1,
+      "message": "Follow-up: `switch (type)` below has no `ITEM_POOL` branch, so a pool with `starlark_deps` would never propagate `should_generate` or schedule loads for cross-file deps. Consider adding `DCHECK(record-\u003eitem()-\u003estarlark_deps().empty())` in `default:` (or handling `ITEM_POOL` with `RecursiveSetShouldGenerate` when `record-\u003eshould_generate()` is true) so this does not fail later as an unresolved dep.",
+      "isAi": true,
+      "revId": "325f1457dcacb204e2b4d95ba977c4b4e6a4afa6",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cdf4e5c9_bd91f18e",
+        "filename": "src/gn/ffi/target.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 16,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:39:25Z",
+      "side": 1,
+      "message": "Nit: The `class Target;` forward declaration is now unused and can be dropped.",
+      "isAi": true,
+      "revId": "325f1457dcacb204e2b4d95ba977c4b4e6a4afa6",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7eefb97d_8119967d",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 281,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:39:25Z",
+      "side": 1,
+      "message": "Nit: Consider keeping `rust_target_storage_size()` next to `claim_rust_target_storage` under `CxxItem`, since it returns `Item::kRustTargetSize`.",
+      "isAi": true,
+      "revId": "325f1457dcacb204e2b4d95ba977c4b4e6a4afa6",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

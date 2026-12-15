@@ -297,7 +297,8 @@ bool Builder::TargetDefined(BuilderRecord* record, Err* err) {
 
 bool Builder::ConfigDefined(BuilderRecord* record, Err* err) {
   Config* config = record->item()->AsConfig();
-  if (!AddDeps(record, config->configs(), err))
+  if (!AddDeps(record, config->configs(), err) ||
+      !AddDeps(record, config->starlark_deps(), err))
     return false;
 
   // If this config is required by a generated target or config, propagate the
@@ -603,7 +604,8 @@ bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
     return CompleteItemResolution(record, err);
   } else if (record->type() == BuilderRecord::ITEM_CONFIG) {
     Config* config = record->item()->AsConfig();
-    if (!ResolveConfigs(&config->configs(), err))
+    if (!ResolveConfigs(&config->configs(), err) ||
+        !ResolveDeps(&config->starlark_deps(), err))
       return false;
   } else if (record->type() == BuilderRecord::ITEM_TOOLCHAIN) {
     Toolchain* toolchain = record->item()->AsToolchain();

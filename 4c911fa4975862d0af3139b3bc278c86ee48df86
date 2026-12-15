@@ -1,0 +1,130 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "713ca0ae_005b7277",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Please mention that `supports_attr` also expands `deps`/`public_deps`/`sources`/`public` beyond the five C/C++ target types (including `rust_library` and `rust_proc_macro`, which can already be rule parents), and note that `ctx.attr.sources` and `ctx.attr.public` are removed rather than kept alongside `ctx.files`.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a2c837b8_93301064",
+        "filename": "src/gn/starlark/crates/attr/src/ctx.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 70,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Nit: Can preallocate `files_fields` with `SmallMap::with_capacity(builtin.map(OutputType::files_len).unwrap_or(0))` to match `attrs_fields`.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "af74c491_b9312798",
+        "filename": "src/gn/starlark/crates/attr/src/ctx.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 128,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Follow-up: Consider adding `debug_assert_eq!(ctx_attr.len() + self.attrs.len(), self.attr.len())` and `debug_assert!(ctx_files.len() \u003c\u003d self.files.len())` before these subtractions so a length mismatch fails with a clear assertion instead of underflowing `reserve_exact`.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6b4e7690_233e22e8",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 211,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Pre-filling with `Value::new_none()` means forgetting a `fill_attr`/`fill_files` call after enabling an attribute in `supports_attr` (or doing so on a non-target item) silently exposes `None` to Starlark. Consider initializing with `None` (as `Option\u003cValue\u003e`) or checking a `debug_assert_eq!` on the count of filled slots so omissions fail fast.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "13d44aaa_1f00d773",
+        "filename": "src/gn/starlark/crates/rule/src/globals.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 207,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Nit: Was switching `outputs` to `crate_root` intentional? Since `outputs` is still reserved on `rust_library` via `BuiltinAttr`, keeping it (or asserting both) also verifies that attributes from other output types remain reserved.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "334ea86c_85949c1a",
+        "filename": "src/gn/starlark/crates/types/src/builtin_attr.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 121,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Drop \"also\" here (\"...exposed on `ctx.files` instead of `ctx.attr`\") so it matches the enum doc above and `slot()` below.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c38a1e75_83948927",
+        "filename": "src/gn/starlark/crates/types/src/builtin_attr.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 247,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-15T15:38:24Z",
+      "side": 1,
+      "message": "Follow-up: Consider looping over `OutputType::VARIANTS` in this test so every output type\u0027s slot numbering is checked, and adding a unit test in src/gn/starlark/crates/attr/src/ctx.rs verifying built-in file attrs appear only on `ctx.files` and align before custom attrs.",
+      "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

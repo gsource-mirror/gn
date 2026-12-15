@@ -12,7 +12,7 @@ pub mod formatter;
 mod tests;
 
 pub use arg_sharing::ArgSharingPlans;
-pub use args::{ArgValue, Args, FrozenArgs, args_methods};
+pub use args::{ArgValue, Args, args_methods};
 pub use args_list::{ArgsLike, ArgsList};
 pub(crate) use errors::Error;
 pub use expand::ArgVisitor;

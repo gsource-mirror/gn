@@ -21,10 +21,7 @@ use starlark::{
     },
 };
 
-use crate::{
-    ArgVisitor as _,
-    args::{Args, FrozenArgs},
-};
+use crate::{ArgVisitor as _, args::Args};
 
 /// Starlark value for Args | str.
 /// It is possible to write the following code. When doing so, bazel
@@ -43,8 +40,6 @@ pub enum ArgsLike<'v> {
     String(StringValue<'v>),
     /// A slice of an args object (`args[..upto]`).
     Args(ValueTyped<'v, Args<'v>>, usize),
-    /// A slice of a frozen args object (`args[..upto]`).
-    FrozenArgs(ValueTyped<'v, FrozenArgs<'v>>, usize),
 }
 
 // Safety: ArgsLike with 'static lifetime only references frozen/immutable data.
@@ -56,8 +51,7 @@ impl<'v> Freeze<'v> for ArgsLike<'v> {
     fn freeze<'fv>(self, freezer: &Freezer<'v, 'fv>) -> FreezeResult<Self::Frozen<'fv>> {
         Ok(match self {
             Self::String(s) => ArgsLike::String(s.freeze(freezer)?),
-            Self::Args(args, upto) => ArgsLike::FrozenArgs(args.freeze(freezer)?, upto),
-            Self::FrozenArgs(args, upto) => ArgsLike::FrozenArgs(args.freeze(freezer)?, upto),
+            Self::Args(args, upto) => ArgsLike::Args(args.freeze(freezer)?, upto),
         })
     }
 }
@@ -78,8 +72,6 @@ impl<'v> UnpackValue<'v> for ArgsLike<'v> {
             Ok(Some(Self::String(s)))
         } else if let Some(args) = ValueTyped::<Args<'v>>::new(value) {
             Ok(Some(Self::Args(args, args.arguments.borrow().len())))
-        } else if let Some(args) = ValueTyped::<FrozenArgs<'v>>::new(value) {
-            Ok(Some(Self::FrozenArgs(args, args.arguments.len())))
         } else {
             Ok(None)
         }

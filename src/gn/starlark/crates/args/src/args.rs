@@ -46,29 +46,20 @@ pub enum ArgValue<'v> {
     },
 }
 
-/// The mutable Starlark `Args` object used to construct command lines for
-/// actions.
+/// The Starlark `Args` object used to construct command lines for actions.
 #[derive(Allocative, Debug, Default, NoSerialize, ProvidesStaticType, Trace)]
 pub struct Args<'v> {
     /// List of arguments added to the builder.
     pub(crate) arguments: RefCell<Vec<ArgValue<'v>>>,
+    /// Whether this `Args` instance has been frozen.
+    frozen: bool,
 }
 
-/// The frozen Starlark `Args` object, which is read-only and thread-safe.
-#[derive(Allocative, Debug, Default, Freeze, NoSerialize, ProvidesStaticType, Trace)]
-pub struct FrozenArgs<'v> {
-    /// List of frozen arguments.
-    pub(crate) arguments: Vec<ArgValue<'v>>,
-}
+starlark_complex_value!(pub Args);
 
-starlark_complex_value!(pub FrozenArgs);
-
-impl<'v> starlark::values::AllocValue<'v> for Args<'v> {
-    #[inline]
-    fn alloc_value(self, heap: starlark::values::Heap<'v>) -> starlark::values::Value<'v> {
-        heap.alloc_complex(self)
-    }
-}
+// Safety: `Args<'static>` is only shared across threads once frozen, at which point `frozen` is
+// `true` and `arguments` is never mutably borrowed again.
+unsafe impl Sync for Args<'static> {}
 
 impl<'v> Display for Args<'v> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> fmt::Result {
@@ -76,24 +67,8 @@ impl<'v> Display for Args<'v> {
     }
 }
 
-impl<'v> Display for FrozenArgs<'v> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "args")
-    }
-}
-
 #[starlark_value(type = "Args")]
 impl<'v> StarlarkValue<'v> for Args<'v> {
-    type Canonical = FrozenArgs<'v>;
-
-    fn get_methods() -> Option<&'static Methods> {
-        starlark::methods_static!(RES = args_methods);
-        Some(RES.methods())
-    }
-}
-
-#[starlark_value(type = "Args")]
-impl<'v> StarlarkValue<'v> for FrozenArgs<'v> {
     type Canonical = Self;
 
     fn get_methods() -> Option<&'static Methods> {
@@ -103,7 +78,7 @@ impl<'v> StarlarkValue<'v> for FrozenArgs<'v> {
 }
 
 impl<'v> Freeze<'v> for Args<'v> {
-    type Frozen<'fv> = FrozenArgs<'fv>;
+    type Frozen<'fv> = Args<'fv>;
 
     fn freeze<'fv>(self, freezer: &Freezer<'v, 'fv>) -> FreezeResult<Self::Frozen<'fv>> {
         let arguments = self
@@ -112,7 +87,10 @@ impl<'v> Freeze<'v> for Args<'v> {
             .into_iter()
             .map(|arg| arg.freeze(freezer))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(FrozenArgs { arguments })
+        Ok(Args {
+            arguments: RefCell::new(arguments),
+            frozen: true,
+        })
     }
 }
 
@@ -138,12 +116,11 @@ fn arg_name_and_value<'v>(
 fn get_mutable_args<'v>(
     this: Value<'v>,
 ) -> starlark::Result<std::cell::RefMut<'v, Vec<ArgValue<'v>>>> {
-    if let Some(args) = this.downcast_ref::<Args<'v>>() {
-        Ok(args.arguments.borrow_mut())
-    } else if this.downcast_ref::<FrozenArgs<'v>>().is_some() {
+    let args = this.downcast_ref::<Args<'v>>().unwrap();
+    if args.frozen {
         Err(starlark::Error::new_other(Error::CannotMutateFrozenArgs))
     } else {
-        unreachable!();
+        Ok(args.arguments.borrow_mut())
     }
 }
 

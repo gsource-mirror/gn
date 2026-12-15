@@ -10,12 +10,12 @@ use starlark::{
     values::{HeapEdge, ValueTyped},
 };
 
-use crate::{ArgVisitor, ArgsLike, FrozenArgs, expand::expand_args};
+use crate::{ArgVisitor, Args, ArgsLike, expand::expand_args};
 
-/// Wrapper comparing and hashing `FrozenArgs` values by heap identity rather
+/// Wrapper comparing and hashing `Args` values by heap identity rather
 /// than value equality.
 #[derive(Clone, Copy, Debug)]
-struct FrozenArgsId<'v>(ValueTyped<'v, FrozenArgs<'v>>);
+struct FrozenArgsId<'v>(ValueTyped<'v, Args<'v>>);
 
 impl<'v> PartialEq for FrozenArgsId<'v> {
     fn eq(&self, other: &Self) -> bool {
@@ -52,7 +52,7 @@ impl<'v> ArgSharingPlans<'v> {
         let mut next_id = 0u32;
 
         for arg in args {
-            let ArgsLike::FrozenArgs(v, size) = *arg else {
+            let ArgsLike::Args(v, size) = *arg else {
                 continue;
             };
             if size == 0 {
@@ -86,7 +86,11 @@ impl<'v> ArgSharingPlans<'v> {
                 continue;
             };
             visitor.write(("args_", *id, " = "));
-            expand_args(&edge.rebrand(args_id.0).arguments[..*size], eval, visitor)?;
+            expand_args(
+                &edge.rebrand(args_id.0).arguments.borrow()[..*size],
+                eval,
+                visitor,
+            )?;
             visitor.done();
             visitor.write(b'\n');
         }
@@ -103,17 +107,14 @@ impl<'v> ArgSharingPlans<'v> {
     ) -> starlark::Result<()> {
         match *arg {
             ArgsLike::String(s) => visitor.add_arg(s.as_str()),
-            ArgsLike::Args(..) => {
-                unreachable!("ArgSharingPlans::write should never see non-frozen Args")
-            },
-            ArgsLike::FrozenArgs(v, size) => {
+            ArgsLike::Args(v, size) => {
                 if size == 0 {
                     return Ok(());
                 }
                 if let Some(id) = self.plans.get(&(FrozenArgsId(v), size)).unwrap() {
                     visitor.write(("$args_", *id, " "));
                 } else {
-                    expand_args(&edge.rebrand(v).arguments[..size], eval, visitor)?;
+                    expand_args(&edge.rebrand(v).arguments.borrow()[..size], eval, visitor)?;
                 }
             },
         }
@@ -131,7 +132,6 @@ mod tests {
     use starlark_derive::starlark_module;
 
     use super::*;
-    use crate::Args;
 
     #[starlark_module]
     fn register_arg_sharing_test_globals(builder: &mut GlobalsBuilder) {
@@ -178,8 +178,8 @@ mod tests {
                 .iter()
                 .map(|item| {
                     let (args, size) =
-                        <(ValueTyped<'_, FrozenArgs<'_>>, i32)>::unpack_value_err(item).unwrap();
-                    ArgsLike::FrozenArgs(args, usize::try_from(size).unwrap())
+                        <(ValueTyped<'_, Args<'_>>, i32)>::unpack_value_err(item).unwrap();
+                    ArgsLike::Args(args, usize::try_from(size).unwrap())
                 })
                 .collect();
 

@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 load("//builtins:providers.scl", "GnInputsInfo")
+load(":override.scl", "ConfigInfo")
 
 def _dependencies_impl(ctx):
   out = ctx.actions.declare_file(ctx.label.name + ".txt")
@@ -11,6 +12,8 @@ def _dependencies_impl(ctx):
     providers = []
     if GnInputsInfo in dep:
       providers.append(dep[GnInputsInfo])
+    if ConfigInfo in dep:
+      providers.append(dep[ConfigInfo])
     if providers:
       lines.append("{}:\n".format(dep.label))
       for provider in providers:

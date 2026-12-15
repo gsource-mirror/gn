@@ -398,7 +398,8 @@ Example
 Config* CreateConfig(const FunctionCallNode* function,
                      std::string_view name,
                      Scope* scope,
-                     Err* err) {
+                     Err* err,
+                     bool init_rust) {
   NonNestableBlock non_nestable(scope, function, "config");
   if (!non_nestable.Enter(err))
     return nullptr;
@@ -412,8 +413,9 @@ Config* CreateConfig(const FunctionCallNode* function,
     g_scheduler->Log("Defining config", label.GetUserVisibleName(true));
 
   // Create the new config.
-  std::unique_ptr<Config> config = std::make_unique<Config>(
-      scope->settings(), label, scope->CollectBuildDependencyFiles());
+  std::unique_ptr<Config> config =
+      std::make_unique<Config>(scope->settings(), label,
+                               scope->CollectBuildDependencyFiles(), init_rust);
   config->set_defined_from(function);
   if (!Visibility::FillItemVisibility(config.get(), scope, err))
     return nullptr;
@@ -453,7 +455,8 @@ Value RunConfig(const FunctionCallNode* function,
                 Err* err) {
   if (!EnsureSingleStringArg(function, args, err))
     return Value();
-  CreateConfig(function, args[0].string_value(), scope, err);
+  CreateConfig(function, args[0].string_value(), scope, err,
+               /*init_rust=*/true);
   return Value();
 }
 

@@ -10,7 +10,7 @@ load(
     _static_library = "static_library",
 )
 
-ConfigInfo = provider(fields = [])
+ConfigInfo = provider(fields = ["defines", "cflags"])
 
 def _cc_impl(ctx):
     providers = ctx.super()
@@ -43,7 +43,10 @@ executable = rule(
 
 def _config_impl(ctx):
     providers = ctx.super()
-    providers.append(ConfigInfo())
+    providers.append(ConfigInfo(
+        defines = ctx.attr.defines,
+        cflags = ctx.attr.cflags,
+    ))
     return providers
 
 config = rule(

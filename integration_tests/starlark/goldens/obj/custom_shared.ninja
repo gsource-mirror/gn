@@ -1,6 +1,6 @@
 starlark_cflags = -DFOO=bar
 starlark_ldflags = -Wl,-rpath=foo
-defines =
+defines = -DCUSTOM_DEFINE=1
 include_dirs = -I../global_include
 cflags =
 target_out_dir = obj

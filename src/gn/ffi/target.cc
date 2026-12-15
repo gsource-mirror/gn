@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "gn/build_settings.h"
+#include "gn/config.h"
 #include "gn/ffi/bridge.h"
 #include "gn/item.h"
 #include "gn/label.h"
@@ -19,6 +20,16 @@
 
 const Session& item_session(const Item& item) {
   return item.settings()->build_settings()->starlark_session();
+}
+
+const ConfigValues* item_config_values(const Item& item) {
+  if (const Target* target = item.AsTarget()) {
+    return &target->config_values();
+  }
+  if (const Config* config = item.AsConfig()) {
+    return &config->own_values();
+  }
+  return nullptr;
 }
 
 Target* create_target(Scope& scope,

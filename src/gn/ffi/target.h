@@ -10,6 +10,7 @@
 #include "cxx.h"
 #include "gn/label_ptr.h"
 
+class ConfigValues;
 class Err;
 class Item;
 class Scope;
@@ -18,6 +19,9 @@ struct Session;
 
 // Returns the Starlark session associated with `item`.
 const Session& item_session(const Item& item);
+
+// Returns `item`'s own `ConfigValues` if they exist, or nullptr otherwise.
+const ConfigValues* item_config_values(const Item& item);
 
 struct ParseNodePtr;
 

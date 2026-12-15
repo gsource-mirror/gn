@@ -39,6 +39,13 @@ impl TargetRef {
         unsafe { self.as_target_cxx().as_ref() }
     }
 
+    /// Returns the item's own `ConfigValues` if it is a target or config.
+    pub fn config_values(&self) -> Option<&crate::bridge::ConfigValues> {
+        // Safety: `item_config_values()` returns either null or a valid
+        // `ConfigValues*` with the same lifetime as `self`.
+        unsafe { crate::bridge::item_config_values(self.0).as_ref() }
+    }
+
     /// Returns the evaluated rule result, lazily evaluating built-in targets on demand.
     pub fn evaluated(
         &self,
@@ -264,6 +271,35 @@ impl types::TargetRef for TargetRef {
                         .collect::<Vec<_>>(),
                 )
             });
+        }
+        if let Some(config_values) = self.config_values() {
+            let mut string_list_field = |attr, field: &cxx::CxxVector<cxx::CxxString>| {
+                fill_attr(output_type, &mut attrs, attr, || {
+                    heap.alloc(
+                        field
+                            .iter()
+                            .map(|s| {
+                                heap.alloc(s.to_str().expect("GN config value must be valid UTF-8"))
+                            })
+                            .collect::<Vec<_>>(),
+                    )
+                });
+            };
+            string_list_field(BuiltinAttr::Arflags, config_values.arflags());
+            string_list_field(BuiltinAttr::Asmflags, config_values.asmflags());
+            string_list_field(BuiltinAttr::Cflags, config_values.cflags());
+            string_list_field(BuiltinAttr::CflagsC, config_values.cflags_c());
+            string_list_field(BuiltinAttr::CflagsCc, config_values.cflags_cc());
+            string_list_field(BuiltinAttr::CflagsObjc, config_values.cflags_objc());
+            string_list_field(BuiltinAttr::CflagsObjcc, config_values.cflags_objcc());
+            string_list_field(BuiltinAttr::Defines, config_values.defines());
+            string_list_field(BuiltinAttr::Frameworks, config_values.frameworks());
+            string_list_field(BuiltinAttr::WeakFrameworks, config_values.weak_frameworks());
+            string_list_field(BuiltinAttr::WeakLibraries, config_values.weak_libraries());
+            string_list_field(BuiltinAttr::Ldflags, config_values.ldflags());
+            string_list_field(BuiltinAttr::Rustflags, config_values.rustflags());
+            string_list_field(BuiltinAttr::Rustenv, config_values.rustenv());
+            string_list_field(BuiltinAttr::Swiftflags, config_values.swiftflags());
         }
         (attrs, files)
     }

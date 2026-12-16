@@ -21,6 +21,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "2d077d12_7ba08495",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 11,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-16T04:32:11Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "713ca0ae_005b7277",
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "a2c837b8_93301064",
         "filename": "src/gn/starlark/crates/attr/src/ctx.rs",
         "patchSetId": 2
@@ -75,6 +93,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "7a7c1cf6_54838630",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 211,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-16T04:32:11Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "6b4e7690_233e22e8",
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "13d44aaa_1f00d773",
         "filename": "src/gn/starlark/crates/rule/src/globals.rs",
         "patchSetId": 2
@@ -105,6 +141,24 @@
       "side": 1,
       "message": "Drop \"also\" here (\"...exposed on `ctx.files` instead of `ctx.attr`\") so it matches the enum doc above and `slot()` below.",
       "isAi": true,
+      "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ce96b00f_8dd7d285",
+        "filename": "src/gn/starlark/crates/types/src/builtin_attr.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 121,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-16T04:32:11Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "334ea86c_85949c1a",
       "revId": "4c911fa4975862d0af3139b3bc278c86ee48df86",
       "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
     },

@@ -14,16 +14,16 @@ class Builder;
 class BuildSettings;
 class Err;
 class Item;
-class Toolchain;
+class Settings;
 
 class NinjaWriter {
  public:
   // Combines an item and the computed build rule for it.
   using TargetRulePair = std::pair<const Item*, std::string>;
 
-  // Associates the build rules with each toolchain.
+  // Associates the build rules with each toolchain settings.
   using PerToolchainRules =
-      std::map<const Toolchain*, std::vector<TargetRulePair>>;
+      std::map<const Settings*, std::vector<TargetRulePair>>;
 
   // On failure will populate |err| and will return false.  The map contains
   // the per-toolchain set of rules collected to write to the toolchain build

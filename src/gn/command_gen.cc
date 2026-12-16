@@ -111,27 +111,32 @@ struct TargetWriteInfo {
 };
 
 // Called on worker thread to write the ninja file.
-void BackgroundDoWrite(TargetWriteInfo* write_info, const Target* target) {
+void BackgroundDoWrite(TargetWriteInfo* write_info, const Item* item) {
+  const Target* target = item->AsTarget();
   ResolvedTargetData* resolved = write_info->resolved.get();
   std::vector<OutputFile> target_ninja_outputs;
   std::vector<OutputFile>* ninja_outputs =
       write_info->want_ninja_outputs ? &target_ninja_outputs : nullptr;
 
   std::string rule =
-      NinjaTargetWriter::RunAndWriteFile(target, resolved, ninja_outputs);
+      NinjaTargetWriter::RunAndWriteFile(item, resolved, ninja_outputs);
 
   {
     std::lock_guard<std::mutex> lock(write_info->lock);
-    // Even if rule is empty, add it to the map to ensure a corresponding
-    // .toolchain file will be generated, otherwise Ninja will complain
-    // when the build.ninja file tries to load a non-existent .toolchain
-    // file.
-    write_info->rules[target->toolchain()].emplace_back(target,
-                                                        std::move(rule));
+    // Targets are always added even when rule is empty because NinjaBuildWriter
+    // emits a subninja for every toolchain with targets, and Ninja fails if
+    // that .toolchain file doesn't exist. Non-targets are not in
+    // NinjaBuildWriter's used_toolchains_, so skipping them when rule is empty
+    // avoids writing unused .toolchain files (and preserves the "No targets."
+    // error when a build has no targets).
+    if (target || !rule.empty()) {
+      write_info->rules[item->settings()].emplace_back(item, std::move(rule));
+    }
 
-    if (write_info->want_ninja_outputs) {
-      write_info->ninja_outputs_map.emplace(target,
-                                            std::move(target_ninja_outputs));
+    // Ninja outputs are not generated for non-target items.
+    if (write_info->want_ninja_outputs && target) {
+        write_info->ninja_outputs_map.emplace(target,
+                                              std::move(target_ninja_outputs));
     }
   }
 }
@@ -141,18 +146,16 @@ void ItemResolvedAndGeneratedCallback(TargetWriteInfo* write_info,
                                       const BuilderRecord* record) {
   const Item* item = record->item();
   const Target* target = item->AsTarget();
-  if (target) {
+  if (target && (target->collect_validations_metadata() ||
+                 !target->walk_deps().empty())) {
     // Do not write these targets yet because some of the targets visited by
     // their metadata walks might not be resolved, which would cause runtime
     // crashes. See the comment in builder_record.h.
-    if (target->collect_validations_metadata() ||
-        !target->walk_deps().empty()) {
-      write_info->delayed_generated_file_targets.push_back(target);
-      return;
-    }
-    g_scheduler->ScheduleWork(
-        [write_info, target]() { BackgroundDoWrite(write_info, target); });
+    write_info->delayed_generated_file_targets.push_back(target);
+    return;
   }
+  g_scheduler->ScheduleWork(
+      [write_info, item]() { BackgroundDoWrite(write_info, item); });
 }
 
 bool HasDirectPrivateDep(const Target* target, const Target* dep) {

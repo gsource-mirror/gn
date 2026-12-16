@@ -37,9 +37,9 @@ bool NinjaWriter::WriteToolchains(const PerToolchainRules& per_toolchain_rules,
   }
 
   for (const auto& i : per_toolchain_rules) {
-    const Toolchain* toolchain = i.first;
-    const Settings* settings =
-        builder_.loader()->GetToolchainSettings(toolchain->label());
+    const Settings* settings = i.first;
+    const Toolchain* toolchain =
+        builder_.GetToolchain(settings->toolchain_label());
     if (!NinjaToolchainWriter::RunAndWriteFile(settings, toolchain, i.second)) {
       *err =
           Err(Location(), "Couldn't open toolchain buildfile(s) for writing");

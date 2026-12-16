@@ -240,8 +240,8 @@ enum class BuildDirType {
 // types for the convenience of the caller.
 class BuildDirContext {
  public:
-  // Extracts toolchain information associated with the given target.
-  explicit BuildDirContext(const Target* target);
+  // Extracts toolchain information associated with the given item.
+  explicit BuildDirContext(const Item* item);
 
   // Extracts toolchain information associated with the given settings object.
   explicit BuildDirContext(const Settings* settings);
@@ -284,9 +284,9 @@ std::string GetBuildDir(const BuildDirContext& context,
                         BuildDirType type);
 
 // Returns the output or generated file directory corresponding to the given
-// target.
-SourceDir GetSourceDir(const Target& target, BuildDirType type);
-std::string GetBuildDir(const Target& target, BuildDirType type);
+// item.
+SourceDir GetSourceDir(const Item& item, BuildDirType type);
+std::string GetBuildDir(const Item& item, BuildDirType type);
 
 // Returns the scope's current directory.
 SourceDir GetSourceDir(const Scope& scope, BuildDirType type);
@@ -313,10 +313,8 @@ OutputFile GetOutputFile(const BuildDirContext& context,
 }
 
 template <typename... Args>
-OutputFile GetOutputFile(const Target& target,
-                         BuildDirType type,
-                         Args&&... args) {
-  std::string path = GetBuildDir(target, type);
+OutputFile GetOutputFile(const Item& item, BuildDirType type, Args&&... args) {
+  std::string path = GetBuildDir(item, type);
   (path.append(std::forward<Args>(args)), ...);
   return OutputFile(path);
 }

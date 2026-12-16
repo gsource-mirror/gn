@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9eeeb636_727798dd",
+        "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 215,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-16T08:39:26Z",
+      "side": 1,
+      "message": "Nit: Keeping `fill_attr` and `fill_files` as generic helper functions taking `impl FnOnce() -\u003e Value\u003c\u0027v\u003e` and `\u0026mut count` would avoid `dyn FnMut` (the only `dyn` outside testutils, per repo Rust guidelines) and drop the `\u0026mut ||` at each call site before CL 30400 adds 15 more. Fine as a follow-up since `builtin_attrs` runs once per non-built-in target.",
+      "isAi": true,
+      "revId": "2bc977081d7db505f2f27607a4d90861cdfc0a87",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

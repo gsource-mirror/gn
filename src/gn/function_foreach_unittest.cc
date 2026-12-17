@@ -98,3 +98,21 @@ TEST(FunctionForeach, ListModification) {
   EXPECT_EQ("1\n2\n[1, 2, 3, 4]\n", setup.print_output());
   setup.print_output().clear();
 }
+
+// Checks that shadowing an enclosing-scope variable in a nested scope neither
+// copies it into the inner scope nor marks the outer variable as used.
+TEST(FunctionForeach, OuterScopeShadowing) {
+  TestWithScope setup;
+  TestParseInput input(
+      "foo = 1\n"
+      "s = {\n"
+      "  foreach(foo, []) {}\n"
+      "}\n"
+      "assert(s == {})\n");
+  ASSERT_SUCCESS(input);
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_FALSE(setup.scope()->CheckForUnusedVars(&err));
+}

@@ -345,6 +345,9 @@ class Target : public Item {
   UniqueVector<LabelConfigPair>& all_dependent_configs() {
     return all_dependent_configs_;
   }
+  size_t direct_all_dependent_configs_size() const {
+    return direct_all_dependent_configs_size_;
+  }
 
   // List of configs that targets depending directly on this one get. These
   // configs are also added to this target.
@@ -622,6 +625,7 @@ class Target : public Item {
   UniqueVector<LabelConfigPair> all_dependent_configs_;
   UniqueVector<LabelConfigPair> public_configs_;
   size_t direct_configs_size_ = 0;
+  size_t direct_all_dependent_configs_size_ = 0;
   size_t direct_public_configs_size_ = 0;
 
   std::set<Label> allow_circular_includes_from_;

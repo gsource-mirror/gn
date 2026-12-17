@@ -527,6 +527,9 @@ TEST_F(TargetTest, ConfigOrdering) {
   EXPECT_EQ(dep2_all_config_label, computed[3].label);
   EXPECT_EQ(dep1_public_config_label, computed[4].label);
   EXPECT_EQ(dep2_public_config_label, computed[5].label);
+  EXPECT_EQ(1u, dep1.direct_all_dependent_configs_size());
+  EXPECT_EQ(0u, target.direct_all_dependent_configs_size());
+  EXPECT_EQ(2u, target.all_dependent_configs().size());
 }
 
 // Tests that different link/depend outputs work for solink tools.

@@ -1455,6 +1455,11 @@ void cxxbridge1$196$Target$public_deps(::Target const &self, ::std::vector<::Lab
   new (return$) ::std::vector<::LabelTargetPair> const *(&(self.*public_deps$)());
 }
 
+void cxxbridge1$196$target_all_dependent_configs(::Target const &target, ::std::vector<::LabelConfigPair> const **return$) noexcept {
+  ::std::vector<::LabelConfigPair> const &(*target_all_dependent_configs$)(::Target const &) = ::target_all_dependent_configs;
+  new (return$) ::std::vector<::LabelConfigPair> const *(&target_all_dependent_configs$(target));
+}
+
 void cxxbridge1$196$target_public_configs(::Target const &target, ::std::vector<::LabelConfigPair> const **return$) noexcept {
   ::std::vector<::LabelConfigPair> const &(*target_public_configs$)(::Target const &) = ::target_public_configs;
   new (return$) ::std::vector<::LabelConfigPair> const *(&target_public_configs$(target));
@@ -1463,6 +1468,11 @@ void cxxbridge1$196$target_public_configs(::Target const &target, ::std::vector<
 ::std::size_t cxxbridge1$196$Target$direct_configs_size(::Target const &self) noexcept {
   ::std::size_t (::Target::*direct_configs_size$)() const = &::Target::direct_configs_size;
   return (self.*direct_configs_size$)();
+}
+
+::std::size_t cxxbridge1$196$Target$direct_all_dependent_configs_size(::Target const &self) noexcept {
+  ::std::size_t (::Target::*direct_all_dependent_configs_size$)() const = &::Target::direct_all_dependent_configs_size;
+  return (self.*direct_all_dependent_configs_size$)();
 }
 
 ::std::size_t cxxbridge1$196$Target$direct_public_configs_size(::Target const &self) noexcept {

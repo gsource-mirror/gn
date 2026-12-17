@@ -54,8 +54,7 @@ impl Session {
         rule::register_rule_globals!(&mut builder, crate::eval_context::EvalContext);
 
         let mut loader: FileLoader = Default::default();
-        let internal_rules =
-            rule::register_builtin_rules::<crate::eval_context::EvalContext>();
+        let internal_rules = rule::register_builtin_rules::<crate::eval_context::EvalContext>();
         loader.preload(
             Label::parse("//builtins:rules.scl", PackageRef::root()).unwrap(),
             rule::public_builtin_rules(&internal_rules),
@@ -78,9 +77,7 @@ impl Session {
             path_resolver,
             mnemonics: Default::default(),
             // Safety: `internal_rules` lives as long as the session, which is 'static.
-            builtin_rules: rule::extract_builtin_rules(unsafe {
-                extend_lifetime(&internal_rules)
-            }),
+            builtin_rules: rule::extract_builtin_rules(unsafe { extend_lifetime(&internal_rules) }),
             builtin_providers: providers::BuiltinProviders::new(&globals),
             _internal_rules: internal_rules,
             loader,

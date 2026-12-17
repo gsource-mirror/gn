@@ -1154,5 +1154,49 @@ my_target(my_rule_extension, "foo_ext_unused") {
           "^-----------------------------------------------\n",
           err.to_string());
     }
+
+    // Verify target-inheriting Starlark rules get FillTargetBlockScope
+    // (target_name and set_defaults), while config overrides keep any
+    // enclosing target_name.
+    {
+      std::string override_scl = R"scl(
+load("//builtins:rules.scl", _config = "config", _copy = "copy", _group = "group")
+def _empty(ctx):
+  return []
+config = rule(implementation = _empty, parent = _config)
+copy = rule(implementation = _empty, parent = _copy)
+group = rule(implementation = _empty, parent = _group)
+)scl";
+      ASSERT_EQ(static_cast<int>(override_scl.size()),
+                base::WriteFile(temp_dir.GetPath().AppendASCII("overrides.scl"),
+                                override_scl.c_str(), override_scl.size()));
+      Err err;
+      Scope scope(setup.scope());
+      TestParseInput run(R"gn(
+load("//:overrides.scl", "config", "copy", "group")
+set_defaults("group") {
+  testonly = true
+}
+group("direct_group") {
+  assert(target_name == "direct_group")
+  assert(testonly)
+}
+template("wrapper") {
+  not_needed([ "invoker" ])
+  config("${target_name}_cfg") {
+    assert(target_name == "outer")
+  }
+  copy("${target_name}_copy") {
+    assert(target_name == "outer_copy")
+    sources = [ "foo.cc" ]
+    outputs = [ "$target_gen_dir/copied.cc" ]
+  }
+}
+wrapper("outer") {}
+)gn");
+      ASSERT_SUCCESS(run);
+      run.parsed()->Execute(&scope, &err);
+      ASSERT_FALSE(err.has_error()) << err.to_string();
+    }
   }
 }

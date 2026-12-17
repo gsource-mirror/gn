@@ -179,6 +179,12 @@ Result<std::optional<Value>> RunStarlarkValue(Scope& scope,
 
   Err err;
   Scope block_scope(&scope);
+  // Apply set_defaults and add variable target_name to scope.
+  if (val->starlark_value().uses_target_block_scope() &&
+      !FillTargetBlockScope(&scope, &function, std::string(name), block, args,
+                            &block_scope, &err)) {
+    return err;
+  }
   if (block) {
     NonNestableBlock non_nestable(&scope, &function, "macro invocation");
     if (!non_nestable.Enter(&err))

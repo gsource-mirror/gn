@@ -14,12 +14,6 @@ template("static_library") {
   }
 }
 
-# Note: set_defaults does *not* work for executable here, since it is neither
-# a template nor a builtin target type.
-# To do something equivalent for executable, you would simply write:
-# def executable(*args, **kwargs):
-#   kwargs.setdefault("set_defaults_flag", True)
-#   real_executable(*args, **kwargs)
 set_defaults("static_library") {
   set_defaults_flag = true
 }

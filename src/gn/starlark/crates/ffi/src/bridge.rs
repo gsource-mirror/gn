@@ -37,6 +37,21 @@ impl OwnedFrozenValue {
         v1.equals(v2).unwrap_or(false)
     }
 
+    pub fn uses_target_block_scope(&self) -> bool {
+        self.0
+            .as_ref()
+            .value()
+            .downcast_ref::<rule::Rule<crate::eval_context::EvalContext>>()
+            .and_then(rule::Rule::output_type)
+            .is_some_and(|t| {
+                // Matches GN's ExecuteGenericTarget vs executed_block_runner
+                // (`config` and `copy` do not call FillTargetBlockScope, so
+                // they must not shadow an enclosing template's `target_name`).
+                t.can_be_parent()
+                    && !matches!(t, types::OutputType::Config | types::OutputType::Copy)
+            })
+    }
+
     pub fn invoke(
         &self,
         session: &'static Session,
@@ -462,6 +477,7 @@ mod dummy {
         fn to_string(self: &OwnedFrozenValue) -> String;
         #[rust_name = "eq_cxx"]
         fn eq(self: &OwnedFrozenValue, other: &OwnedFrozenValue) -> bool;
+        fn uses_target_block_scope(self: &OwnedFrozenValue) -> bool;
         fn invoke(
             self: &OwnedFrozenValue,
             session: &'static Session,

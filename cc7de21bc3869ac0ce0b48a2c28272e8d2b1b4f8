@@ -75,6 +75,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "c9823018_c2dae6f1",
+        "filename": "src/gn/item.h",
+        "patchSetId": 3
+      },
+      "lineNbr": 65,
+      "author": {
+        "id": 3810482
+      },
+      "writtenOn": "2026-12-17T00:28:32Z",
+      "side": 1,
+      "message": "I don\u0027t like the idea of optimizing for merge conflicts, I find this to improve code quality so I\u0027ll keep it as-is",
+      "parentUuid": "a21f4ee1_84272d29",
+      "revId": "cc7de21bc3869ac0ce0b48a2c28272e8d2b1b4f8",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "c248c9e1_dd93641a",
         "filename": "src/gn/starlark/crates/ffi/src/target_ref.rs",
         "patchSetId": 3

@@ -21,6 +21,10 @@ struct Session;
 // Returns the Starlark session associated with `item`.
 const Session& item_session(const Item& item);
 
+// Returns `target`'s `all_dependent_configs()` vector.
+const std::vector<LabelConfigPair>& target_all_dependent_configs(
+    const Target& target);
+
 // Returns `target`'s `public_configs()` vector.
 const std::vector<LabelConfigPair>& target_public_configs(const Target& target);
 

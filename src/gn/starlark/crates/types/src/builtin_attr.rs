@@ -191,7 +191,10 @@ impl OutputType {
                 | Self::GeneratedFile
                 | Self::RustLibrary
                 | Self::RustProcMacro,
-                BuiltinAttr::Deps | BuiltinAttr::PublicConfigs | BuiltinAttr::PublicDeps,
+                BuiltinAttr::AllDependentConfigs
+                | BuiltinAttr::Deps
+                | BuiltinAttr::PublicConfigs
+                | BuiltinAttr::PublicDeps,
             ) => true,
             // ActionTargetGenerator attributes.
             (Self::Action | Self::ActionForeach, BuiltinAttr::Configs | BuiltinAttr::Sources) => {
@@ -297,6 +300,7 @@ mod tests {
 
     #[test]
     fn test_supports_attr() {
+        assert!(OutputType::Executable.supports_attr(BuiltinAttr::AllDependentConfigs));
         assert!(OutputType::Executable.supports_attr(BuiltinAttr::Configs));
         assert!(OutputType::Executable.supports_attr(BuiltinAttr::Deps));
         assert!(OutputType::Executable.supports_attr(BuiltinAttr::PublicConfigs));
@@ -311,10 +315,12 @@ mod tests {
         assert!(OutputType::Action.supports_attr(BuiltinAttr::PublicConfigs));
 
         assert!(OutputType::Config.supports_attr(BuiltinAttr::Configs));
+        assert!(!OutputType::Config.supports_attr(BuiltinAttr::AllDependentConfigs));
         assert!(!OutputType::Config.supports_attr(BuiltinAttr::PublicConfigs));
 
         assert!(!OutputType::Group.supports_attr(BuiltinAttr::Configs));
         assert!(OutputType::Group.supports_attr(BuiltinAttr::Deps));
+        assert!(OutputType::Group.supports_attr(BuiltinAttr::AllDependentConfigs));
         assert!(OutputType::Group.supports_attr(BuiltinAttr::PublicConfigs));
         assert!(!OutputType::Group.supports_attr(BuiltinAttr::Public));
         assert!(!OutputType::Group.supports_attr(BuiltinAttr::Cflags));

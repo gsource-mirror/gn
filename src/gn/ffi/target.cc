@@ -23,6 +23,11 @@ const Session& item_session(const Item& item) {
   return item.settings()->build_settings()->starlark_session();
 }
 
+const std::vector<LabelConfigPair>& target_all_dependent_configs(
+    const Target& target) {
+  return target.all_dependent_configs().vector();
+}
+
 const std::vector<LabelConfigPair>& target_public_configs(
     const Target& target) {
   return target.public_configs().vector();

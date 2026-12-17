@@ -21,6 +21,8 @@ pub struct Session {
     mnemonics: RwLock<BTreeSet<String>>,
     builtin_rules: Vec<&'static rule::Rule<'static, crate::eval_context::EvalContext>>,
     builtin_providers: BuiltinProviders,
+    /// RAII guard keeping all built-in rules alive for `builtin_rules`.
+    _internal_rules: FrozenModule,
 }
 
 fn make_attr_schema<'v>(
@@ -52,14 +54,12 @@ impl Session {
         rule::register_rule_globals!(&mut builder, crate::eval_context::EvalContext);
 
         let mut loader: FileLoader = Default::default();
-        // Safety: The module lives as long as the loader lasts, which is as long as the session
-        // lasts, which is 'static.
-        let rules_module: &'static FrozenModule = unsafe {
-            extend_lifetime(loader.preload(
-                Label::parse("//builtins:rules.scl", PackageRef::root()).unwrap(),
-                rule::register_builtin_rules::<crate::eval_context::EvalContext>(),
-            ))
-        };
+        let internal_rules =
+            rule::register_builtin_rules::<crate::eval_context::EvalContext>();
+        loader.preload(
+            Label::parse("//builtins:rules.scl", PackageRef::root()).unwrap(),
+            rule::public_builtin_rules(&internal_rules),
+        );
         loader.preload(
             Label::parse("//builtins:providers.scl", PackageRef::root()).unwrap(),
             providers::builtin_providers_module(),
@@ -77,8 +77,12 @@ impl Session {
         Self {
             path_resolver,
             mnemonics: Default::default(),
-            builtin_rules: rule::extract_builtin_rules(rules_module),
+            // Safety: `internal_rules` lives as long as the session, which is 'static.
+            builtin_rules: rule::extract_builtin_rules(unsafe {
+                extend_lifetime(&internal_rules)
+            }),
             builtin_providers: providers::BuiltinProviders::new(&globals),
+            _internal_rules: internal_rules,
             loader,
             globals,
         }

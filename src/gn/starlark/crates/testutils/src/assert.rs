@@ -83,7 +83,8 @@ impl Assert {
             }
             builder.set("attr", attr::AttrModule { make_attr_schema });
         });
-        let builtins = rule::register_builtin_rules::<FakeEvalContext>();
+        let builtins =
+            rule::public_builtin_rules(&rule::register_builtin_rules::<FakeEvalContext>());
         assert.module_add(builtins);
         let builtin_providers = providers::builtin_providers_module();
         assert.module_add(builtin_providers);

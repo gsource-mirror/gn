@@ -11,15 +11,8 @@ use strum::IntoEnumIterator as _;
 
 use crate::{OutputType, Rule};
 
-/// Registers and returns the built-in target rules as a frozen module.
-/// Usage:
-/// load("//builtins:rules.scl", "static_library")
-///
-/// static_library(
-///   name = "foo",
-///   sources = [...],
-///   ...
-/// )
+/// Registers and returns all built-in rules (including those with `!is_creatable()`)
+/// as a frozen module.
 pub fn register_builtin_rules<C: EvalContextAttrExt + crate::CtxMethods>() -> FrozenModule
 where
     <C::Session as types::Session>::TargetRef: TargetAttrExt,
@@ -38,6 +31,36 @@ where
                 module.set(&name, edge.rebrand(frozen_value.to_value()));
             }
         });
+
+        module
+            .freeze_named(FrozenHeapName::user("//builtins:internal_rules"))
+            .unwrap()
+    })
+}
+
+/// Returns a `//builtins:rules.scl` frozen module containing only the rules from
+/// `all_rules` with `is_creatable()`.
+/// Usage:
+/// load("//builtins:rules.scl", "static_library")
+///
+/// static_library(
+///   name = "foo",
+///   sources = [...],
+///   ...
+/// )
+pub fn public_builtin_rules(all_rules: &FrozenModule) -> FrozenModule {
+    Module::with_temp_heap(|module| {
+        for output_type in OutputType::iter().filter(|t| t.is_creatable()) {
+            let name = output_type.to_string();
+            module.set(
+                &name,
+                all_rules
+                    .get_option_ref(&name)
+                    .unwrap()
+                    .unwrap()
+                    .add_to_heap(module.heap()),
+            );
+        }
 
         module
             .freeze_named(FrozenHeapName::user("//builtins:rules.scl"))
@@ -214,18 +237,11 @@ rule(
     }
 
     #[test]
-    fn test_invalid_parent_rule() {
+    fn test_non_parent_builtin_not_exported() {
         let mut a = new_assert();
-
         a.fail(
-            r#"
-load("//builtins:rules.scl", "action")
-rule(
-    implementation = lambda ctx: [],
-    parent = action,
-)
-"#,
-            "Rule 'action' cannot be used as a parent rule",
+            r#"load("//builtins:rules.scl", "pool")"#,
+            "Module has no symbol `pool`",
         );
     }
 

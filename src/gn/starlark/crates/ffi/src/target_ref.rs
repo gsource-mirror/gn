@@ -291,6 +291,12 @@ impl types::TargetRef for TargetRef {
                         .collect::<Vec<_>>(),
                 )
             });
+            slots.fill_attr(BuiltinAttr::AllDependentConfigs, || {
+                alloc_configs(
+                    crate::bridge::target_all_dependent_configs(cxx_target),
+                    cxx_target.direct_all_dependent_configs_size(),
+                )
+            });
             slots.fill_attr(BuiltinAttr::PublicConfigs, || {
                 alloc_configs(
                     crate::bridge::target_public_configs(cxx_target),

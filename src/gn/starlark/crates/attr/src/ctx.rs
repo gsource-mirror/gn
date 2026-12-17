@@ -317,6 +317,7 @@ got_attrs, got_files, got_file = to_attrs(
     ],
     output_type = "executable",
     builtin_attrs = [
+        ["all_dependent_config"],
         ["arflag"],
         ["asmflag"],
         ["cflag"],
@@ -359,6 +360,7 @@ def assert_field(field, attrs = "empty", files = "empty", file = "empty"):
     )
 
 # Builtin objects should have their fields filled.
+assert_field("all_dependent_configs", attrs = ["all_dependent_config"])
 assert_field("deps", attrs = ["dep"])
 assert_field("public_deps", attrs = ["public_dep"])
 assert_field("bool_attr", attrs = True)

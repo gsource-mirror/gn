@@ -63,19 +63,11 @@ impl OutputType {
         }
     }
 
-    /// Returns `true` if rules of this output type can be inherited
-    /// via `rule(parent = ...)`.
-    pub const fn can_be_parent(self) -> bool {
-        matches!(
-            self,
-            Self::Executable
-                | Self::SharedLibrary
-                | Self::StaticLibrary
-                | Self::SourceSet
-                | Self::RustLibrary
-                | Self::RustProcMacro
-                | Self::Config
-        )
+    /// Returns `true` if the corresponding rule is exported in //builtins:rules.scl,
+    /// thus ensuring that it can be created.
+    pub const fn is_creatable(self) -> bool {
+        // Pool and Toolchain are unsupported by `create_item`.
+        !matches!(self, Self::Pool | Self::Toolchain)
     }
 }
 

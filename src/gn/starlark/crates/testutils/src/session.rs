@@ -8,6 +8,7 @@ use std::{
 };
 
 use attr::Session;
+use starlark::values::{OwnedFrozen, ValueTyped};
 use types::{Label, LabelRef, PackageRef, TargetRef as _, util::extend_lifetime};
 
 use crate::{FakeTarget, FakeTargetRef};
@@ -19,10 +20,8 @@ pub struct FakeSession {
     /// A set of fake targets populated for testing.
     pub targets: RwLock<HashSet<FakeTargetRef>>,
     /// Builtin rules registered for the session.
-    builtin_rules: Vec<&'static rule::Rule<'static, crate::FakeEvalContext>>,
-    /// The module associated with the default rules.
-    /// Never used, just an RAII guard for builtin_rules.
-    _module: starlark::environment::FrozenModule,
+    builtin_rules:
+        Vec<OwnedFrozen<ValueTyped<'static, rule::Rule<'static, crate::FakeEvalContext>>>>,
 }
 
 impl FakeSession {
@@ -36,10 +35,7 @@ impl FakeSession {
                 "default_toolchain".to_owned(),
             ),
             targets: RwLock::new(HashSet::new()),
-            // Safety: The module lives as long as the session lasts, which is as long as the test
-            // lasts, which is 'static.
-            builtin_rules: rule::extract_builtin_rules(unsafe { extend_lifetime(&module) }),
-            _module: module,
+            builtin_rules: rule::extract_builtin_rules(&module),
         })
     }
 
@@ -56,7 +52,11 @@ impl FakeSession {
 
     /// Returns the default rule used for testing.
     pub fn default_rule(&self) -> &'static rule::Rule<'static, crate::FakeEvalContext> {
-        self.builtin_rules[types::OutputType::SourceSet as usize]
+        // Safety: `FakeSession` owns `builtin_rules` for the lifetime of the test.
+        unsafe { extend_lifetime(&self.builtin_rules[types::OutputType::SourceSet as usize]) }
+            .as_ref()
+            .value()
+            .as_ref()
     }
 
     /// Helper to insert an empty target.

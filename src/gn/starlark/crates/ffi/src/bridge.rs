@@ -410,7 +410,7 @@ mod dummy {
         #[cxx_name = "FfiTarget"]
         type Target;
         #[Self = "Target"]
-        unsafe fn new_builtin(session: &Session, storage: *mut Target, output_type: u8);
+        unsafe fn new_builtin(session: &'static Session, storage: *mut Target, output_type: u8);
         unsafe fn drop_ffi_target(ptr: *mut Target);
         fn execute_rule_impl(
             item: &'static CxxItem,

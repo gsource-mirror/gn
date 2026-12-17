@@ -40,7 +40,11 @@ impl Target {
     /// `storage` must point to uninitialized, properly aligned storage for `Target`,
     /// whose size and alignment are verified by `Session::from_resolver` and the
     /// compile-time assert below.
-    pub unsafe fn new_builtin(session: &crate::Session, storage: *mut Self, output_type: u8) {
+    pub unsafe fn new_builtin(
+        session: &'static crate::Session,
+        storage: *mut Self,
+        output_type: u8,
+    ) {
         let output_type = types::OutputType::from_u8(output_type)
             .expect("Built-in targets must have a non-noop OutputType");
         let target = Self {

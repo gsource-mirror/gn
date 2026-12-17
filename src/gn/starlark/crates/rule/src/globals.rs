@@ -5,21 +5,14 @@
 use attr::{TargetAttrExt, traits::EvalContextAttrExt};
 use starlark::{
     environment::{FrozenModule, Module},
-    values::{FrozenHeapName, HeapEdge},
+    values::{FrozenHeapName, HeapEdge, OwnedFrozen, ValueTyped},
 };
 use strum::IntoEnumIterator as _;
 
 use crate::{OutputType, Rule};
 
-/// Registers and returns the built-in target rules as a frozen module.
-/// Usage:
-/// load("//builtins:rules.scl", "static_library")
-///
-/// static_library(
-///   name = "foo",
-///   sources = [...],
-///   ...
-/// )
+/// Registers and returns all built-in rules (including those with `!is_creatable()`)
+/// as a frozen module.
 pub fn register_builtin_rules<C: EvalContextAttrExt + crate::CtxMethods>() -> FrozenModule
 where
     <C::Session as types::Session>::TargetRef: TargetAttrExt,
@@ -40,6 +33,36 @@ where
         });
 
         module
+            .freeze_named(FrozenHeapName::user("//builtins:internal_rules"))
+            .unwrap()
+    })
+}
+
+/// Returns a `//builtins:rules.scl` frozen module containing only the rules from
+/// `all_rules` with `is_creatable()`.
+/// Usage:
+/// load("//builtins:rules.scl", "static_library")
+///
+/// static_library(
+///   name = "foo",
+///   sources = [...],
+///   ...
+/// )
+pub fn public_builtin_rules(all_rules: &FrozenModule) -> FrozenModule {
+    Module::with_temp_heap(|module| {
+        for output_type in OutputType::iter().filter(|t| t.is_creatable()) {
+            let name = output_type.to_string();
+            module.set(
+                &name,
+                all_rules
+                    .get_option_ref(&name)
+                    .unwrap()
+                    .unwrap()
+                    .add_to_heap(module.heap()),
+            );
+        }
+
+        module
             .freeze_named(FrozenHeapName::user("//builtins:rules.scl"))
             .unwrap()
     })
@@ -47,24 +70,22 @@ where
 
 /// Returns a vector such that `v[OutputType as usize]` is the builtin rule for that output type.
 pub fn extract_builtin_rules<C: EvalContextAttrExt>(
-    module: &'static FrozenModule,
-) -> Vec<&'static Rule<'static, C>> {
+    module: &FrozenModule,
+) -> Vec<OwnedFrozen<ValueTyped<'static, Rule<'static, C>>>> {
     let mut rules = Vec::new();
     for output_type in OutputType::iter() {
         rules.push(
             module
-                .get_option_ref(&output_type.to_string())
+                .get(&output_type.to_string())
                 .unwrap()
-                .unwrap()
-                .value()
-                .downcast_ref::<Rule<'static, C>>()
+                .downcast_starlark::<Rule<'static, C>>()
                 .unwrap(),
         );
         assert!(rules.len() == output_type as usize);
     }
     // Shift all elements one to the right by inserting a dummy element
     // Output types start at 1, while indexes start at 0
-    rules.insert(0, rules[0]);
+    rules.insert(0, rules[0].clone());
     rules
 }
 
@@ -214,18 +235,26 @@ rule(
     }
 
     #[test]
-    fn test_invalid_parent_rule() {
+    fn test_non_parent_builtin_not_exported() {
         let mut a = new_assert();
-
         a.fail(
+            r#"load("//builtins:rules.scl", "pool")"#,
+            "Module has no symbol `pool`",
+        );
+        a.fail(
+            r#"load("//builtins:rules.scl", "toolchain")"#,
+            "Module has no symbol `toolchain`",
+        );
+    }
+
+    #[test]
+    fn test_inherit_from_action() {
+        let mut a = new_assert();
+        a.pass(
             r#"
 load("//builtins:rules.scl", "action")
-rule(
-    implementation = lambda ctx: [],
-    parent = action,
-)
+my_action = rule(implementation = None, parent = action)
 "#,
-            "Rule 'action' cannot be used as a parent rule",
         );
     }
 

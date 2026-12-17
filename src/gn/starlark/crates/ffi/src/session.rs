@@ -6,7 +6,10 @@ use std::{collections::BTreeSet, pin::Pin, sync::RwLock};
 
 use loader::FileLoader;
 use providers::BuiltinProviders;
-use starlark::environment::{FrozenModule, Globals};
+use starlark::{
+    environment::{FrozenModule, Globals},
+    values::{OwnedFrozen, ValueTyped},
+};
 use types::{
     Label, LabelRef, PackageRef, PathResolver, Session as TypesSession, util::extend_lifetime,
 };
@@ -19,7 +22,9 @@ pub struct Session {
     pub(crate) path_resolver: PathResolver,
     globals: Globals,
     mnemonics: RwLock<BTreeSet<String>>,
-    builtin_rules: Vec<&'static rule::Rule<'static, crate::eval_context::EvalContext>>,
+    builtin_rules: Vec<
+        OwnedFrozen<ValueTyped<'static, rule::Rule<'static, crate::eval_context::EvalContext>>>,
+    >,
     builtin_providers: BuiltinProviders,
 }
 
@@ -52,14 +57,11 @@ impl Session {
         rule::register_rule_globals!(&mut builder, crate::eval_context::EvalContext);
 
         let mut loader: FileLoader = Default::default();
-        // Safety: The module lives as long as the loader lasts, which is as long as the session
-        // lasts, which is 'static.
-        let rules_module: &'static FrozenModule = unsafe {
-            extend_lifetime(loader.preload(
-                Label::parse("//builtins:rules.scl", PackageRef::root()).unwrap(),
-                rule::register_builtin_rules::<crate::eval_context::EvalContext>(),
-            ))
-        };
+        let internal_rules = rule::register_builtin_rules::<crate::eval_context::EvalContext>();
+        loader.preload(
+            Label::parse("//builtins:rules.scl", PackageRef::root()).unwrap(),
+            rule::public_builtin_rules(&internal_rules),
+        );
         loader.preload(
             Label::parse("//builtins:providers.scl", PackageRef::root()).unwrap(),
             providers::builtin_providers_module(),
@@ -77,7 +79,7 @@ impl Session {
         Self {
             path_resolver,
             mnemonics: Default::default(),
-            builtin_rules: rule::extract_builtin_rules(rules_module),
+            builtin_rules: rule::extract_builtin_rules(&internal_rules),
             builtin_providers: providers::BuiltinProviders::new(&globals),
             loader,
             globals,
@@ -111,10 +113,13 @@ impl Session {
     }
 
     pub(crate) fn builtin_rule(
-        &self,
+        &'static self,
         output_type: types::OutputType,
     ) -> &'static rule::Rule<'static, crate::eval_context::EvalContext> {
         self.builtin_rules[output_type as usize]
+            .as_ref()
+            .value()
+            .as_ref()
     }
 
     pub(crate) fn builtin_providers(&self) -> &BuiltinProviders {

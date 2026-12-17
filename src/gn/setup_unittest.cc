@@ -1390,3 +1390,184 @@ config("builtin") {}
     EXPECT_FALSE(base::PathExists(build_path.AppendASCII(absent))) << absent;
   }
 }
+
+// Verifies that all remaining built-in GN target types can be overridden via
+// `rule(parent = ...)` and invoked from GN, that `loadable_module` can also be
+// called from a Starlark macro, and that disallowed built-ins such as `action`
+// remain rejected when called from a Starlark macro.
+TEST(GenCommandTest, OverrideRemainingTargetTypes) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("in.txt")), "input");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("run.py")), "");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+load(
+    "//builtins:rules.scl",
+    _action = "action",
+    _action_foreach = "action_foreach",
+    _bundle_data = "bundle_data",
+    _copy = "copy",
+    _create_bundle = "create_bundle",
+    _generated_file = "generated_file",
+    _group = "group",
+    _loadable_module = "loadable_module",
+)
+
+TagInfo = provider(fields = ["tag"])
+
+def _tag_impl(ctx):
+    return ctx.super() + [TagInfo(tag = ctx.label.name)]
+
+def _verify_impl(ctx):
+    tags = [t[TagInfo].tag for t in ctx.attr.targets]
+    expected = [
+        "my_group",
+        "my_loadable_module",
+        "my_copy",
+        "my_action",
+        "my_action_foreach",
+        "my_bundle_data",
+        "my_create_bundle",
+        "my_generated_file",
+    ]
+    if tags != expected:
+        fail("unexpected tags: " + str(tags))
+    return []
+
+group = rule(implementation = _tag_impl, parent = _group)
+loadable_module = rule(implementation = _tag_impl, parent = _loadable_module)
+copy = rule(implementation = _tag_impl, parent = _copy)
+action = rule(implementation = _tag_impl, parent = _action)
+action_foreach = rule(implementation = _tag_impl, parent = _action_foreach)
+bundle_data = rule(implementation = _tag_impl, parent = _bundle_data)
+create_bundle = rule(implementation = _tag_impl, parent = _create_bundle)
+generated_file = rule(implementation = _tag_impl, parent = _generated_file)
+verify = rule(
+    implementation = _verify_impl,
+    attrs = {"targets": attr.label_list(providers = [TagInfo])},
+)
+
+def macro_loadable_module(name):
+    _loadable_module(name = name)
+
+def macro_action(name):
+    _action(name = name)
+)scl");
+
+  constexpr char kToolchainDecl[] = R"gn(
+toolchain("toolchain") {
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+  tool("copy") {
+    command = "cp {{source}} {{output}}"
+  }
+  tool("copy_bundle_data") {
+    command = "cp {{source}} {{output}}"
+  }
+  tool("solink_module") {
+    command = "ld -o {{output}}"
+    outputs = [ "{{target_out_dir}}/{{target_output_name}}.so" ]
+  }
+}
+)gn";
+
+  auto run_gen = [&](const base::FilePath& build_path, std::string* output) {
+    base::test::ScopedCommandLine global_cmdline;
+    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+    cmdline->AppendSwitchPath(switches::kRoot, in_path);
+    cmdline->AppendSwitch(switches::kQuiet);
+    MsgLoop msg_loop;
+    ScopedBufferedOutput buffered_out;
+    int result = commands::RunGen({FilePathToUTF8(build_path)});
+    if (output) {
+      for (const auto& item : buffered_out.GetItems())
+        *output += item.output;
+    }
+    return result;
+  };
+
+  // Overriding all remaining target types from GN succeeds and exposes the
+  // custom provider returned by the rule implementation.
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")),
+            std::string(kToolchainDecl) + R"gn(
+load(
+    ":rules.scl",
+    "action",
+    "action_foreach",
+    "bundle_data",
+    "copy",
+    "create_bundle",
+    "generated_file",
+    "group",
+    "loadable_module",
+    "macro_loadable_module",
+    "verify"
+)
+
+group("my_group") {}
+loadable_module("my_loadable_module") {}
+macro_loadable_module("macro_module")
+copy("my_copy") {
+  sources = [ "in.txt" ]
+  outputs = [ "$target_gen_dir/copied.txt" ]
+}
+action("my_action") {
+  script = "run.py"
+  outputs = [ "$target_gen_dir/action.txt" ]
+}
+action_foreach("my_action_foreach") {
+  script = "run.py"
+  sources = [ "in.txt" ]
+  outputs = [ "$target_gen_dir/{{source_name_part}}.out" ]
+}
+bundle_data("my_bundle_data") {
+  sources = [ "in.txt" ]
+  outputs = [ "{{bundle_contents_dir}}/{{source_file_part}}" ]
+}
+create_bundle("my_create_bundle") {
+  bundle_root_dir = "$root_build_dir/app.bundle"
+  bundle_contents_dir = "$bundle_root_dir/Contents"
+  bundle_resources_dir = "$bundle_contents_dir/Resources"
+  bundle_executable_dir = "$bundle_contents_dir/MacOS"
+  deps = [ ":my_bundle_data" ]
+}
+generated_file("my_generated_file") {
+  outputs = [ "$target_gen_dir/gen.txt" ]
+  contents = "hello"
+}
+verify("check_tags") {
+  targets = [
+    ":my_group",
+    ":my_loadable_module",
+    ":my_copy",
+    ":my_action",
+    ":my_action_foreach",
+    ":my_bundle_data",
+    ":my_create_bundle",
+    ":my_generated_file",
+  ]
+}
+)gn");
+
+  base::FilePath ok_build_path = in_path.Append(FILE_PATH_LITERAL("out_ok"));
+  std::string ok_output;
+  ASSERT_EQ(0, run_gen(ok_build_path, &ok_output)) << ok_output;
+  EXPECT_EQ("hello", ReadFile(ok_build_path.AppendASCII("gen/gen.txt")));
+  EXPECT_TRUE(
+      base::PathExists(ok_build_path.AppendASCII("obj/macro_module.ninja")));
+
+  // Calling `action` from a Starlark macro remains disallowed.
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")),
+            std::string(kToolchainDecl) + R"gn(
+load(":rules.scl", "macro_action")
+macro_action("disallowed_action")
+)gn");
+
+  std::string fail_output;
+  EXPECT_NE(0, run_gen(in_path.Append(FILE_PATH_LITERAL("out_fail")),
+                       &fail_output));
+  EXPECT_TRUE(fail_output.contains("cannot be called from Starlark"))
+      << fail_output;
+}

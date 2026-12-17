@@ -217,13 +217,24 @@ rule(
 
         a.fail(
             r#"
-load("//builtins:rules.scl", "action")
+load("//builtins:rules.scl", "pool")
 rule(
     implementation = lambda ctx: [],
-    parent = action,
+    parent = pool,
 )
 "#,
-            "Rule 'action' cannot be used as a parent rule",
+            "Rule 'pool' cannot be used as a parent rule",
+        );
+
+        a.fail(
+            r#"
+load("//builtins:rules.scl", "toolchain")
+rule(
+    implementation = lambda ctx: [],
+    parent = toolchain,
+)
+"#,
+            "Rule 'toolchain' cannot be used as a parent rule",
         );
     }
 }

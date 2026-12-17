@@ -147,6 +147,7 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         scope: std::pin::Pin<&mut Scope>,
         rule: starlark::values::Value<'static>,
         attrs: Vec<attr::Attr>,
+        from_gn: bool,
     ) -> starlark::Result<()> {
         let typed_rule =
             starlark::values::FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(
@@ -155,6 +156,9 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         let disallow = |t, reason| Err(Error::RuleCannotBeCalled(t, reason).into());
         let output_type = match target_type {
             None => "noop",
+            // GN files can already invoke every built-in target type directly,
+            // so permit overriding any type allowed by `can_be_parent`.
+            Some(t) if from_gn && t.can_be_parent() => t.into(),
             // We technically *can* call many more rules from starlark.
             // But whether it's a good idea is another question, and adding to an
             // allowlist is much easier than removing what was previously allowed.
@@ -162,6 +166,7 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
                 t @ (OutputType::Group
                 | OutputType::Executable
                 | OutputType::SharedLibrary
+                | OutputType::LoadableModule
                 | OutputType::StaticLibrary
                 | OutputType::SourceSet
                 | OutputType::RustLibrary

@@ -19,6 +19,9 @@ pub trait TargetAttrExt: TargetRef {
 /// Extension trait for EvalContext to support target creation.
 pub trait EvalContextAttrExt: types::EvalContext {
     /// Creates and registers a new target.
+    ///
+    /// `from_gn` is `true` when invoked directly from a GN file rather than
+    /// from a Starlark macro.
     fn create_target(
         &self,
         target_type: Option<OutputType>,
@@ -26,5 +29,6 @@ pub trait EvalContextAttrExt: types::EvalContext {
         scope: std::pin::Pin<&mut Self::Scope>,
         rule: starlark::values::Value<'static>,
         attrs: Vec<crate::Attr>,
+        from_gn: bool,
     ) -> starlark::Result<()>;
 }

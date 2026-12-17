@@ -235,8 +235,9 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         attrs: Vec<Attr>,
         scope: std::pin::Pin<&mut C::Scope>,
         context: &C,
+        from_gn: bool,
     ) -> starlark::Result<()> {
-        context.create_target(self.output_type, target_name, scope, me, attrs)
+        context.create_target(self.output_type, target_name, scope, me, attrs, from_gn)
     }
 
     /// Invokes this rule directly from GN using an existing GN `Scope`.
@@ -264,7 +265,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             })
             .collect::<Result<Vec<_>, _>>()?;
 
-        self.finish_invoke(me, target_name, attrs, scope, context)
+        self.finish_invoke(me, target_name, attrs, scope, context, true)
     }
 }
 
@@ -354,6 +355,7 @@ where
                 attrs,
                 C::Scope::as_pin_mut(&mut child_scope),
                 context,
+                false,
             )?;
             if self.output_type.is_some() {
                 let mut params = child_scope.unused_vars();

@@ -66,16 +66,9 @@ impl OutputType {
     /// Returns `true` if rules of this output type can be inherited
     /// via `rule(parent = ...)`.
     pub const fn can_be_parent(self) -> bool {
-        matches!(
-            self,
-            Self::Executable
-                | Self::SharedLibrary
-                | Self::StaticLibrary
-                | Self::SourceSet
-                | Self::RustLibrary
-                | Self::RustProcMacro
-                | Self::Config
-        )
+        // Pool and Toolchain are non-target items without `create_item` or
+        // `execute_rule_impl` support.
+        !matches!(self, Self::Pool | Self::Toolchain)
     }
 }
 

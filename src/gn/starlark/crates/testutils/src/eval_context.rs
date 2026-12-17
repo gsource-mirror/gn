@@ -154,6 +154,7 @@ impl EvalContextAttrExt for FakeEvalContext {
         scope: std::pin::Pin<&mut FakeScope>,
         rule: Value<'static>,
         attrs: Vec<Attr>,
+        _from_gn: bool,
     ) -> Result<()> {
         let typed = FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(rule)?;
         let toolchain = self.current_toolchain().to_owned();

@@ -1,0 +1,518 @@
+// Copyright (c) 2013 The Chromium Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+#ifndef TOOLS_GN_COMMANDS_H_
+#define TOOLS_GN_COMMANDS_H_
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+#include "base/values.h"
+#include "gn/build_file_editor.h"
+#include "gn/err.h"
+#include "gn/header_checker.h"
+#include "gn/standard_out.h"
+#include "gn/target.h"
+#include "gn/unique_vector.h"
+
+class BuildSettings;
+class Config;
+class LabelPattern;
+class Setup;
+class SourceFile;
+class Target;
+class Toolchain;
+
+namespace base {
+class CommandLine;
+}  // namespace base
+
+// Each "Run" command returns the value we should return from main().
+
+namespace commands {
+
+using CommandRunner = int (*)(const std::vector<std::string>&);
+
+extern const char kAnalyze[];
+extern const char kAnalyze_HelpShort[];
+extern const char kAnalyze_Help[];
+int RunAnalyze(const std::vector<std::string>& args);
+
+extern const char kArgs[];
+extern const char kArgs_HelpShort[];
+extern const char kArgs_Help[];
+int RunArgs(const std::vector<std::string>& args);
+
+extern const char kCheck[];
+extern const char kCheck_HelpShort[];
+extern const char kCheck_Help[];
+int RunCheck(const std::vector<std::string>& args);
+
+extern const char kClean[];
+extern const char kClean_HelpShort[];
+extern const char kClean_Help[];
+int RunClean(const std::vector<std::string>& args);
+
+extern const char kDesc[];
+extern const char kDesc_HelpShort[];
+extern const char kDesc_Help[];
+int RunDesc(const std::vector<std::string>& args);
+
+extern const char kGen[];
+extern const char kGen_HelpShort[];
+extern const char kGen_Help[];
+int RunGen(const std::vector<std::string>& args);
+
+// Returns one Err per target (deduplicated across toolchains) that declared a
+// source or input file in the output directory without the required generating
+// dependency. Exposed for testing.
+std::vector<Err> GetInvalidGeneratedInputErrors(
+    const std::vector<const Target*>& all_targets);
+
+extern const char kFormat[];
+extern const char kFormat_HelpShort[];
+extern const char kFormat_Help[];
+int RunFormat(const std::vector<std::string>& args);
+
+extern const char kEdit[];
+extern const char kEdit_HelpShort[];
+extern const char kEdit_Help[];
+int RunEdit(const std::vector<std::string>& args);
+
+extern const char kHelp[];
+extern const char kHelp_HelpShort[];
+extern const char kHelp_Help[];
+int RunHelp(const std::vector<std::string>& args);
+
+extern const char kMeta[];
+extern const char kMeta_HelpShort[];
+extern const char kMeta_Help[];
+int RunMeta(const std::vector<std::string>& args);
+
+extern const char kLs[];
+extern const char kLs_HelpShort[];
+extern const char kLs_Help[];
+int RunLs(const std::vector<std::string>& args);
+
+extern const char kOutputs[];
+extern const char kOutputs_HelpShort[];
+extern const char kOutputs_Help[];
+int RunOutputs(const std::vector<std::string>& args);
+
+extern const char kPath[];
+extern const char kPath_HelpShort[];
+extern const char kPath_Help[];
+int RunPath(const std::vector<std::string>& args);
+
+extern const char kRefs[];
+extern const char kRefs_HelpShort[];
+extern const char kRefs_Help[];
+int RunRefs(const std::vector<std::string>& args);
+
+extern const char kSuggest[];
+extern const char kSuggest_HelpShort[];
+extern const char kSuggest_Help[];
+int RunSuggest(const std::vector<std::string>& args);
+
+using OutputStringFunc =
+    std::function<void(std::string_view, TextDecoration, HtmlEscaping)>;
+
+enum class SuggestResult {
+  kSuccess = 0,
+  kFailure = 1,
+  kUnapplied = 2,
+};
+
+enum class ApiScope {
+  kPublic,
+  kPrivate,
+  kOutput,
+};
+
+// Represents something that has resolved to a target.
+// May be a source file, a module name, or a target label.
+struct ResolvedTarget {
+  // Can never be null. Unfortunately can't use a reference because it's stored
+  // in a vector.
+  const Target* target;
+  ApiScope scope;
+  // If the input was a conditional source, this is a human-readable
+  // representation of the condition. eg. When looking up foo.cc in a target
+  // with: if (foo) {
+  //   if (bar) {
+  //     sources += [ "foo.cc" ]
+  //   }
+  // }
+  // Conditional could be "if (foo) and if (bar)"
+  std::optional<StringAtom> conditional = std::nullopt;
+
+  bool operator==(const ResolvedTarget&) const = default;
+};
+
+// Caches the mapping of SourceFile -> target(s) to accelerate suggestion
+// resolution.
+// May potentially be used in the future to cache other properties of the build
+// graph.
+class TargetResolutionCache {
+ public:
+  TargetResolutionCache();
+  ~TargetResolutionCache();
+
+  // Returns reference to vector of (Target*, ApiScope) for the given file.
+  // If the file is not in any target, returns an empty vector.
+  const std::vector<std::pair<const Target*, ApiScope>>& GetTargetsForFile(
+      const SourceFile& file,
+      const std::vector<const Target*>& all_targets);
+
+  // Returns vector of targets that expose the given target
+  // (e.g. forwarding groups or header-less source sets that depend on it).
+  std::vector<const Target*> GetTargetsExposing(
+      const Target& target,
+      const std::vector<const Target*>& all_targets);
+
+  // Returns reference to ReachabilityCache for the given target.
+  HeaderChecker::ReachabilityCache& GetReachabilityCache(const Target* target);
+
+  // Returns cached source-to-condition map for all targets in the given build
+  // file.
+  const TargetSourcesMap* GetSourcesForBuildFile(
+      const SourceFile& build_file,
+      const BuildSettings* build_settings);
+
+ private:
+  std::once_flag file_to_target_initialized_;
+  std::unordered_map<SourceFile,
+                     std::vector<std::pair<const Target*, ApiScope>>>
+      file_to_targets_;
+  // Never mutated. Used when a file is not in any target.
+  const std::vector<std::pair<const Target*, ApiScope>> empty_targets_;
+
+  // Maps a Target to the list of forwarding targets that directly expose it.
+  std::once_flag forwarding_parents_initialized_;
+  std::unordered_map<const Target*, std::vector<const Target*>>
+      forwarding_parents_;
+
+  // Maps a Target to its ReachabilityCache for cycle detection.
+  std::mutex reachability_cache_lock_;
+  std::unordered_map<const Target*,
+                     std::unique_ptr<HeaderChecker::ReachabilityCache>>
+      reachability_cache_;
+
+  // Maps a BUILD.gn file to the sources conditions map for targets in that
+  // file.
+  std::mutex sources_cache_lock_;
+  std::unordered_map<SourceFile, TargetSourcesMap> build_file_sources_cache_;
+};
+
+SuggestResult OutputSuggestions(const std::vector<const Target*>& all_targets,
+                                const BuildSettings* build_settings,
+                                const Label& default_toolchain,
+                                std::string_view includer_name,
+                                const Target* includer_target,
+                                std::string_view included_name,
+                                OutputStringFunc output_fn,
+                                TargetResolutionCache& cache,
+                                bool must_be_file = false,
+                                bool apply = false,
+                                Setup* setup = nullptr);
+
+extern const char kCleanStale[];
+extern const char kCleanStale_HelpShort[];
+extern const char kCleanStale_Help[];
+int RunCleanStale(const std::vector<std::string>& args);
+
+// -----------------------------------------------------------------------------
+
+struct CommandInfo {
+  CommandInfo();
+  CommandInfo(const char* in_help_short,
+              const char* in_help,
+              CommandRunner in_runner);
+
+  const char* help_short;
+  const char* help;
+  CommandRunner runner;
+};
+
+using CommandInfoMap = std::map<std::string_view, CommandInfo>;
+
+const CommandInfoMap& GetCommands();
+
+// Command switches as flags and enums -----------------------------------------
+
+// A class that models a set of command-line flags and values that
+// can affect the output of various GN commands. For example --tree
+// can be used with `gn desc <out_dir> <label> deps --tree`.
+//
+// Each flag or value is checked by an accessor method which returns
+// a boolean or an enum.
+//
+// Use CommandSwitches::Get() to get a reference to the current
+// global set of switches for the process.
+//
+// Use CommandSwitches::Set() to update its value. This may be
+// useful when implementing a REPL in GN, where each evaluation
+// might need a different set of command switches.
+class CommandSwitches {
+ public:
+  // Default constructor.
+  CommandSwitches() = default;
+
+  // For --as=(buildtype|label|output).
+  enum TargetPrintMode {
+    TARGET_PRINT_BUILDFILE,
+    TARGET_PRINT_LABEL,
+    TARGET_PRINT_OUTPUT,
+  };
+  TargetPrintMode target_print_mode() const { return target_print_mode_; }
+
+  // For --type=TARGET_TYPE
+  const std::vector<Target::OutputType>& target_types() const {
+    return target_types_;
+  }
+
+  // For --exclude-type=TARGET_TYPE
+  const std::vector<Target::OutputType>& target_exclude_types() const {
+    return target_exclude_types_;
+  }
+
+  enum TestonlyMode {
+    TESTONLY_NONE,   // no --testonly used.
+    TESTONLY_FALSE,  // --testonly=false
+    TESTONLY_TRUE,   // --testonly=true
+  };
+  TestonlyMode testonly_mode() const { return testonly_mode_; }
+
+  // Initialize the global set from a given command line.
+  // Must be called early from main(). On success return true,
+  // on failure return false after printing an error message.
+  static bool Init(const base::CommandLine& cmdline);
+
+  // Retrieve a reference to the current global set of command switches.
+  static const CommandSwitches& Get();
+
+  // Change the current global set of command switches, and return
+  // the previous value.
+  static CommandSwitches Set(CommandSwitches new_switches);
+
+ private:
+  bool is_initialized() const { return initialized_; }
+
+  bool InitFrom(const base::CommandLine&);
+
+  static CommandSwitches s_global_switches_;
+
+  bool initialized_ = false;
+
+  TargetPrintMode target_print_mode_ = TARGET_PRINT_LABEL;
+  std::vector<Target::OutputType> target_types_;
+  std::vector<Target::OutputType> target_exclude_types_;
+  TestonlyMode testonly_mode_ = TESTONLY_NONE;
+};
+
+// Helper functions for some commands ------------------------------------------
+
+// Modifies the existing build.ninja to only contain the commands necessary to
+// run GN and regenerate and build.ninja.d such that build.ninja will be
+// treated as dirty and regenerated.
+//
+// This is used by commands like gen and clean before they modify or delete
+// other ninja files, and ensures that ninja can still call GN if the commands
+// are interrupted before completion.
+//
+// On error, returns false.
+bool PrepareForRegeneration(const BuildSettings* settings);
+
+// Given a setup that has already been run and some command-line input,
+// resolves that input as a target label and returns the corresponding target.
+// On failure, returns null and prints the error to the standard output.
+const Target* ResolveTargetFromCommandLineString(
+    Setup* setup,
+    const std::string& label_string);
+
+// Resolves an input to a list of targets for suggestion.
+// Specifically also decides whether it resolves to the public or private API
+// of the target, and any enclosing conditions if it resolves to a conditional
+// source.
+std::pair<std::vector<ResolvedTarget>, bool> ResolveSuggestionToTarget(
+    const BuildSettings* build_settings,
+    const std::vector<const Target*>& all_targets,
+    const Label& current_toolchain,
+    std::string_view input,
+    bool must_be_file,
+    TargetResolutionCache& cache,
+    const Target* includer = nullptr);
+
+// Resolves a vector of command line inputs and figures out the full set of
+// things they resolve to.
+//
+// On success, returns true and populates the vectors. On failure, prints the
+// error and returns false.
+//
+// Patterns with wildcards will only match targets. The file_matches aren't
+// validated that they are real files or referenced by any targets. They're just
+// the set of things that didn't match anything else.
+bool ResolveFromCommandLineInput(
+    Setup* setup,
+    const std::vector<std::string>& input,
+    bool default_toolchain_only,
+    UniqueVector<const Target*>* target_matches,
+    UniqueVector<const Config*>* config_matches,
+    UniqueVector<const Toolchain*>* toolchain_matches,
+    UniqueVector<SourceFile>* file_matches);
+
+// The targets that "gn check" checks. See GetTargetsToCheck().
+struct TargetsToCheck {
+  // All targets if no label pattern is given, or else the targets matching the
+  // label patterns and, with --with-transitive-deps, their transitive public,
+  // private and data deps.
+  std::vector<const Target*> candidates;
+
+  // The candidates allowed by check_targets or no_check_targets in the .gn
+  // file.
+  std::vector<const Target*> to_check;
+
+  // The targets in |to_check| that match no_check_generated_targets.
+  std::vector<const Target*> no_check_generated;
+};
+
+// Computes the targets that "gn check" checks. |all_targets| must be all
+// resolved targets in the build; they are the candidates if |label_patterns|
+// is empty. Label patterns without |with_transitive_deps| bypass the .gn lists:
+// |to_check| gets all candidates and |no_check_generated| stays empty.
+//
+// On failure, prints the error and returns std::nullopt.
+std::optional<TargetsToCheck> GetTargetsToCheck(
+    Setup* setup,
+    const std::vector<const Target*>& all_targets,
+    const std::vector<std::string>& label_patterns,
+    bool with_transitive_deps,
+    bool default_toolchain_only);
+
+// Runs the header checker. All targets in the build should be given in
+// all_targets, and the specific targets to check should be in to_check.
+//
+// force_check, if true, will override targets opting out of header checking
+// with "check_includes = false" and will check them anyway.
+//
+// Generated files are normally not checked since they do not exist
+// unless a build has been run, but passing true for |check_generated|
+// will attempt to check them anyway, assuming they exist. The generated
+// files of the targets in |no_check_generated| are not checked even then.
+//
+// On success, returns true. If the check fails, the error(s) will be printed
+// to stdout and false will be returned.
+bool CheckPublicHeaders(const BuildSettings* build_settings,
+                        const std::vector<const Target*>& all_targets,
+                        const std::vector<const Target*>& to_check,
+                        const std::vector<const Target*>& no_check_generated,
+                        bool force_check,
+                        bool check_generated,
+                        bool check_system,
+                        bool apply = false,
+                        Setup* setup = nullptr,
+                        OutputStringFunc output_fn = nullptr);
+
+// Filters the given list of targets by the given pattern list.
+void FilterTargetsByPatterns(const std::vector<const Target*>& input,
+                             const std::vector<LabelPattern>& filter,
+                             std::vector<const Target*>* output);
+void FilterTargetsByPatterns(const std::vector<const Target*>& input,
+                             const std::vector<LabelPattern>& filter,
+                             UniqueVector<const Target*>* output);
+
+// Removes targets from the input that match the given pattern list.
+void FilterOutTargetsByPatterns(const std::vector<const Target*>& input,
+                                const std::vector<LabelPattern>& filter,
+                                std::vector<const Target*>* output);
+
+// Builds a list of pattern from a semicolon-separated list of labels.
+bool FilterPatternsFromString(const BuildSettings* build_settings,
+                              const std::string& label_list_string,
+                              std::vector<LabelPattern>* filters,
+                              Err* err);
+
+// These are the documentation strings for the command-line flags used by
+// FilterAndPrintTargets. Commands that call that function should incorporate
+// these into their help.
+#define TARGET_PRINTING_MODE_COMMAND_LINE_HELP                                \
+  "  --as=(buildfile|label|output)\n"                                         \
+  "      How to print targets.\n"                                             \
+  "\n"                                                                        \
+  "      buildfile\n"                                                         \
+  "          Prints the build files where the given target was declared as\n" \
+  "          file names.\n"                                                   \
+  "      label  (default)\n"                                                  \
+  "          Prints the label of the target.\n"                               \
+  "      output\n"                                                            \
+  "          Prints the first output file for the target relative to the\n"   \
+  "          root build directory.\n"
+#define TARGET_TYPE_FILTER_COMMAND_LINE_HELP                               \
+  "  --type=(action|bundle_data|copy|create_bundle|executable|\n"          \
+  "          generated_file|group|loadable_module|rust_library|\n"         \
+  "          rust_proc_macro|shared_library|source_set|static_library)\n"  \
+  "      Restrict outputs to targets matching the given type. If\n"        \
+  "      unspecified, no filtering will be performed. You can specify\n"   \
+  "      a comma-separated list of types to match multiple types.\n"       \
+  "      Can not be used with --exclude-type.\n"                           \
+  "\n"                                                                     \
+  "  --exclude-type=(action|bundle_data|copy|create_bundle|executable|\n"  \
+  "                  generated_file|group|loadable_module|rust_library|\n" \
+  "                  rust_proc_macro|shared_library|source_set|\n"         \
+  "                  static_library)\n"                                    \
+  "      Exclude targets matching the given type from the outputs. If\n"   \
+  "      unspecified, no filtering will be performed. You can specify\n"   \
+  "      a comma-separated list of types to match multiple types.\n"       \
+  "      Can not be used with --type.\n"
+#define TARGET_TESTONLY_FILTER_COMMAND_LINE_HELP                           \
+  "  --testonly=(true|false)\n"                                            \
+  "      Restrict outputs to targets with the testonly flag set\n"         \
+  "      accordingly. When unspecified, the target's testonly flags are\n" \
+  "      ignored.\n"
+
+// Applies any testonly, type, and exclude-type filters specified on the
+// command line, and prints the targets as specified by the --as command line
+// flag.
+//
+// If indent is true, the results will be indented two spaces.
+//
+// The vector will be modified so that only the printed targets will remain.
+void FilterAndPrintTargets(bool indent, std::vector<const Target*>* targets);
+void FilterAndPrintTargets(std::vector<const Target*>* targets,
+                           base::ListValue* out);
+
+void FilterAndPrintTargetSet(bool indent, const TargetSet& targets);
+void FilterAndPrintTargetSet(const TargetSet& targets, base::ListValue* out);
+
+// Computes which targets reference the given file and also stores how the
+// target references the file.
+enum class HowTargetContainsFile {
+  kSources,
+  kPublic,
+  kInputs,
+  kData,
+  kScript,
+  kOutput,
+};
+using TargetContainingFile = std::pair<const Target*, HowTargetContainsFile>;
+void GetTargetsContainingFile(Setup* setup,
+                              const std::vector<const Target*>& all_targets,
+                              const SourceFile& file,
+                              bool default_toolchain_only,
+                              std::vector<TargetContainingFile>* matches);
+
+// Extra help from command_check.cc
+extern const char kNoGnCheck_Help[];
+
+}  // namespace commands
+
+#endif  // TOOLS_GN_COMMANDS_H_

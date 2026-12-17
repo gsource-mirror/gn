@@ -1,0 +1,19 @@
+starlark_cflags = -DFOO=bar
+starlark_ldflags = -Wl,-rpath=foo
+defines = -DCUSTOM_DEFINE=1 -DFOO=BAR
+include_dirs = -I../global_include
+cflags = --sub --sub
+target_out_dir = obj
+target_output_name = libcustom_shared
+
+build obj/libcustom_shared.shared.o: cxx ../shared.cc | ../first.txt
+  source_file_part = shared.cc
+  source_name_part = shared
+
+build ./libcustom_shared.so: solink obj/libcustom_shared.shared.o | ../second.txt
+  ldflags =
+  libs =
+  frameworks =
+  swiftmodules =
+  output_extension = .so
+  output_dir = .

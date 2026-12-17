@@ -594,7 +594,12 @@ const Target* Target::AsTarget() const {
 }
 
 bool Target::OnResolved(Err* err) {
-  return OnResolvedWithoutChecks(err) && RunChecksAfterResolution(err);
+  std::string_view phony;
+  if (!OnResolvedWithoutChecks(err) || !ExecuteStarlarkRule(&phony, err))
+    return false;
+  if (!phony.empty())
+    set_dependency_output_alias(OutputFile(phony));
+  return RunChecksAfterResolution(err);
 }
 
 bool Target::OnResolvedWithoutChecks(Err* err) {
@@ -644,20 +649,6 @@ bool Target::OnResolvedWithoutChecks(Err* err) {
   if (!SwiftValues::OnTargetResolved(this, err))
     return false;
 
-  if (!rust_target().is_builtin()) {
-    auto phony = execute_rule_impl(
-        *this, settings()->build_settings()->starlark_session(), *err);
-    if (err->has_error()) {
-      err->AppendSubErr(Err(
-          user_friendly_location(),
-          "when evaluating target '" + label().GetUserVisibleName(true) + "'"));
-      return false;
-    }
-    if (!phony.empty()) {
-      dependency_output_alias_ = OutputFile(std::string_view(phony));
-    }
-  }
-
   if (!write_runtime_deps_output_.value().empty())
     g_scheduler->AddWriteRuntimeDepsTarget(this);
 
@@ -667,6 +658,24 @@ bool Target::OnResolvedWithoutChecks(Err* err) {
         computed_outputs_[0].AsSourceFile(settings()->build_settings()));
   }
 
+  return true;
+}
+
+bool Target::ExecuteStarlarkRule(std::string_view* dependency_output_alias,
+                                 Err* err) const {
+  if (rust_target().is_builtin())
+    return true;
+  ScopedTrace trace(TraceItem::TRACE_ON_RESOLVED, label());
+  trace.SetToolchain(settings()->toolchain_label());
+  auto phony = execute_rule_impl(
+      *this, settings()->build_settings()->starlark_session(), *err);
+  if (err->has_error()) {
+    err->AppendSubErr(Err(
+        user_friendly_location(),
+        "when evaluating target '" + label().GetUserVisibleName(true) + "'"));
+    return false;
+  }
+  *dependency_output_alias = std::string_view(phony);
   return true;
 }
 

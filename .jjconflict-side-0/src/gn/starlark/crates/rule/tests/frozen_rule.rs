@@ -1,0 +1,171 @@
+// Copyright 2026 The Chromium Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+use std::collections::{HashMap, HashSet};
+
+use attr::{Attr, LabelOrFile};
+use rule::Rule;
+use starlark::environment::FrozenModule;
+use testutils::{Assert, FakeEvalContext, FakeTarget};
+use types::{Label, OutputType, PackageRef};
+
+fn new_assert() -> Assert {
+    Assert::new_rule_assert()
+}
+
+#[test]
+fn test_pure_rule_inheritance() {
+    let mut assert = new_assert();
+    let native = assert.load_module("//rules:native.scl");
+    let pure = assert.load_module("//rules:pure.scl");
+
+    let rule = |module: &FrozenModule, name: &str| {
+        module.get(name).unwrap().by_ref(|v| {
+            let r = v.downcast_ref::<Rule<'_, FakeEvalContext>>().unwrap();
+            // Safety: The rule is kept alive for the lifetime of the test.
+            unsafe {
+                std::mem::transmute::<
+                    &Rule<'_, FakeEvalContext>,
+                    &'static Rule<'static, FakeEvalContext>,
+                >(r)
+            }
+        })
+    };
+
+    assert.pass(
+        r#"
+load("//rules:pure.scl", "child_rule", "parent_rule")
+load("//rules:native.scl", "custom_shared_library", "static_library")
+
+custom_shared_library(
+    name = "shared_library",
+    mandatory = "mandatory_val",
+    optional = "optional_val",
+    unknown = "unknown",
+)
+
+static_library(
+   name = "static_library",
+   optional = "optional_val",
+   unknown = "unknown"
+)
+
+parent_rule(
+    name = "parent_defaulted",
+    parent_only = "p",
+)
+
+child_rule(
+    name = "child_defaulted",
+    parent_only = "p",
+    child_only = "c",
+)
+
+child_rule(
+    name = "child_override",
+    parent_only = "parent_val",
+    child_only = "child_val",
+    override = "//:custom_val",
+)
+"#,
+    );
+
+    let mut unknown_attrs = HashMap::new();
+    unknown_attrs.insert(
+        "unknown".to_owned(),
+        starlark::const_frozen_string!("unknown").to_value(),
+    );
+
+    let context = assert.context();
+    let load = |name: &str| {
+        let label = Label::new(PackageRef::root().to_owned(), name.to_owned());
+        context
+            .session
+            .get_target(label.as_ref(), context.session.default_toolchain.as_ref())
+    };
+
+    assert_eq!(
+        *load("shared_library"),
+        FakeTarget {
+            attrs: vec![
+                Attr::String("optional_val".to_owned()),
+                Attr::String("mandatory_val".to_owned()),
+            ],
+            output_type: Some(OutputType::SharedLibrary),
+            rule: rule(&native, "custom_shared_library"),
+            cxx_attrs: unknown_attrs.clone(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "shared_library")
+        }
+    );
+
+    assert_eq!(
+        *load("static_library"),
+        FakeTarget {
+            attrs: vec![Attr::String("optional_val".to_owned())],
+            output_type: Some(OutputType::StaticLibrary),
+            rule: rule(&native, "static_library"),
+            cxx_attrs: unknown_attrs.clone(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "static_library")
+        }
+    );
+
+    assert_eq!(
+        *load("parent_defaulted"),
+        FakeTarget {
+            attrs: vec![
+                Attr::String("p".to_owned()),
+                Attr::Label(Some(LabelOrFile::Label(Label::new(
+                    PackageRef::root().to_owned(),
+                    "parent".to_owned()
+                )))),
+            ],
+            rule: rule(&pure, "parent_rule"),
+            dependencies: HashSet::from([(
+                Label::new(PackageRef::root().to_owned(), "parent".to_owned()),
+                context.session.default_toolchain.clone(),
+            )]),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "parent_defaulted")
+        }
+    );
+
+    assert_eq!(
+        *load("child_defaulted"),
+        FakeTarget {
+            attrs: vec![
+                Attr::String("p".to_owned()),
+                Attr::Label(Some(LabelOrFile::Label(Label::new(
+                    PackageRef::root().to_owned(),
+                    "child".to_owned()
+                )))),
+                Attr::String("c".to_owned()),
+            ],
+            rule: rule(&pure, "child_rule"),
+            dependencies: HashSet::from([(
+                Label::new(PackageRef::root().to_owned(), "child".to_owned()),
+                context.session.default_toolchain.clone(),
+            )]),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "child_defaulted")
+        }
+    );
+
+    assert_eq!(
+        *load("child_override"),
+        FakeTarget {
+            attrs: vec![
+                Attr::String("parent_val".to_owned()),
+                Attr::Label(Some(LabelOrFile::Label(Label::new(
+                    PackageRef::root().to_owned(),
+                    "custom_val".to_owned()
+                )))),
+                Attr::String("child_val".to_owned()),
+            ],
+            rule: rule(&pure, "child_rule"),
+            dependencies: HashSet::from([(
+                Label::new(PackageRef::root().to_owned(), "custom_val".to_owned()),
+                context.session.default_toolchain.clone(),
+            )]),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "child_override")
+        }
+    );
+}

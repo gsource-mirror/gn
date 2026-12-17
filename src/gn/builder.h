@@ -7,6 +7,7 @@
 
 #include <functional>
 #include <memory>
+#include <string_view>
 #include <unordered_map>
 
 #include "gn/builder_record.h"
@@ -136,6 +137,10 @@ class Builder {
   // This takes a BuilderRecord with resolved dependencies, and fills in the
   // target's Label*Vectors with the resolved pointers.
   bool ResolveItem(BuilderRecord* record, Err* err);
+  void ScheduleStarlarkRuleExecution(BuilderRecord* record);
+  bool OnStarlarkRuleExecuted(BuilderRecord* record,
+                              std::string_view dependency_output_alias,
+                              Err* err);
   void ScheduleBackgroundTargetChecks(BuilderRecord* record);
   bool CompleteItemResolution(BuilderRecord* record, Err* err);
 

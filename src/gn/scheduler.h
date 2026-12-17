@@ -51,6 +51,9 @@ class Scheduler {
     return is_failed_;
   }
 
+  // Must be called on the main thread.
+  bool is_running() const { return is_running_; }
+
   void Log(const std::string& verb, const std::string& msg);
   void FailWithError(const Err& err);
 

@@ -13,12 +13,14 @@
 #include "gn/config.h"
 #include "gn/deps_iterator.h"
 #include "gn/err.h"
+#include "gn/ffi/bridge.h"
 #include "gn/loader.h"
 #include "gn/pool.h"
 #include "gn/scheduler.h"
 #include "gn/settings.h"
 #include "gn/target.h"
 #include "gn/trace.h"
+#include "util/msg_loop.h"
 
 namespace {
 
@@ -604,6 +606,18 @@ bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
     if (!target->OnResolvedWithoutChecks(err))
       return false;
 
+    if (!target->rust_target().is_builtin()) {
+      if (g_scheduler && g_scheduler->is_running()) {
+        ScheduleStarlarkRuleExecution(record);
+        return true;
+      }
+      std::string_view phony;
+      if (!target->ExecuteStarlarkRule(&phony, err))
+        return false;
+      if (!phony.empty())
+        target->set_dependency_output_alias(OutputFile(phony));
+    }
+
     // Offload Target::RunChecksAfterResolution to a worker thread.
     ScheduleBackgroundTargetChecks(record);
     return CompleteItemResolution(record, err);
@@ -611,6 +625,16 @@ bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
     Config* config = record->item()->AsConfig();
     if (!ResolveConfigs(&config->configs(), err))
       return false;
+    config->OnResolvedWithoutStarlark();
+    if (!config->rust_target().is_builtin()) {
+      if (g_scheduler && g_scheduler->is_running()) {
+        ScheduleStarlarkRuleExecution(record);
+        return true;
+      }
+      if (!config->ExecuteStarlarkRule(err))
+        return false;
+    }
+    return CompleteItemResolution(record, err);
   } else if (record->type() == BuilderRecord::ITEM_TOOLCHAIN) {
     Toolchain* toolchain = record->item()->AsToolchain();
     if (!ResolveDeps(&toolchain->deps(), err))
@@ -618,10 +642,52 @@ bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
     if (!ResolvePools(toolchain, err))
       return false;
   }
+  DCHECK(record->item()->rust_target().is_builtin());
   if (!record->item()->OnResolved(err))
     return false;
 
   return CompleteItemResolution(record, err);
+}
+
+void Builder::ScheduleStarlarkRuleExecution(BuilderRecord* record) {
+  DCHECK(g_scheduler);
+  record->SetResolving();
+  MsgLoop* task_runner = g_scheduler->task_runner();
+  // Keep work_count_ nonzero across both the worker task and the main-thread
+  // completion callback (matching ItemDefinedCallback in setup.cc).
+  g_scheduler->IncrementWorkCount();
+  g_scheduler->ScheduleWork([this, record, task_runner]() {
+    Err err;
+    std::string_view phony;
+    bool ok = false;
+    if (const Target* target = record->item()->AsTarget()) {
+      ok = target->ExecuteStarlarkRule(&phony, &err);
+    } else {
+      ok = record->item()->AsConfig()->ExecuteStarlarkRule(&err);
+    }
+    task_runner->PostTask(
+        [this, record, ok, phony, err = std::move(err)]() mutable {
+          if (!ok) {
+            g_scheduler->FailWithError(err);
+          } else if (!OnStarlarkRuleExecuted(record, phony, &err)) {
+            g_scheduler->FailWithError(err);
+          }
+          g_scheduler->DecrementWorkCount();
+        });
+  });
+}
+
+bool Builder::OnStarlarkRuleExecuted(BuilderRecord* record,
+                                     std::string_view dependency_output_alias,
+                                     Err* err) {
+  if (Target* target = record->item()->AsTarget()) {
+    if (!dependency_output_alias.empty())
+      target->set_dependency_output_alias(OutputFile(dependency_output_alias));
+    ScheduleBackgroundTargetChecks(record);
+  }
+  if (!CompleteItemResolution(record, err))
+    return false;
+  return UpdateItem(record, BuilderRecord::STATE_RESOLVING, err);
 }
 
 void Builder::ScheduleBackgroundTargetChecks(BuilderRecord* record) {

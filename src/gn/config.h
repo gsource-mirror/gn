@@ -39,6 +39,14 @@ class Config : public Item {
   }
   bool OnResolved(Err* err) override;
 
+  // Performs C++ config resolution (flattening sub-configs) without executing
+  // any attached Starlark rule implementation.
+  void OnResolvedWithoutStarlark();
+
+  // Executes this config's Starlark rule implementation if it is not built-in.
+  // Safe to call from a background thread after OnResolvedWithoutStarlark().
+  bool ExecuteStarlarkRule(Err* err) const;
+
   // The values set directly on this config. This will not contain data from
   // sub-configs.
   ConfigValues& own_values() { return own_values_; }

@@ -12,6 +12,7 @@
 #include "gn/input_file_manager.h"
 #include "gn/scheduler.h"
 #include "gn/settings.h"
+#include "gn/trace.h"
 
 Config::Config(const Settings* settings,
                const Label& label,
@@ -36,6 +37,11 @@ const Config* Config::AsConfig() const {
 }
 
 bool Config::OnResolved(Err* err) {
+  OnResolvedWithoutStarlark();
+  return ExecuteStarlarkRule(err);
+}
+
+void Config::OnResolvedWithoutStarlark() {
   DCHECK(!resolved_);
   resolved_ = true;
 
@@ -58,16 +64,20 @@ bool Config::OnResolved(Err* err) {
     for (const auto& pair : configs_)
       composite_values_.AppendValues(pair.ptr->resolved_values());
   }
+}
 
-  if (!rust_target().is_builtin()) {
-    execute_rule_impl(*this, settings()->build_settings()->starlark_session(),
-                      *err);
-    if (err->has_error()) {
-      err->AppendSubErr(Err(
-          defined_from(),
-          "when evaluating config '" + label().GetUserVisibleName(true) + "'"));
-      return false;
-    }
+bool Config::ExecuteStarlarkRule(Err* err) const {
+  if (rust_target().is_builtin())
+    return true;
+  ScopedTrace trace(TraceItem::TRACE_ON_RESOLVED, label());
+  trace.SetToolchain(settings()->toolchain_label());
+  execute_rule_impl(*this, settings()->build_settings()->starlark_session(),
+                    *err);
+  if (err->has_error()) {
+    err->AppendSubErr(Err(
+        defined_from(),
+        "when evaluating config '" + label().GetUserVisibleName(true) + "'"));
+    return false;
   }
   return true;
 }

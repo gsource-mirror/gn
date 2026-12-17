@@ -11,6 +11,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -105,17 +106,26 @@ class Target : public Item {
     return &configs_.vector();
   }
 
-  // NOTE: This calls OnResolvedWithoutChecks followed by
+  // NOTE: This calls OnResolvedWithoutChecks, ExecuteStarlarkRule, and
   // RunChecksAfterResolution.
   bool OnResolved(Err* err) override;
 
-  // Perform all resolution steps except for checks. When this function
-  // returns, the content of the Target instance, as well as all its
-  // standard dependencies (i.e. without validations and gen_deps) are
-  // considered final and immutable. This allows running checks in background
-  // threads while the rest of the resolution algorithm continues in the main
-  // thread.
+  // Perform all C++ resolution steps except for Starlark rule execution and
+  // checks. When this function returns, the content of the Target instance
+  // (aside from any dependency output alias produced by ExecuteStarlarkRule),
+  // as well as all its standard dependencies (i.e. without validations and
+  // gen_deps) are considered final and immutable. This allows running Starlark
+  // rule execution and checks in background threads while the rest of the
+  // resolution algorithm continues in the main thread.
   bool OnResolvedWithoutChecks(Err* err);
+
+  // Executes this target's Starlark rule implementation if it is not built-in.
+  // Safe to call from a background thread after OnResolvedWithoutChecks(). When
+  // the rule produces a phony alias, |dependency_output_alias| is set to a view
+  // backed by the target's frozen Starlark result so the caller can apply it on
+  // the main thread via set_dependency_output_alias().
+  bool ExecuteStarlarkRule(std::string_view* dependency_output_alias,
+                           Err* err) const;
 
   // Run checks. This requires OnResolvedWithoutChecks() to have been called
   // first. This can run in a background thread.
@@ -477,6 +487,9 @@ class Target : public Item {
   // Return the dependency output alias if any, or an empty string otherwise.
   const OutputFile& dependency_output_alias() const {
     return dependency_output_alias_;
+  }
+  void set_dependency_output_alias(OutputFile alias) {
+    dependency_output_alias_ = std::move(alias);
   }
 
   // The subset of computed_outputs that are considered runtime outputs.

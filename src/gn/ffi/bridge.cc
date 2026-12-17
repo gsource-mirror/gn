@@ -1217,6 +1217,7 @@ struct OwnedFrozenValue final : public ::rust::Opaque {
   ::rust::Box<::OwnedFrozenValue> clone() const noexcept;
   ::rust::String to_string() const noexcept;
   bool eq(::OwnedFrozenValue const &other) const noexcept;
+  bool uses_target_block_scope() const noexcept;
   void invoke(::Session const &session, ::std::vector<::Value> const &args, ::Scope &kwargs, ::Value &out_val, ::Scope &scope, ::ParseNodePtr origin, ::Err &err) const noexcept;
   ~OwnedFrozenValue() = delete;
 
@@ -1716,6 +1717,8 @@ void cxxbridge1$196$OwnedFrozenValue$to_string_cxx(::OwnedFrozenValue const &sel
 
 bool cxxbridge1$196$OwnedFrozenValue$eq_cxx(::OwnedFrozenValue const &self, ::OwnedFrozenValue const &other) noexcept;
 
+bool cxxbridge1$196$OwnedFrozenValue$uses_target_block_scope(::OwnedFrozenValue const &self) noexcept;
+
 void cxxbridge1$196$OwnedFrozenValue$invoke(::OwnedFrozenValue const &self, ::Session const &session, ::std::vector<::Value> const &args, ::Scope &kwargs, ::Value &out_val, ::Scope &scope, ::ParseNodePtr *origin, ::Err &err) noexcept;
 } // extern "C"
 
@@ -1806,6 +1809,10 @@ void Session::write_all_rules(::StringOutputBuffer &buffer) const noexcept {
 
 bool OwnedFrozenValue::eq(::OwnedFrozenValue const &other) const noexcept {
   return cxxbridge1$196$OwnedFrozenValue$eq_cxx(*this, other);
+}
+
+bool OwnedFrozenValue::uses_target_block_scope() const noexcept {
+  return cxxbridge1$196$OwnedFrozenValue$uses_target_block_scope(*this);
 }
 
 void OwnedFrozenValue::invoke(::Session const &session, ::std::vector<::Value> const &args, ::Scope &kwargs, ::Value &out_val, ::Scope &scope, ::ParseNodePtr origin, ::Err &err) const noexcept {

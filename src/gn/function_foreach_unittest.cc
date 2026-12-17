@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include "gn/test_with_scheduler.h"
 #include "gn/test_with_scope.h"
 #include "util/test/test.h"
 
@@ -97,4 +98,24 @@ TEST(FunctionForeach, ListModification) {
   // should have been persisted.
   EXPECT_EQ("1\n2\n[1, 2, 3, 4]\n", setup.print_output());
   setup.print_output().clear();
+}
+
+using FunctionForeachTest = TestWithScheduler;
+
+// Checks that shadowing an enclosing-scope variable in a target block neither
+// triggers an unused-variable error on the inner scope (checked by
+// static_library) nor marks the outer variable as used.
+TEST_F(FunctionForeachTest, OuterScopeShadowing) {
+  TestWithScope setup;
+  TestParseInput input(
+      "foo = 1\n"
+      "static_library(\"foo\") {\n"
+      "  foreach(foo, []) {}\n"
+      "}\n");
+  ASSERT_SUCCESS(input);
+
+  Err err;
+  input.parsed()->Execute(setup.scope(), &err);
+  ASSERT_SUCCESS(err);
+  EXPECT_FALSE(setup.scope()->CheckForUnusedVars(&err));
 }

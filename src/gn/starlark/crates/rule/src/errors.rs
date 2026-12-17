@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use types::{Label, OutputType};
+use types::Label;
 
 /// Errors returned by the GN Starlark rule system.
 #[derive(thiserror::Error, Debug)]
@@ -22,8 +22,6 @@ pub enum Error {
     },
     #[error("Parent must be a rule")]
     ParentMustBeARule,
-    #[error("Rule '{0}' cannot be used as a parent rule")]
-    InvalidParentRule(OutputType),
     #[error("Rule '{0}' cannot be called from Starlark")]
     RuleCannotBeCalledFromStarlark(String),
     #[error("Rule '{0}' cannot be called from Starlark: {1}")]

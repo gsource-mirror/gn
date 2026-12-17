@@ -148,6 +148,7 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         rule: starlark::values::Value<'static>,
         attrs: Vec<attr::Attr>,
     ) -> starlark::Result<()> {
+        debug_assert!(target_type.is_none_or(OutputType::is_creatable));
         let typed_rule =
             starlark::values::FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(
                 rule,

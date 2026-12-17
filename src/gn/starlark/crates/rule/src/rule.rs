@@ -157,9 +157,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             Some(p) => {
                 let output_type = p.as_ref().output_type;
                 if let Some(output_type) = output_type {
-                    if !output_type.can_be_parent() {
-                        return Err(crate::Error::InvalidParentRule(output_type).into());
-                    }
+                    debug_assert!(output_type.is_creatable());
                     for name in attrs.keys() {
                         if BuiltinAttr::from_str(name).is_ok() {
                             return Err(crate::Error::ReservedAttribute(name.clone()).into());

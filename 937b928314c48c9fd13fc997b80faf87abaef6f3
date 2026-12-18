@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cab681cb_6f0488b6",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:27Z",
+      "side": 1,
+      "message": "Nit: https://gn-review.googlesource.com/c/gn/+/30560 unwraps this statement and lines 81-83 below onto single lines (matching `rustfmt`\u0027s 100-column limit). Folding those two lines back into this CL would drop the unrelated session.rs diff from 30560.",
+      "isAi": true,
+      "revId": "937b928314c48c9fd13fc997b80faf87abaef6f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ed6dbf53_537aa097",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 80,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:27Z",
+      "side": 1,
+      "message": "This matches the existing `\u0027static` assumption in this file, so it does not add a new issue, though `BuildSettings::~BuildSettings()` does drop `Session` via `rust::Box\u003cSession\u003e::from_raw` (for example in tests). Worth tightening this safety comment to note that `builtin_rules` must stay declared before `_internal_rules` (so it drops first) and that callers must drop all `Item`s before `Session`; in a follow-up, storing `OwnedFrozen` handles would also avoid fabricating a `\u0026\u0027static FrozenModule` to the local right before moving it.",
+      "isAi": true,
+      "revId": "937b928314c48c9fd13fc997b80faf87abaef6f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3340008a_9da26ef6",
+        "filename": "src/gn/starlark/crates/rule/src/globals.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 240,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:27Z",
+      "side": 1,
+      "message": "Nit: Consider also asserting that `toolchain` is not exported and that a newly allowed type (such as `action`) can be passed as `parent` in this CL\u0027s own test.",
+      "isAi": true,
+      "revId": "937b928314c48c9fd13fc997b80faf87abaef6f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e1fac81e_124a4557",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 114,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:27Z",
+      "side": 1,
+      "message": "Nit: Now that non-creatable built-ins are omitted from `//builtins:rules.scl`, this branch is unreachable from Starlark (still fine to keep as defense-in-depth if intentional).",
+      "isAi": true,
+      "revId": "937b928314c48c9fd13fc997b80faf87abaef6f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

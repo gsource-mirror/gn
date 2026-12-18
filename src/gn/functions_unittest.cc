@@ -764,6 +764,7 @@ my_rule = rule(
 my_rule_extension = rule(
   implementation = my_rule_impl,
   parent = static_library,
+  callable_from_starlark = True,
   attrs = {
     "my_attr": attr.string(),
     "input": attr.label(allow_single_file = True, mandatory = True),
@@ -922,7 +923,7 @@ sum_wrapper(1, 2, 3) {
       fail_input.parsed()->Execute(setup.scope(), &err);
       ASSERT_TRUE(err.has_error());
       EXPECT_EQ(
-          "ERROR at //:rules.scl:31:10: Found `d` extra named parameter(s) for "
+          "ERROR at //:rules.scl:32:10: Found `d` extra named parameter(s) for "
           "call to //:rules.scl.sum\n"
           "  return sum(*args, **kwargs)\n"
           "         ^-------------------\n"
@@ -1117,7 +1118,7 @@ my_target(my_rule, "foo_unused") {
       fail_input.parsed()->Execute(setup.scope(), &err);
       ASSERT_TRUE(err.has_error());
       EXPECT_EQ(
-          "ERROR at //:rules.scl:35:3: Found `unused` extra named parameter(s) "
+          "ERROR at //:rules.scl:36:3: Found `unused` extra named parameter(s) "
           "for call to my_rule\n"
           "  rule(name = name, **kwargs)\n"
           "  ^--------------------------\n"
@@ -1144,7 +1145,7 @@ my_target(my_rule_extension, "foo_ext_unused") {
       fail_input.parsed()->Execute(setup.scope(), &err);
       ASSERT_TRUE(err.has_error());
       EXPECT_EQ(
-          "ERROR at //:rules.scl:35:3: Found `a_unused` `z_unused` extra named "
+          "ERROR at //:rules.scl:36:3: Found `a_unused` `z_unused` extra named "
           "parameter(s) for call to my_rule_extension\n"
           "  rule(name = name, **kwargs)\n"
           "  ^--------------------------\n"

@@ -43,6 +43,7 @@ pub struct Rule<'v, C: EvalContextAttrExt + 'static> {
     pub(crate) implementation: Value<'v>,
     pub(crate) parent: Option<ValueTyped<'v, Self>>,
     pub(crate) provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
+    callable_from_starlark: bool,
     pub(crate) _phantom: PhantomData<C>,
 }
 
@@ -96,6 +97,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         parent: Option<ValueTyped<'v, Self>>,
         implementation: Value<'v>,
         mut provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
+        callable_from_starlark: Option<bool>,
         frozen_heap: &FrozenHeap<'fh>,
         edge: HeapEdge<'v, 'fh>,
     ) -> Result<Self, starlark::Error> {
@@ -126,6 +128,8 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         uniquify_small_vec(&mut provides);
 
         let schema = CtxAttrSchema::new(attrs, output_type, frozen_heap, edge);
+        let callable_from_starlark = callable_from_starlark
+            .unwrap_or_else(|| parent.is_none_or(|p| p.as_ref().callable_from_starlark));
         Ok(Self {
             schema,
             once_named: Default::default(),
@@ -133,6 +137,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             implementation,
             parent,
             provides,
+            callable_from_starlark,
             _phantom: PhantomData,
         })
     }
@@ -160,6 +165,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             implementation,
             parent: None,
             provides: Vec::new(),
+            callable_from_starlark: false,
             _phantom: PhantomData,
         }
     }
@@ -316,6 +322,9 @@ where
 
         // Rules can only be invoked in macro contexts.
         eval.context::<C>().require_macro()?;
+        if !self.callable_from_starlark {
+            return Err(crate::Error::RuleCannotBeCalledFromStarlark(name.to_owned()).into());
+        }
 
         let me = Self::immortalize_me(me);
         let signature = HeapEdge::immortal().rebrand_ref(signature);
@@ -387,6 +396,7 @@ impl<'v, C: EvalContextAttrExt> Freeze<'v> for Rule<'v, C> {
             implementation: self.implementation.freeze(freezer)?,
             parent: self.parent.freeze(freezer)?,
             provides: self.provides.freeze(freezer)?,
+            callable_from_starlark: self.callable_from_starlark,
             _phantom: PhantomData,
         })
     }

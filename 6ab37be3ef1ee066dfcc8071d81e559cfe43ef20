@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4c8e659a_65f1a5ef",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 182,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:02Z",
+      "side": 1,
+      "message": "Nit: `FillTargetBlockScope` also sets `target_name` and enforces that a block and single string argument are present, so this comment is narrower than what runs.",
+      "isAi": true,
+      "revId": "6ab37be3ef1ee066dfcc8071d81e559cfe43ef20",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2286f1c1_210b5006",
+        "filename": "src/gn/functions_unittest.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 1174,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:02Z",
+      "side": 1,
+      "message": "This triggers the `gn/try/mac-starlark` ASan heap-use-after-free in `Scope::NonRecursiveMergeTo`. Earlier in `Functions.Load`, `setup.ExecuteSnippet(...)` (line 795) assigns `copy_of_rule \u003d my_rule` (line 801) into `setup.scope()` and then destroys its stack-local `TestParseInput`, leaving a dangling `std::string_view` key (unlike `load()`, whose keys are interned with `StringAtom`). Defining `template(\"wrapper\")` below walks `setup.scope()` via `Scope::MakeClosure()` and hashes that freed key. Moving this block into a separate `TEST(Functions, ...)` with a fresh `TestWithScope` fixes the crash.",
+      "isAi": true,
+      "revId": "6ab37be3ef1ee066dfcc8071d81e559cfe43ef20",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "047fb0c7_f8bcd609",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 49,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:02Z",
+      "side": 1,
+      "message": "In native GN, `RunCopy` (src/gn/functions_target.cc) is an `ExecutedBlockFunction` rather than calling `ExecuteGenericTarget`, so direct `copy(...)` calls do not run `FillTargetBlockScope` (they keep an enclosing template\u0027s `target_name` and skip `set_defaults(\"copy\")`; only `target(\"copy\", ...)` calls `ExecuteGenericTarget`). If the goal is matching native `copy()` as the commit message states, exclude `types::OutputType::Copy` here too and assert `target_name \u003d\u003d \"outer\"` at functions_unittest.cc:1190; otherwise, update the commit message and this comment to document the intentional divergence from native `RunCopy`.",
+      "isAi": true,
+      "revId": "6ab37be3ef1ee066dfcc8071d81e559cfe43ef20",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0625db52_baf50766",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 2
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:02Z",
+      "side": 1,
+      "message": "Nit: Stray reformat of lines added in https://gn-review.googlesource.com/c/gn/+/30580 (here and line 80); fold into 30580 so this CL does not touch session.rs.",
+      "isAi": true,
+      "revId": "6ab37be3ef1ee066dfcc8071d81e559cfe43ef20",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

@@ -152,63 +152,19 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
             starlark::values::FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(
                 rule,
             )?;
-        let disallow = |t, reason| Err(Error::RuleCannotBeCalled(t, reason).into());
-        let output_type = match target_type {
-            None => "noop",
-            // We technically *can* call many more rules from starlark.
-            // But whether it's a good idea is another question, and adding to an
-            // allowlist is much easier than removing what was previously allowed.
-            Some(
-                t @ (OutputType::Group
-                | OutputType::Executable
-                | OutputType::SharedLibrary
-                | OutputType::StaticLibrary
-                | OutputType::SourceSet
-                | OutputType::RustLibrary
-                | OutputType::RustProcMacro
-                | OutputType::Config),
-            ) => t.into(),
-            Some(t @ OutputType::Copy) => {
-                return disallow(
-                    t,
-                    "Use a custom starlark rule, but also consider whether you really need this. Providers mostly make this redundant",
-                );
-            },
-            Some(t @ OutputType::Action) => {
-                return disallow(t, "Use a custom starlark rule with ctx.actions.run instead");
-            },
-            Some(t @ OutputType::ActionForeach) => {
-                return disallow(
-                    t,
-                    "Use a custom starlark rule calling ctx.actions.run per input instead",
-                );
-            },
-            Some(t @ OutputType::GeneratedFile) => {
-                return disallow(
-                    t,
-                    "Prefer creating a custom starlark rule that calls ctx.actions.write",
-                );
-            },
-            Some(t @ (OutputType::CreateBundle | OutputType::BundleData)) => {
-                return disallow(
-                    t,
-                    "Bundles are redundant in starlark. Use providers instead",
-                );
-            },
-            Some(other) => {
-                return disallow(
-                    other,
-                    "Unclear what the use case is for calling this from starlark; if you want it, file a bug and describe your use case",
-                );
-            },
-        };
         let (mut err_ptr, origin) = match &self.kind {
             EvalContextKind::Macro { err, origin, .. } => (*err, *origin),
             _ => return Err(Error::RequiresMacro.into()),
         };
         // Safety: err_ptr is valid and pinned for evaluation duration.
         let err_pin = unsafe { std::pin::Pin::new_unchecked(err_ptr.as_mut()) };
-        let item_ptr = crate::bridge::create_item(scope, origin, target_name, output_type, err_pin);
+        let item_ptr = crate::bridge::create_item(
+            scope,
+            origin,
+            target_name,
+            target_type.map_or("noop", Into::into),
+            err_pin,
+        );
         // Safety: err_ptr is valid for evaluation duration.
         unsafe { err_ptr.as_ref() }.into_result()?;
         let mut item_non_null =

@@ -24,6 +24,10 @@ pub enum Error {
     ParentMustBeARule,
     #[error("Rule '{0}' cannot be used as a parent rule")]
     InvalidParentRule(OutputType),
+    #[error("Rule '{0}' cannot be called from Starlark")]
+    RuleCannotBeCalledFromStarlark(String),
+    #[error("Rule '{0}' cannot be called from Starlark: {1}")]
+    RuleCannotBeCalledFromStarlarkWithReason(String, &'static str),
     #[error("Attribute '{0}' is reserved")]
     ReservedAttribute(String),
     #[error("Rule does not have a parent rule")]

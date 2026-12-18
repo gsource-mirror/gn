@@ -43,6 +43,7 @@ pub struct Rule<'v, C: EvalContextAttrExt + 'static> {
     pub(crate) implementation: Value<'v>,
     pub(crate) parent: Option<ValueTyped<'v, Self>>,
     pub(crate) provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
+    callable_from_starlark: bool,
     pub(crate) _phantom: PhantomData<C>,
 }
 
@@ -88,6 +89,52 @@ fn merge_attrs<'v>(
     Ok(merged)
 }
 
+fn check_callable_from_starlark(
+    name: Option<&str>,
+    output_type: Option<OutputType>,
+) -> Result<(), crate::Error> {
+    let Some(output_type) = output_type else {
+        return Ok(());
+    };
+    let disallow = |reason| {
+        Err(crate::Error::RuleCannotBeCalledFromStarlarkWithReason(
+            name.unwrap_or_else(|| output_type.into()).to_owned(),
+            reason,
+        ))
+    };
+    match output_type {
+        // We technically *can* call many more rules from starlark.
+        // But whether it's a good idea is another question, and adding to an
+        // allowlist is much easier than removing what was previously allowed.
+        OutputType::Group
+        | OutputType::Executable
+        | OutputType::SharedLibrary
+        | OutputType::StaticLibrary
+        | OutputType::SourceSet
+        | OutputType::RustLibrary
+        | OutputType::RustProcMacro
+        | OutputType::Config => Ok(()),
+        OutputType::Copy => disallow(
+            "Use a custom starlark rule, but also consider whether you really need this. \
+             Providers mostly make this redundant",
+        ),
+        OutputType::Action => disallow("Use a custom starlark rule with ctx.actions.run instead"),
+        OutputType::ActionForeach => {
+            disallow("Use a custom starlark rule calling ctx.actions.run per input instead")
+        },
+        OutputType::GeneratedFile => {
+            disallow("Prefer creating a custom starlark rule that calls ctx.actions.write")
+        },
+        OutputType::CreateBundle | OutputType::BundleData => {
+            disallow("Bundles are redundant in starlark. Use providers instead")
+        },
+        OutputType::LoadableModule | OutputType::Pool | OutputType::Toolchain => disallow(
+            "Unclear what the use case is for calling this from starlark; if you want it, file a \
+             bug and describe your use case",
+        ),
+    }
+}
+
 impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
     /// Creates a new `Rule` with the given attributes, implementation, and
     /// parent.
@@ -96,6 +143,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         parent: Option<ValueTyped<'v, Self>>,
         implementation: Value<'v>,
         mut provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
+        callable_from_starlark: Option<bool>,
         frozen_heap: &FrozenHeap<'fh>,
         edge: HeapEdge<'v, 'fh>,
     ) -> Result<Self, starlark::Error> {
@@ -125,6 +173,12 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         };
         uniquify_small_vec(&mut provides);
 
+        let callable_from_starlark = callable_from_starlark
+            .unwrap_or_else(|| parent.is_none_or(|p| p.as_ref().callable_from_starlark));
+        if callable_from_starlark {
+            check_callable_from_starlark(None, output_type)?;
+        }
+
         let schema = CtxAttrSchema::new(attrs, output_type, frozen_heap, edge);
         Ok(Self {
             schema,
@@ -133,6 +187,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             implementation,
             parent,
             provides,
+            callable_from_starlark,
             _phantom: PhantomData,
         })
     }
@@ -160,6 +215,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             implementation,
             parent: None,
             provides: Vec::new(),
+            callable_from_starlark: false,
             _phantom: PhantomData,
         }
     }
@@ -316,6 +372,10 @@ where
 
         // Rules can only be invoked in macro contexts.
         eval.context::<C>().require_macro()?;
+        if !self.callable_from_starlark {
+            check_callable_from_starlark(Some(name), self.output_type)?;
+            return Err(crate::Error::RuleCannotBeCalledFromStarlark(name.to_owned()).into());
+        }
 
         let me = Self::immortalize_me(me);
         let signature = HeapEdge::immortal().rebrand_ref(signature);
@@ -387,6 +447,7 @@ impl<'v, C: EvalContextAttrExt> Freeze<'v> for Rule<'v, C> {
             implementation: self.implementation.freeze(freezer)?,
             parent: self.parent.freeze(freezer)?,
             provides: self.provides.freeze(freezer)?,
+            callable_from_starlark: self.callable_from_starlark,
             _phantom: PhantomData,
         })
     }

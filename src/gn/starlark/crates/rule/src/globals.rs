@@ -87,6 +87,7 @@ macro_rules! register_rule_globals {
                         starlark::values::ValueTyped<'v, $crate::providers::ProviderType<'v>>,
                     >,
                 >,
+                #[starlark(require = named)] callable_from_starlark: Option<bool>,
                 eval: &mut starlark::eval::Evaluator<'v, '_, '_>,
             ) -> starlark::Result<starlark::values::Value<'v>> {
                 // Rules can only be created while loading scl files, not in macros or rule
@@ -106,6 +107,7 @@ macro_rules! register_rule_globals {
                         parent,
                         implementation,
                         provides,
+                        callable_from_starlark,
                         &heap,
                         edge,
                     )
@@ -224,6 +226,52 @@ rule(
 )
 "#,
             "Rule 'action' cannot be used as a parent rule",
+        );
+    }
+
+    #[test]
+    fn test_callable_from_starlark() {
+        let mut a = new_assert();
+        a.fail(
+            r#"
+load("//builtins:rules.scl", "action")
+action(name = "foo")
+"#,
+            "Rule 'action' cannot be called from Starlark: Use a custom starlark rule with \
+             ctx.actions.run instead",
+        );
+        a.module(
+            "rules.scl",
+            r#"
+load("//builtins:rules.scl", "executable")
+inherited_false = rule(implementation = None, parent = executable)
+opted_in = rule(implementation = None, parent = executable, callable_from_starlark = True)
+inherited_true = rule(implementation = None, parent = opted_in)
+opted_out = rule(implementation = None, callable_from_starlark = False)
+pure_default = rule(implementation = None)
+"#,
+        );
+        a.fail(
+            r#"
+load("rules.scl", "inherited_false")
+inherited_false(name = "a")
+"#,
+            "Rule 'inherited_false' cannot be called from Starlark",
+        );
+        a.fail(
+            r#"
+load("rules.scl", "opted_out")
+opted_out(name = "b")
+"#,
+            "Rule 'opted_out' cannot be called from Starlark",
+        );
+        a.pass(
+            r#"
+load("rules.scl", "inherited_true", "opted_in", "pure_default")
+opted_in(name = "c")
+inherited_true(name = "d")
+pure_default(name = "e")
+"#,
         );
     }
 }

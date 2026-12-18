@@ -6,6 +6,7 @@ def _static_library_impl(ctx):
 static_library = rule(
   implementation = _static_library_impl,
   parent = static_library,
+  callable_from_starlark = True,
   attrs = {
     "optional": attr.string(),
   }
@@ -17,6 +18,7 @@ def _shared_library_impl(ctx):
 custom_shared_library = rule(
   implementation = _shared_library_impl,
   parent = shared_library,
+  callable_from_starlark = True,
   attrs = {
     "optional": attr.string(),
     "mandatory": attr.string(mandatory = True)

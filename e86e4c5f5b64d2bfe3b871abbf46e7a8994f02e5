@@ -1,0 +1,58 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "602d0cdb_18b80df1",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:50Z",
+      "side": 1,
+      "message": "Nit: `_cc_binary \u003d rule(parent \u003d _executable)` omits `callable_from_starlark \u003d True` (and `implementation \u003d ...`), so calling `_cc_binary(**kwargs)` in `cc_binary` below would fail under this change.",
+      "isAi": true,
+      "revId": "e86e4c5f5b64d2bfe3b871abbf46e7a8994f02e5",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "04c31462_a6ab07d7",
+        "filename": "src/gn/starlark/crates/rule/src/errors.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 27,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:50Z",
+      "side": 1,
+      "message": "Nit: Removing the per-type `disallow` match in eval_context.rs drops the migration hints (such as telling `action` callers to use `ctx.actions.run` instead) in favor of this generic message. Is dropping those hints intentional?",
+      "isAi": true,
+      "revId": "e86e4c5f5b64d2bfe3b871abbf46e7a8994f02e5",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c032859b_57b41632",
+        "filename": "src/gn/starlark/crates/rule/src/rule.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 131,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T07:09:50Z",
+      "side": 1,
+      "message": "Once https://gn-review.googlesource.com/c/gn/+/30580 allows inheriting from `action`, `copy`, `generated_file`, and bundle types, any `.scl` author can still pass `callable_from_starlark \u003d True` on a wrapper rule. Is relying on review of `rule()` declarations (rather than an engine-level ban on those types) intentional?",
+      "isAi": true,
+      "revId": "e86e4c5f5b64d2bfe3b871abbf46e7a8994f02e5",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

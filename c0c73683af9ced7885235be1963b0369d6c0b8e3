@@ -1,0 +1,22 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7de35f8f_0925f64f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-18T06:44:44Z",
+      "side": 1,
+      "message": "Minor commit-message fix: `scope-\u003eGetValue(loop_var)` resolved to the one-argument `const` overload (`Scope::GetValue(std::string_view) const`), which leaves `Record::used` untouched, so it did not mark the outer `foo` as used. Passing `/*counts_as_used\u003d*/false` is still right to preserve that behavior, and `CheckForUnusedVars` is worth keeping to guard against regressing it. (Also, the second bullet applies on a non-empty list too if the loop body never reads `foo`.)",
+      "isAi": true,
+      "revId": "c0c73683af9ced7885235be1963b0369d6c0b8e3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

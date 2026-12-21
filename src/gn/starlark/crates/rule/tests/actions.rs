@@ -65,6 +65,16 @@ duplicate_declare_file(name = "duplicate_declare_file")
 already_generated(name = "already_generated")
 
 undeclared_output(name = "undeclared_output", src = "foo/file.cc")
+
+generated_file(
+    name = "write_if_changed",
+    files = {
+        "unchanged": "unchanged",
+        "same_len": "same_len",
+        "diff_len": "diff_len",
+        "perms": "perms",
+    },
+)
 "#,
     );
 
@@ -79,6 +89,18 @@ undeclared_output(name = "undeclared_output", src = "foo/file.cc")
                 &[
                     (Path::new("obj/write/declared.txt"), "//:write"),
                     (Path::new("obj/write/undeclared.txt"), "undeclared"),
+                ],
+            )),
+        ),
+        (
+            "write_if_changed",
+            Ok((
+                "phony/:write_if_changed_0",
+                &[
+                    (Path::new("obj/write_if_changed/unchanged"), "unchanged"),
+                    (Path::new("obj/write_if_changed/same_len"), "same_len"),
+                    (Path::new("obj/write_if_changed/diff_len"), "diff_len"),
+                    (Path::new("obj/write_if_changed/perms"), "perms"),
                 ],
             )),
         ),
@@ -112,6 +134,29 @@ undeclared_output(name = "undeclared_output", src = "foo/file.cc")
     ];
 
     let context = assert.context();
+    let old_time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+    let seed_file = |rel: &str, content: &str| {
+        let path = context.path_resolver.resolve(&File::intern(rel));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, content).unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(old_time)
+            .unwrap();
+        path
+    };
+    let unchanged_path = seed_file("obj/write_if_changed/unchanged", "unchanged");
+    let same_len_path = seed_file("obj/write_if_changed/same_len", "diff_len");
+    let diff_len_path = seed_file("obj/write_if_changed/diff_len", "short");
+    let perms_path = seed_file("obj/write_if_changed/perms", "perms");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&perms_path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
     for &(target_name, expected) in test_cases {
         let label = Label::new(PackageRef::root().to_owned(), target_name.to_owned());
         let target = context
@@ -155,6 +200,19 @@ undeclared_output(name = "undeclared_output", src = "foo/file.cc")
                 );
             },
         }
+    }
+
+    assert_eq!(std::fs::metadata(&unchanged_path).unwrap().modified().unwrap(), old_time);
+    assert!(std::fs::metadata(&same_len_path).unwrap().modified().unwrap() > old_time);
+    assert!(std::fs::metadata(&diff_len_path).unwrap().modified().unwrap() > old_time);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert!(std::fs::metadata(&perms_path).unwrap().modified().unwrap() > old_time);
+        assert_eq!(
+            std::fs::metadata(&perms_path).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
     }
 }
 

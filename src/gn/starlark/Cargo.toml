@@ -75,6 +75,11 @@ debug = false
 [profile.dev.build-override]
 opt-level = 3
 
+# Release optimizations with debug symbols for --no-strip builds.
+[profile.nostrip]
+inherits = "release"
+debug = true
+
 [workspace.lints.clippy]
 borrow_as_ptr = "warn"
 cast_lossless = "warn"

@@ -245,7 +245,8 @@ def WriteGenericNinja(path, static_libraries, executables,
   platform = target.platform
   # Generate integration tests using NinjaFile
   build_dir = os.path.dirname(path)
-  ninja = NinjaFile(target, REPO_ROOT, build_dir, debug=options.debug)
+  ninja = NinjaFile(target, REPO_ROOT, build_dir, debug=options.debug,
+                    no_strip=options.no_strip)
   args = args_list.gen_command_line_args(options)
 
   if args:

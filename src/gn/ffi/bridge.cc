@@ -10,6 +10,7 @@
 #include "gn/ffi/string_output_buffer.h"
 #include "gn/ffi/target.h"
 #include "gn/ffi/test_with_scope.h"
+#include "gn/ffi/trace.h"
 #include "gn/ffi/value.h"
 #include "gn/item.h"
 #include "gn/label.h"
@@ -22,6 +23,7 @@
 #include "gn/string_output_buffer.h"
 #include "gn/target.h"
 #include "gn/test_with_scope.h"
+#include "gn/trace.h"
 #include "gn/value.h"
 #include <algorithm>
 #include <array>
@@ -1084,6 +1086,7 @@ struct SliceAny;
 struct KeyValue;
 struct ParseNodePtr;
 enum class ValueType : ::std::uint8_t;
+using TraceItem = ::TraceItem;
 using Err = ::Err;
 using InputFile = ::InputFile;
 using OutputFile = ::OutputFile;
@@ -1230,6 +1233,21 @@ private:
 #endif // CXXBRIDGE1_STRUCT_OwnedFrozenValue
 
 extern "C" {
+bool cxxbridge1$196$TracingEnabled() noexcept {
+  bool (*TracingEnabled$)() = ::TracingEnabled;
+  return TracingEnabled$();
+}
+
+::TraceItem *cxxbridge1$196$NewTraceItem(::std::uint8_t trace_type, ::rust::Str name) noexcept {
+  ::std::unique_ptr<::TraceItem> (*NewTraceItem$)(::std::uint8_t, ::rust::Str) = ::NewTraceItem;
+  return NewTraceItem$(trace_type, name).release();
+}
+
+void cxxbridge1$196$FinishTraceItem(::TraceItem *item) noexcept {
+  void (*FinishTraceItem$)(::std::unique_ptr<::TraceItem>) = ::FinishTraceItem;
+  FinishTraceItem$(::std::unique_ptr<::TraceItem>(item));
+}
+
 void cxxbridge1$196$free_vector_buffer(::Any *ptr) noexcept {
   void (*free_vector_buffer$)(::Any *) = ::free_vector_buffer;
   free_vector_buffer$(ptr);
@@ -1695,6 +1713,8 @@ void cxxbridge1$196$FfiTarget$write_phonies(::FfiTarget const &self, ::StringOut
 void cxxbridge1$196$FfiTarget$write_ninja(::FfiTarget const &self, ::StringOutputBuffer &buffer, ::EscapingPlatform platform, ::Err &err) noexcept;
 
 bool cxxbridge1$196$FfiTarget$write_inputs(::FfiTarget const &self, ::std::vector<::OutputFile> const &outputs, bool has_inputs, ::StringOutputBuffer &buffer) noexcept;
+
+void cxxbridge1$196$write_trace_name(::StringOutputBuffer &out, ::std::uint8_t trace_type) noexcept;
 ::std::size_t cxxbridge1$196$Session$operator$sizeof() noexcept;
 ::std::size_t cxxbridge1$196$Session$operator$alignof() noexcept;
 
@@ -1753,6 +1773,10 @@ void FfiTarget::write_ninja(::StringOutputBuffer &buffer, ::EscapingPlatform pla
 
 bool FfiTarget::write_inputs(::std::vector<::OutputFile> const &outputs, bool has_inputs, ::StringOutputBuffer &buffer) const noexcept {
   return cxxbridge1$196$FfiTarget$write_inputs(*this, outputs, has_inputs, buffer);
+}
+
+void write_trace_name(::StringOutputBuffer &out, ::std::uint8_t trace_type) noexcept {
+  cxxbridge1$196$write_trace_name(out, trace_type);
 }
 
 ::std::size_t Session::layout::size() noexcept {
@@ -1814,6 +1838,25 @@ void OwnedFrozenValue::invoke(::Session const &session, ::std::vector<::Value> c
 }
 
 extern "C" {
+static_assert(::rust::detail::is_complete<::std::remove_extent<::TraceItem>::type>::value, "definition of `::TraceItem` is required");
+static_assert(sizeof(::std::unique_ptr<::TraceItem>) == sizeof(void *), "");
+static_assert(alignof(::std::unique_ptr<::TraceItem>) == alignof(void *), "");
+void cxxbridge1$unique_ptr$TraceItem$null(::std::unique_ptr<::TraceItem> *ptr) noexcept {
+  ::new (ptr) ::std::unique_ptr<::TraceItem>();
+}
+void cxxbridge1$unique_ptr$TraceItem$raw(::std::unique_ptr<::TraceItem> *ptr, ::std::unique_ptr<::TraceItem>::pointer raw) noexcept {
+  ::new (ptr) ::std::unique_ptr<::TraceItem>(raw);
+}
+::std::unique_ptr<::TraceItem>::element_type const *cxxbridge1$unique_ptr$TraceItem$get(::std::unique_ptr<::TraceItem> const &ptr) noexcept {
+  return ptr.get();
+}
+::std::unique_ptr<::TraceItem>::pointer cxxbridge1$unique_ptr$TraceItem$release(::std::unique_ptr<::TraceItem> &ptr) noexcept {
+  return ptr.release();
+}
+void cxxbridge1$unique_ptr$TraceItem$drop(::std::unique_ptr<::TraceItem> *ptr) noexcept {
+  ::rust::deleter_if<::rust::detail::is_complete<::TraceItem>::value>{}(ptr);
+}
+
 static_assert(::rust::detail::is_complete<::std::remove_extent<::Err>::type>::value, "definition of `::Err` is required");
 static_assert(sizeof(::std::unique_ptr<::Err>) == sizeof(void *), "");
 static_assert(alignof(::std::unique_ptr<::Err>) == alignof(void *), "");

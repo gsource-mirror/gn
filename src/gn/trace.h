@@ -5,8 +5,11 @@
 #ifndef TOOLS_GN_TRACE_H_
 #define TOOLS_GN_TRACE_H_
 
+#include <stdint.h>
+
 #include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include "util/ticks.h"
@@ -20,7 +23,7 @@ class FilePath;
 
 class TraceItem {
  public:
-  enum Type {
+  enum Type : uint8_t {
     TRACE_SETUP,
     TRACE_FILE_LOAD,
     TRACE_FILE_PARSE,
@@ -37,9 +40,10 @@ class TraceItem {
     TRACE_CHECK_HEADER,   // One file.
     TRACE_CHECK_HEADERS,  // All files.
     TRACE_WALK_METADATA,
+    // When adding new entries, also update MAX_CXX in trace.rs correspondingly.
   };
 
-  TraceItem(Type type, const std::string& name, std::thread::id thread_id);
+  TraceItem(Type type, std::string_view name, std::thread::id thread_id);
   ~TraceItem();
 
   Type type() const { return type_; }

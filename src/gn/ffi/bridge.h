@@ -11,6 +11,7 @@
 #include "gn/ffi/string_output_buffer.h"
 #include "gn/ffi/target.h"
 #include "gn/ffi/test_with_scope.h"
+#include "gn/ffi/trace.h"
 #include "gn/ffi/value.h"
 #include "gn/item.h"
 #include "gn/label.h"
@@ -23,6 +24,7 @@
 #include "gn/string_output_buffer.h"
 #include "gn/target.h"
 #include "gn/test_with_scope.h"
+#include "gn/trace.h"
 #include "gn/value.h"
 #include <algorithm>
 #include <array>
@@ -1007,6 +1009,7 @@ struct SliceAny;
 struct KeyValue;
 struct ParseNodePtr;
 enum class ValueType : ::std::uint8_t;
+using TraceItem = ::TraceItem;
 using Err = ::Err;
 using InputFile = ::InputFile;
 using OutputFile = ::OutputFile;
@@ -1155,6 +1158,8 @@ private:
 void drop_ffi_target(::FfiTarget *ptr) noexcept;
 
 ::rust::Str execute_rule_impl(::Item const &item, ::Session const &session, ::Err &err) noexcept;
+
+void write_trace_name(::StringOutputBuffer &out, ::std::uint8_t trace_type) noexcept;
 
 #ifdef __clang__
 #pragma clang diagnostic pop

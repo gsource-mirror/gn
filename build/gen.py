@@ -813,6 +813,7 @@ def WriteGNNinja(path, platform, host, options, args_list):
               'src/gn/ffi/scope.cc',
               'src/gn/ffi/source_file.cc',
               'src/gn/ffi/target.cc',
+              'src/gn/ffi/trace.cc',
               'src/gn/ffi/value.cc',
               'src/gn/ffi/session.cc',
               'src/gn/filesystem_utils.cc',

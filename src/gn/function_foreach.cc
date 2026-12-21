@@ -83,7 +83,8 @@ Value RunForEach(Scope* scope,
 
   // If the loop variable was previously defined in this scope, save it so we
   // can put it back after the loop is done.
-  const Value* old_loop_value_ptr = scope->GetValue(loop_var);
+  const Value* old_loop_value_ptr = scope->GetMutableValue(
+      loop_var, Scope::SEARCH_CURRENT, /*counts_as_used=*/false);
   Value old_loop_value;
   if (old_loop_value_ptr)
     old_loop_value = *old_loop_value_ptr;

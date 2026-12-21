@@ -67,6 +67,7 @@
     *   [range: Returns a list of integers from 0 to N - 1.](#func_range)
     *   [read_file: Read a file into a variable.](#func_read_file)
     *   [rebase_path: Rebase a file or directory to another location.](#func_rebase_path)
+    *   [scope_keys: Returns a sorted list of a scope's variable names.](#func_scope_keys)
     *   [set_default_toolchain: Sets the default toolchain name.](#func_set_default_toolchain)
     *   [set_defaults: Set default values for a target type.](#func_set_defaults)
     *   [split_list: Splits a list into N different sub-lists.](#func_split_list)
@@ -77,6 +78,7 @@
     *   [template: Define a template rule.](#func_template)
     *   [tool: Specify arguments to a toolchain tool.](#func_tool)
     *   [toolchain: Defines a toolchain.](#func_toolchain)
+    *   [type: Returns a string describing the type of a value.](#func_type)
     *   [write_file: Write a file to disk.](#func_write_file)
 *   [Built-in predefined variables](#predefined_variables)
     *   [current_cpu: [string] The processor architecture of the current toolchain.](#var_current_cpu)
@@ -2345,9 +2347,9 @@
   This target type allows you to create an object file that is (and can only
   be) loaded and unloaded at runtime.
 
-  A loadable module will be specified on the linker line for targets listing
-  the loadable module in its "deps". If you don't want this (if you don't need
-  to dynamically load the library at runtime), then you should use a
+  A loadable module will not be specified on the linker line for targets
+  listing the loadable module in its "deps". If you don't want this (if you
+  don't need to dynamically load the library at runtime), then you should use a
   "shared_library" target type instead.
 ```
 
@@ -3671,6 +3673,31 @@
     ] + rebase_path(sources, root_build_dir)
   }
 ```
+### <a name="func_scope_keys"></a>**scope_keys**: Returns a sorted list of a scope's variable names.&nbsp;[Back to Top](#gn-reference)
+
+```
+  scope_keys(scope)
+
+  Returns a list of strings containing the names of all variables defined
+  directly in the given scope, sorted in lexicographical order. Variables
+  inherited from enclosing scopes are not included.
+
+  Enumerating keys does not mark the variables inside the scope as used.
+```
+
+#### **Examples**
+
+```
+  s = {
+    b = 2
+    a = 1
+  }
+  scope_keys(s)  # [ "a", "b" ]
+
+  foreach(key, scope_keys(s)) {
+    print("$key = ${s[key]}")
+  }
+```
 ### <a name="func_set_default_toolchain"></a>**set_default_toolchain**: Sets the default toolchain name.&nbsp;[Back to Top](#gn-reference)
 
 ```
@@ -4844,6 +4871,39 @@
         ...
       }
     }
+```
+### <a name="func_type"></a>**type**: Returns a string describing the type of a value.&nbsp;[Back to Top](#gn-reference)
+
+```
+  type(value)
+
+  Returns the type name of the given value as a string. Possible return
+  values are:
+    "boolean"
+    "integer"
+    "string"
+    "list"
+    "scope"
+```
+
+#### **Examples**
+
+```
+  type(true)      # "boolean"
+  type(42)        # "integer"
+  type("hello")   # "string"
+  type([ 1, 2 ])  # "list"
+  type({ a = 1 }) # "scope"
+
+  # Distinguishing a simple string from a detailed scope argument:
+  if (type(invoker.config) == "string") {
+    config_name = invoker.config
+  } else if (type(invoker.config) == "scope") {
+    config = invoker.config
+    config_name = config.name
+  } else {
+    assert(false, "config must be a string or a scope")
+  }
 ```
 ### <a name="func_write_file"></a>**write_file**: Write a file to disk.&nbsp;[Back to Top](#gn-reference)
 

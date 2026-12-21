@@ -1679,6 +1679,7 @@ struct FunctionInfoInitializer {
     INSERT_FUNCTION(Range, false)
     INSERT_FUNCTION(ReadFile, false)
     INSERT_FUNCTION(RebasePath, false)
+    INSERT_FUNCTION(ScopeKeys, false)
     INSERT_FUNCTION(SetDefaults, false)
     INSERT_FUNCTION(SetDefaultToolchain, false)
     INSERT_FUNCTION(SplitList, false)
@@ -1689,6 +1690,7 @@ struct FunctionInfoInitializer {
     INSERT_FUNCTION(Template, false)
     INSERT_FUNCTION(Tool, false)
     INSERT_FUNCTION(Toolchain, false)
+    INSERT_FUNCTION(Type, false)
     INSERT_FUNCTION(WriteFile, false)
 
 #undef INSERT_FUNCTION

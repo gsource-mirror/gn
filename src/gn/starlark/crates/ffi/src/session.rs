@@ -149,6 +149,7 @@ impl Session {
     }
 
     pub(crate) fn load(&'static self, label: LabelRef<'_>) -> starlark::Result<FrozenModule> {
+        let _trace = crate::scoped_trace!(crate::TraceType::StarlarkLoad, "{label}");
         self.loader
             .load(label, &self.path_resolver, &self.globals, &|pkg| {
                 // Safety: The package reference is guaranteed to live as long as the

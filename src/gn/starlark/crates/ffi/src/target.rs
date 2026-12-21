@@ -142,6 +142,11 @@ pub fn execute_rule_impl(
     session: &'static crate::Session,
     err: std::pin::Pin<&mut crate::bridge::Err>,
 ) -> &'static str {
+    let _trace = crate::scoped_trace!(
+        crate::TraceType::StarlarkRuleImpl,
+        "{}",
+        item.label().as_ref()
+    );
     let target_ref = TargetRef::new(item);
     let res = rule::run(&target_ref, |t| {
         crate::eval_context::EvalContext::new_rule_impl(session, *t)

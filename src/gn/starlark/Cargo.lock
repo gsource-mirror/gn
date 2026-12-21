@@ -802,6 +802,7 @@ dependencies = [
  "rule",
  "starlark",
  "starlark_derive",
+ "strum",
  "testutils",
  "thiserror",
  "types",

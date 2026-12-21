@@ -17,6 +17,7 @@
 #include "base/json/string_escape.h"
 #include "base/logging.h"
 #include "base/strings/stringprintf.h"
+#include "gn/ffi/bridge.h"
 #include "gn/filesystem_utils.h"
 #include "gn/label.h"
 #include "gn/string_output_buffer.h"
@@ -122,7 +123,7 @@ void SummarizeScriptExecs(std::vector<const TraceItem*>& execs,
 }  // namespace
 
 TraceItem::TraceItem(Type type,
-                     const std::string& name,
+                     std::string_view name,
                      std::thread::id thread_id)
     : type_(type), name_(name), thread_id_(thread_id) {}
 
@@ -222,6 +223,8 @@ std::string SummarizeTraces() {
       case TraceItem::TRACE_ON_RESOLVED:
       case TraceItem::TRACE_WALK_METADATA:
         break;  // Ignore these for the summary.
+      default:
+        break;
     }
   }
 
@@ -334,6 +337,9 @@ void SaveTraces(const base::FilePath& file_name) {
         break;
       case TraceItem::TRACE_WALK_METADATA:
         out << "\"walk_metadata\"";
+        break;
+      default:
+        write_trace_name(out, static_cast<uint8_t>(item.type()));
         break;
     }
 

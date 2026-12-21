@@ -78,10 +78,11 @@ class Rule(DummyRule):
 
 class NinjaFile:
 
-  def __init__(self, target, source_root, out_dir, debug=False):
+  def __init__(self, target, source_root, out_dir, debug=False, no_strip=False):
     self.target = target
     self.platform = target.platform
     self.debug = debug
+    self.no_strip = no_strip
     self.out_dir = pathlib.Path(out_dir).resolve()
     # source_root is relative to out_dir
     self.source_root = pathlib.Path(os.path.relpath(source_root, self.out_dir))
@@ -145,7 +146,7 @@ class NinjaFile:
             '$target_type $out $cargo_out_dir "$cxx" "$cxxflags" "$ldflags" $target_triple "$ld" "$ar"'
             ' "$cargo" build --color=always --target=$target_triple'
             ' --manifest-path=$manifest_path $cargo_target_dir $cargo_flags'
-            + ('' if self.debug else ' --release'),
+            + ('' if self.debug else f' --profile={self.rust_profile}'),
         ),
         description='CARGO build $out',
         inputs=[run_cargo_script],
@@ -163,7 +164,7 @@ class NinjaFile:
             '$target_type $out $cargo_out_dir "$cxx" "$cxxflags" "$ldflags" $target_triple "$ld" "$ar"'
             ' "$cargo" clippy --color=always --target=$target_triple'
             ' --manifest-path=$manifest_path $cargo_target_dir $cargo_flags'
-            + ('' if self.debug else ' --release')
+            + ('' if self.debug else f' --profile={self.rust_profile}')
             + ' -- $clippy_flags',
         ),
         description='CARGO clippy $out',
@@ -181,7 +182,11 @@ class NinjaFile:
 
   @property
   def rust_profile(self):
-    return 'debug' if self.debug else 'release'
+    if self.debug:
+      return 'debug'
+    if self.no_strip:
+      return 'nostrip'
+    return 'release'
 
   def CargoLibTarget(
       self, name, *, crate_dir, target_dir, cargo_flags='', **kwargs

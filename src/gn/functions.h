@@ -386,6 +386,14 @@ Value RunRustProcMacro(Scope* scope,
                        BlockNode* block,
                        Err* err);
 
+extern const char kScopeKeys[];
+extern const char kScopeKeys_HelpShort[];
+extern const char kScopeKeys_Help[];
+Value RunScopeKeys(Scope* scope,
+                   const FunctionCallNode* function,
+                   const ListNode* args_list,
+                   Err* err);
+
 extern const char kSetDefaults[];
 extern const char kSetDefaults_HelpShort[];
 extern const char kSetDefaults_Help[];
@@ -473,6 +481,14 @@ Value RunToolchain(Scope* scope,
                    const std::vector<Value>& args,
                    BlockNode* block,
                    Err* err);
+
+extern const char kType[];
+extern const char kType_HelpShort[];
+extern const char kType_Help[];
+Value RunType(Scope* scope,
+              const FunctionCallNode* function,
+              const std::vector<Value>& args,
+              Err* err);
 
 extern const char kWriteFile[];
 extern const char kWriteFile_HelpShort[];

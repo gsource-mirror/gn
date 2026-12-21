@@ -228,6 +228,7 @@ macro_rules! impl_actions_methods {
                 eval: &mut starlark::eval::Evaluator<'v, '_, '_>,
             ) -> starlark::Result<starlark::values::none::NoneType> {
                 let _ = this;
+                use $crate::anyhow::Context as _;
                 use $crate::types::{EvalContext as _, EvaluatorContextExt as _};
                 let ctx = eval.context::<$ctx_type>();
                 ctx.require_rule_impl()?
@@ -235,25 +236,36 @@ macro_rules! impl_actions_methods {
                     .generates_file(output)?;
 
                 let path = ctx.path_resolver().resolve(output);
-                if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent).map_err(starlark::Error::new_other)?;
+                let content = content.as_bytes();
+                let meta = std::fs::metadata(&path).ok();
+                let up_to_date = meta
+                    .as_ref()
+                    .filter(|m| m.len() == content.len() as u64)
+                    .and_then(|_| std::fs::read(&path).ok())
+                    .is_some_and(|b| b == content);
+                if !up_to_date {
+                    if let Some(parent) = path.parent() {
+                        std::fs::create_dir_all(parent)
+                            .with_context(|| format!("Failed to create directory {}", parent.display()))?;
+                    }
+                    std::fs::write(&path, content)
+                        .with_context(|| format!("Failed to write {}", path.display()))?;
                 }
-
-                std::fs::write(&path, content).map_err(starlark::Error::new_other)?;
 
                 // On Windows, executability is determined by file extension,
                 // so no permission bits need to be modified.
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    // On unix, std::fs::write preserves existing permissions.
-                    // So in case the user changed the is_executable flag, we need to set the
-                    // permissions explicitly every single time.
-                    std::fs::set_permissions(
-                        &path,
-                        std::fs::Permissions::from_mode(if is_executable { 0o755 } else { 0o644 }),
-                    )
-                    .map_err(starlark::Error::new_other)?;
+                    let desired_mode = if is_executable { 0o755 } else { 0o644 };
+                    // Only chmod when the mode differs so unchanged files keep their mtime/ctime.
+                    if meta.is_none_or(|m| m.permissions().mode() & 0o777 != desired_mode) {
+                        std::fs::set_permissions(
+                            &path,
+                            std::fs::Permissions::from_mode(desired_mode),
+                        )
+                        .with_context(|| format!("Failed to set permissions on {}", path.display()))?;
+                    }
                 }
 
                 Ok(starlark::values::none::NoneType)

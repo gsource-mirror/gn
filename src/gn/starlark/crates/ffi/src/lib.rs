@@ -35,6 +35,7 @@ mod string_output_buffer;
 mod target;
 mod target_ref;
 mod test_with_scope;
+pub mod trace;
 mod value;
 
 pub use bridge::{
@@ -49,4 +50,5 @@ pub use string_output_buffer::StringOutputBuffer;
 pub use target::Target;
 pub use target_ref::TargetRef;
 pub use test_with_scope::TestWithScope;
+pub use trace::TraceType;
 pub use types::{Cursor, Writable};

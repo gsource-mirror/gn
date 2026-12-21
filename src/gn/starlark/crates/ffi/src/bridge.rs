@@ -15,6 +15,7 @@ use types::EvaluatorContextExt as _;
 use crate::{
     session::Session,
     target::{Target, drop_ffi_target, execute_rule_impl},
+    trace::write_trace_name,
 };
 
 pub struct OwnedFrozenValue(pub starlark::values::OwnedFrozen<starlark::values::Value<'static>>);
@@ -47,6 +48,11 @@ impl OwnedFrozenValue {
         origin: ParseNodePtr,
         err: std::pin::Pin<&mut Err>,
     ) {
+        let _trace = crate::scoped_trace!(
+            crate::TraceType::StarlarkInvoke,
+            "{}",
+            self.0.as_ref().value()
+        );
         // Safety: The Scope reference is valid and non-null for the duration of the
         // invocation.
         let scope_ptr = unsafe { std::ptr::NonNull::new_unchecked(scope.get_unchecked_mut()) };
@@ -166,6 +172,7 @@ mod dummy {
         include!("gn/ffi/string_output_buffer.h");
         include!("gn/ffi/target.h");
         include!("gn/ffi/test_with_scope.h");
+        include!("gn/ffi/trace.h");
         include!("gn/ffi/value.h");
         include!("gn/item.h");
         include!("gn/label.h");
@@ -178,7 +185,13 @@ mod dummy {
         include!("gn/string_output_buffer.h");
         include!("gn/target.h");
         include!("gn/test_with_scope.h");
+        include!("gn/trace.h");
         include!("gn/value.h");
+
+        type TraceItem;
+        fn TracingEnabled() -> bool;
+        fn NewTraceItem(trace_type: u8, name: &str) -> UniquePtr<TraceItem>;
+        fn FinishTraceItem(item: UniquePtr<TraceItem>);
 
         pub unsafe fn free_vector_buffer(ptr: *mut Any);
 
@@ -433,6 +446,8 @@ mod dummy {
             has_inputs: bool,
             buffer: Pin<&mut StringOutputBuffer>,
         ) -> bool;
+
+        fn write_trace_name(out: Pin<&mut StringOutputBuffer>, trace_type: u8);
 
         type Session;
 

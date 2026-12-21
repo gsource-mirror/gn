@@ -1390,3 +1390,118 @@ config("builtin") {}
     EXPECT_FALSE(base::PathExists(build_path.AppendASCII(absent))) << absent;
   }
 }
+
+// Verifies that async Starlark resolution (`STATE_RESOLVING`) handles a mutual
+// validation cycle and makes worker-computed `dependency_output_alias` visible
+// to dependents.
+TEST(GenCommandTest, AsyncStarlarkRuleValidationCycle) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+load("//builtins:rules.scl", _group = "group")
+
+TagInfo = provider(fields = ["tag"])
+
+def _impl(ctx):
+    tag = ",".join([d[TagInfo].tag for d in ctx.attr.deps] + [ctx.label.name])
+    out = ctx.actions.declare_file(ctx.label.name + ".tag")
+    ctx.actions.write(output = out, content = tag)
+    return [DefaultInfo(files = depset([out])), TagInfo(tag = tag)]
+
+tagged = rule(implementation = _impl, parent = _group)
+)scl");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
+load(":rules.scl", "tagged")
+
+toolchain("toolchain") {
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+
+tagged("primary") {
+  validations = [ ":validator" ]
+}
+
+tagged("validator") {
+  deps = [ ":primary" ]
+}
+)gn");
+
+  base::FilePath build_path = in_path.Append(FILE_PATH_LITERAL("out"));
+  base::test::ScopedCommandLine global_cmdline;
+  base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+  cmdline->AppendSwitchPath(switches::kRoot, in_path);
+  cmdline->AppendSwitch(switches::kQuiet);
+  MsgLoop msg_loop;
+  ASSERT_EQ(0, commands::RunGen({FilePathToUTF8(build_path)}));
+
+  EXPECT_EQ("primary,validator",
+            ReadFile(build_path.AppendASCII("obj/validator/validator.tag")));
+  std::string toolchain_ninja =
+      ReadFile(build_path.AppendASCII("toolchain.ninja"));
+  EXPECT_TRUE(toolchain_ninja.contains("|@ obj/validator/validator.tag"))
+      << toolchain_ninja;
+}
+
+// Verifies that failures during both async Starlark rule execution and
+// post-resolution target checks propagate without deadlocking the scheduler.
+TEST(GenCommandTest, AsyncStarlarkRuleErrors) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+load("//builtins:rules.scl", _group = "group")
+
+def _ok(ctx):
+    return []
+
+def _fail(ctx):
+    fail("boom")
+
+ok_rule = rule(implementation = _ok, parent = _group)
+fail_rule = rule(implementation = _fail, parent = _group)
+)scl");
+
+  auto run_gen = [&](const char* out_dir, std::string_view build_gn) {
+    WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")),
+              std::string(R"gn(
+toolchain("toolchain") {
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+)gn") + std::string(build_gn));
+    base::test::ScopedCommandLine global_cmdline;
+    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+    cmdline->AppendSwitchPath(switches::kRoot, in_path);
+    cmdline->AppendSwitch(switches::kQuiet);
+    MsgLoop msg_loop;
+    ScopedBufferedOutput buffered_out;
+    EXPECT_NE(0, commands::RunGen(
+                     {FilePathToUTF8(in_path.AppendASCII(out_dir))}));
+    std::string output;
+    for (const auto& item : buffered_out.GetItems())
+      output += item.output;
+    return output;
+  };
+
+  std::string rule_err = run_gen("out_rule_err", R"gn(
+load(":rules.scl", "fail_rule")
+fail_rule("bad") {}
+)gn");
+  EXPECT_TRUE(rule_err.contains("boom")) << rule_err;
+
+  std::string check_err = run_gen("out_check_err", R"gn(
+load(":rules.scl", "ok_rule")
+ok_rule("dep") {
+  testonly = true
+}
+ok_rule("consumer") {
+  deps = [ ":dep" ]
+}
+)gn");
+  EXPECT_TRUE(check_err.contains("Test-only dependency not allowed."))
+      << check_err;
+}

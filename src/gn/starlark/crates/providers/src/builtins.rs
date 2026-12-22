@@ -14,6 +14,7 @@ use crate::{ProviderId, ProviderInstance, ProviderType};
 pub(crate) const DEFAULT_INFO_ID: ProviderId = ProviderId::builtin(1);
 pub(crate) const INPUTS_INFO_ID: ProviderId = ProviderId::builtin(2);
 pub(crate) const SUBSTITUTIONS_INFO_ID: ProviderId = ProviderId::builtin(3);
+pub(crate) const SELECTABLE_INFO_ID: ProviderId = ProviderId::builtin(4);
 
 /// Holds the global built-in provider types and default instances created at
 /// initialization time.
@@ -39,6 +40,8 @@ pub(crate) const SUBSTITUTIONS_INFO_ID: ProviderId = ProviderId::builtin(3);
 ///   ```
 ///   * Adds "starlark_foo = --foo path/to/foo" to the ninja file
 ///   * Adding command = "... {{starlark:foo}}" to your GN tool will allow you to use this in GN.
+/// * SelectableInfo(matched=bool)
+///   * Marks a target as usable as a `select()` condition key.
 pub struct BuiltinProviders(OwnedFrozen<BuiltinProvidersInternal<'static>>);
 
 #[derive(ProvidesStaticType)]
@@ -152,14 +155,22 @@ pub fn builtin_providers_module() -> FrozenModule {
                 &[("substitutions", Required)],
             );
 
+            let selectable = ProviderType::new_builtin(
+                SELECTABLE_INFO_ID,
+                "SelectableInfo",
+                &[("matched", Required)],
+            );
+
             let inputs_value = heap.alloc(inputs);
             let substitutions_value = heap.alloc(substitutions);
+            let selectable_value = heap.alloc(selectable);
 
             module.set("GnInputsInfo", edge.rebrand(inputs_value.to_value()));
             module.set(
                 "GnSubstitutionsInfo",
                 edge.rebrand(substitutions_value.to_value()),
             );
+            module.set("SelectableInfo", edge.rebrand(selectable_value.to_value()));
         });
 
         module

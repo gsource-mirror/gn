@@ -198,6 +198,13 @@ impl TargetRef for FakeTargetRef {
             .get()
             .is_some_and(|evaluated| evaluated.by_ref(|e| e.providers.contains(id)))
     }
+
+    fn selectable_matched(&self) -> Option<bool> {
+        self.get()
+            .evaluated
+            .get()
+            .and_then(|evaluated| evaluated.by_ref(|e| e.providers.selectable_matched))
+    }
 }
 
 impl attr::TargetAttrExt for FakeTargetRef {

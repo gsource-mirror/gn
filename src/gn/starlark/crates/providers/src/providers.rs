@@ -48,6 +48,10 @@ pub struct Providers<'v> {
     /// blocks to expand variables and flags dynamically.
     pub substitutions: Vec<(String, ArgsList<'v>)>,
 
+    /// Whether this target matched as a `select()` condition, parsed from
+    /// `SelectableInfo`.
+    pub selectable_matched: Option<bool>,
+
     /// All provider instances mapped by their ProviderType's ProviderId.
     providers: SmallMap<ProviderId, Value<'v>>,
 }
@@ -85,6 +89,7 @@ impl<'v> UnpackValue<'v> for Providers<'v> {
         let mut outputs_phony = None;
         let mut inputs_phony = Vec::new();
         let mut substitutions = Vec::new();
+        let mut selectable_matched = None;
 
         for item in list.iter() {
             let instance = <&ProviderInstance>::unpack_value_err(item)?;
@@ -151,6 +156,15 @@ impl<'v> UnpackValue<'v> for Providers<'v> {
                     // Sort for deterministic ordering in the ninja file.
                     substitutions.sort_by(|(a, _), (b, _)| a.cmp(b));
                 },
+                crate::builtins::SELECTABLE_INFO_ID => {
+                    let matched = instance.values[0].unwrap();
+                    let Some(b) = matched.unpack_bool() else {
+                        return Err(
+                            Error::SelectableInfoMatchedMustBeBool(matched.to_repr()).into()
+                        );
+                    };
+                    selectable_matched = Some(b);
+                },
                 _ => {},
             }
         }
@@ -159,6 +173,7 @@ impl<'v> UnpackValue<'v> for Providers<'v> {
             outputs_phony,
             inputs_phony,
             substitutions,
+            selectable_matched,
             providers: value_map,
         }))
     }
@@ -186,6 +201,7 @@ mod tests {
                 "GnSubstitutionsInfo",
                 module.get("GnSubstitutionsInfo").unwrap(),
             );
+            builder.set("SelectableInfo", module.get("SelectableInfo").unwrap());
         });
         a
     }
@@ -330,5 +346,26 @@ mod tests {
             r#"[GnSubstitutionsInfo(substitutions = struct(key = [123]))]"#,
             r#"Expected `list[Args | str]`, but got `list (repr: [123])`"#,
         );
+
+        assert_unpack_fails(
+            &mut a,
+            r#"[SelectableInfo(matched = "yes")]"#,
+            r#"SelectableInfo.matched must be a bool, got "yes""#,
+        );
+    }
+
+    #[test]
+    fn test_selectable_info_unpacking() {
+        let mut a = new_assert();
+
+        a.pass("[SelectableInfo(matched = True)]").by_ref(|val| {
+            let p = Providers::unpack_value_err(*val).unwrap();
+            assert_eq!(p.selectable_matched, Some(true));
+        });
+
+        a.pass("[SelectableInfo(matched = False)]").by_ref(|val| {
+            let p = Providers::unpack_value_err(*val).unwrap();
+            assert_eq!(p.selectable_matched, Some(false));
+        });
     }
 }

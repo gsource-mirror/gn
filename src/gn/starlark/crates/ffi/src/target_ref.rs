@@ -348,6 +348,10 @@ impl types::TargetRef for TargetRef {
     fn has_provider(&self, id: &providers::ProviderType<'_>) -> bool {
         self.evaluated().by_ref(|e| e.providers.contains(id))
     }
+
+    fn selectable_matched(&self) -> Option<bool> {
+        self.evaluated().by_ref(|e| e.providers.selectable_matched)
+    }
 }
 
 impl attr::TargetAttrExt for TargetRef {

@@ -43,4 +43,8 @@ pub trait TargetRef:
 
     /// Returns `true` if this target provides the given provider type.
     fn has_provider(&self, id: &Self::ProviderType<'_>) -> bool;
+
+    /// Returns `Some(matched)` if this target provides `SelectableInfo`, or
+    /// `None` otherwise.
+    fn selectable_matched(&self) -> Option<bool>;
 }

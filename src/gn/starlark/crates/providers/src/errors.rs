@@ -39,6 +39,8 @@ pub(crate) enum Error {
     GnInputsInfoValuesMustBeFileDepset(String),
     #[error("GnSubstitutionsInfo.substitutions must be a struct, got {0}")]
     GnSubstitutionsInfoSubstitutionsMustBeStruct(String),
+    #[error("SelectableInfo.matched must be a bool, got {0}")]
+    SelectableInfoMatchedMustBeBool(String),
 }
 
 impl From<Error> for starlark::values::FreezeError {

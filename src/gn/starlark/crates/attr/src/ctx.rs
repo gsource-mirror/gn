@@ -212,6 +212,7 @@ mod tests {
                         Some(val),
                         context.package.as_ref(),
                         &context.path_resolver,
+                        types::MacroOrigin::Gn,
                     )
                 })
                 .collect::<Result<_, _>>()?;

@@ -176,6 +176,7 @@ impl<'v> AttrSchema<'v> {
                     v,
                     package,
                     path_resolver,
+                    types::MacroOrigin::Starlark,
                 )?)
             },
             (true, Some(_)) => {

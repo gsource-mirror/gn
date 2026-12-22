@@ -245,9 +245,10 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         value_opt: Option<Value<'_>>,
         package: &types::PackageRef,
         path_resolver: &types::PathResolver,
+        macro_origin: types::MacroOrigin,
     ) -> starlark::Result<Attr> {
         let (rule_name, _) = self.once_named.get().ok_or(crate::Error::RuleMustBeNamed)?;
-        Attr::create(schema, value_opt, package, path_resolver).map_err(|err| {
+        Attr::create(schema, value_opt, package, path_resolver, macro_origin).map_err(|err| {
             if let starlark::ErrorKind::Other(anyhow_err) = err.kind()
                 && anyhow_err
                     .downcast_ref::<attr::Error>()
@@ -303,7 +304,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         context: &C,
         heap: &Heap<'_>,
     ) -> starlark::Result<()> {
-        context.require_macro()?;
+        let (_, macro_origin) = context.require_macro()?;
         let _ = self.once_named.get().ok_or(crate::Error::RuleMustBeNamed)?;
         let me = Self::immortalize_me(me);
         let package = context.current_package();
@@ -315,7 +316,14 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             .iter()
             .map(|(name, schema)| {
                 let value_opt = scope.as_mut().get(name, heap);
-                self.create_attr(name, schema, value_opt, package, path_resolver)
+                self.create_attr(
+                    name,
+                    schema,
+                    value_opt,
+                    package,
+                    path_resolver,
+                    macro_origin,
+                )
             })
             .collect::<Result<Vec<_>, _>>()?;
 
@@ -468,7 +476,14 @@ where
                 .iter()
                 .map(|(name, schema)| {
                     let value_opt: Option<Value<'v>> = param_parser.next_opt()?;
-                    self.create_attr(name, schema, value_opt, package, path_resolver)
+                    self.create_attr(
+                        name,
+                        schema,
+                        value_opt,
+                        package,
+                        path_resolver,
+                        macro_origin,
+                    )
                 })
                 .collect::<Result<Vec<_>, _>>()?;
 

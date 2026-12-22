@@ -87,9 +87,10 @@ impl Attr {
         value: Option<Value<'_>>,
         package: &PackageRef,
         path_resolver: &PathResolver,
+        macro_origin: types::MacroOrigin,
     ) -> starlark::Result<Self> {
         if let Some(value) = value {
-            Self::create_without_defaults(schema, value, package, path_resolver)
+            Self::create_without_defaults(schema, value, package, path_resolver, macro_origin)
         } else if let Some(default) = schema.default.as_ref() {
             // We already validated the default during attr schema creation.
             Ok(default.clone())
@@ -105,6 +106,7 @@ impl Attr {
         value: Value<'_>,
         package: &PackageRef,
         path_resolver: &PathResolver,
+        macro_origin: types::MacroOrigin,
     ) -> starlark::Result<Self> {
         let parse_label = |s: &str| -> starlark::Result<LabelOrFile> {
             crate::allow_files::parse_label_like(
@@ -112,6 +114,7 @@ impl Attr {
                 schema.file_matcher().unwrap_or(&AllowFiles::None),
                 package,
                 path_resolver,
+                macro_origin,
             )
         };
 
@@ -297,18 +300,34 @@ mod tests {
         starlark::values::Heap::temp(|heap| {
             // Test explicit true
             assert_eq!(
-                Attr::create(&schema, Some(heap.alloc(true)), pkg, &path_resolver,).unwrap(),
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc(true)),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .unwrap(),
                 Attr::Bool(true)
             );
 
             // Test default when value is None
             assert_eq!(
-                Attr::create(&schema, None, pkg, &path_resolver).unwrap(),
+                Attr::create(&schema, None, pkg, &path_resolver, types::MacroOrigin::Gn).unwrap(),
                 Attr::Bool(false)
             );
 
             // Test non-boolean value fails
-            assert!(Attr::create(&schema, Some(heap.alloc(42)), pkg, &path_resolver,).is_err());
+            assert!(
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc(42)),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .is_err()
+            );
         });
     }
 
@@ -330,7 +349,14 @@ mod tests {
         starlark::values::Heap::temp(|heap| {
             // Test parsing a label ":bar"
             assert_eq!(
-                Attr::create(&schema, Some(heap.alloc(":bar")), pkg, &path_resolver,).unwrap(),
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc(":bar")),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .unwrap(),
                 Attr::Label(Some(LabelOrFile::Label(Label::new(
                     PackageRef::new("//foo").unwrap().to_owned(),
                     "bar".to_owned(),
@@ -339,11 +365,27 @@ mod tests {
 
             // Test that a file string fails because files are not allowed
             assert!(
-                Attr::create(&schema, Some(heap.alloc("file.cc")), pkg, &path_resolver,).is_err()
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc("file.cc")),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .is_err()
             );
 
             // Test that passing None to a mandatory label fails
-            assert!(Attr::create(&schema, Some(Value::new_none()), pkg, &path_resolver).is_err());
+            assert!(
+                Attr::create(
+                    &schema,
+                    Some(Value::new_none()),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .is_err()
+            );
         });
     }
 
@@ -366,18 +408,39 @@ mod tests {
             // Test a valid file "file.cc" (exists in testdata/foo/file.cc)
             let (file, pkg_range) = path_resolver.existing_source_file(pkg, "file.cc").unwrap();
             assert_eq!(
-                Attr::create(&schema, Some(heap.alloc("file.cc")), pkg, &path_resolver,).unwrap(),
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc("file.cc")),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .unwrap(),
                 Attr::Label(Some(LabelOrFile::File(FileTarget::new(file, pkg_range))))
             );
 
             // Test an invalid file "file.h" (extension not in allowed list)
             assert!(
-                Attr::create(&schema, Some(heap.alloc("file.h")), pkg, &path_resolver,).is_err()
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc("file.h")),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .is_err()
             );
 
             // Test that a label still resolves
             assert_eq!(
-                Attr::create(&schema, Some(heap.alloc(":bar")), pkg, &path_resolver,).unwrap(),
+                Attr::create(
+                    &schema,
+                    Some(heap.alloc(":bar")),
+                    pkg,
+                    &path_resolver,
+                    types::MacroOrigin::Gn,
+                )
+                .unwrap(),
                 Attr::Label(Some(LabelOrFile::Label(Label::new(
                     PackageRef::new("//foo").unwrap().to_owned(),
                     "bar".to_owned(),
@@ -415,6 +478,7 @@ mod tests {
                     Some(heap.alloc(vec![":bar", ":bar"])),
                     pkg,
                     &path_resolver,
+                    types::MacroOrigin::Gn,
                 )
                 .is_err()
             );
@@ -426,6 +490,7 @@ mod tests {
                     Some(heap.alloc(vec![":bar", "//foo:bar"])),
                     pkg,
                     &path_resolver,
+                    types::MacroOrigin::Gn,
                 )
                 .is_err()
             );
@@ -467,6 +532,7 @@ mod tests {
                     Some(heap.alloc(Dict::new(map))),
                     pkg,
                     &path_resolver,
+                    types::MacroOrigin::Gn,
                 )
                 .is_err()
             );

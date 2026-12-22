@@ -16,5 +16,5 @@
 //:pool
 //:sub_config:
   ConfigInfo(label = Label("//:sub_config"), configs = [], public_configs = [], cflags = ["--sub"], defines = [])
-//scl_only:scl_only
 //:first.txt
+//scl_only:scl_only

@@ -68,7 +68,7 @@ dependencies("dependencies") {
     ":pool",
     ":sub_config",
     "first.txt",
-    "//scl_only",
+    "//scl_only:scl_only",
   ]
 }
 

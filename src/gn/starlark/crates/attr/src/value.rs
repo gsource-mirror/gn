@@ -441,6 +441,7 @@ mod tests {
                 Some(starlark_val),
                 PackageRef::new("//foo").unwrap(),
                 &path_resolver,
+                types::MacroOrigin::Gn,
             )
             .unwrap();
 

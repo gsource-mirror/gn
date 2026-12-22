@@ -85,8 +85,10 @@ pub(crate) fn parse_label_like(
     allow_files: &AllowFiles,
     relative_to: &PackageRef,
     path_resolver: &PathResolver,
+    macro_origin: types::MacroOrigin,
 ) -> starlark::Result<LabelOrFile> {
-    let allow_shorthand = matches!(allow_files, AllowFiles::None);
+    let allow_shorthand = matches!(macro_origin, types::MacroOrigin::Starlark)
+        || matches!(allow_files, AllowFiles::None);
     Ok(
         if let Some(label) = Label::parse_maybe_label(s, relative_to, allow_shorthand)? {
             LabelOrFile::Label(label)
@@ -128,6 +130,7 @@ mod tests {
                     Some(heap.alloc(file)),
                     PackageRef::new("//allow_files").unwrap(),
                     &path_resolver,
+                    types::MacroOrigin::Gn,
                 )
                 .is_ok()
             };
@@ -168,6 +171,7 @@ mod tests {
                 Some(heap.alloc("../allow_files/file.cc")),
                 pkg,
                 &path_resolver,
+                types::MacroOrigin::Gn,
             )
             .unwrap_err()
             .to_string();
@@ -183,13 +187,41 @@ mod tests {
         let path_resolver = types::PathResolver::new_for_testing();
         let pkg = PackageRef::new("//pkg").unwrap();
 
-        let label_only = parse_label_like("//foo/bar", &AllowFiles::None, pkg, &path_resolver)
-            .expect("label-only attr should accept //foo/bar shorthand");
+        let label_only = parse_label_like(
+            "//foo/bar",
+            &AllowFiles::None,
+            pkg,
+            &path_resolver,
+            types::MacroOrigin::Gn,
+        )
+        .expect("label-only attr should accept //foo/bar shorthand");
         assert!(matches!(
             label_only,
             LabelOrFile::Label(ref l) if l.to_string() == "//foo/bar:bar"
         ));
 
-        assert!(parse_label_like("//foo/bar", &AllowFiles::All, pkg, &path_resolver).is_err());
+        assert!(
+            parse_label_like(
+                "//foo/bar",
+                &AllowFiles::All,
+                pkg,
+                &path_resolver,
+                types::MacroOrigin::Gn
+            )
+            .is_err()
+        );
+
+        let starlark_files = parse_label_like(
+            "//foo/bar",
+            &AllowFiles::All,
+            pkg,
+            &path_resolver,
+            types::MacroOrigin::Starlark,
+        )
+        .expect("Starlark should resolve //foo/bar to target even when allow_files is set");
+        assert!(matches!(
+            starlark_files,
+            LabelOrFile::Label(ref l) if l.to_string() == "//foo/bar:bar"
+        ));
     }
 }

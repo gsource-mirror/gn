@@ -18,6 +18,23 @@ pub enum MacroOrigin {
     Starlark,
 }
 
+/// Package-level defaults configured via `package(...)` in `BUILD.scl`.
+#[derive(Debug, Clone)]
+pub struct PackageConfig {
+    /// Default visibility patterns (in GN syntax) for targets in this package.
+    pub default_visibility: Option<Vec<String>>,
+    /// Default `testonly` flag for targets in this package.
+    pub default_testonly: bool,
+}
+
+impl PackageConfig {
+    /// Default empty `PackageConfig` (private visibility, `testonly = false`).
+    pub const DEFAULT: Self = Self {
+        default_visibility: None,
+        default_testonly: false,
+    };
+}
+
 /// The starlark Evaluator has an "extra" object that you can use to store
 /// whatever metadata you want, accessible to any custom functions you write
 /// in starlark.
@@ -62,6 +79,12 @@ pub trait EvalContext:
     fn require_rule_impl(
         &self,
     ) -> starlark::Result<&RefCell<CtxState<<Self::Session as Session>::TargetRef>>>;
+
+    /// Returns the package-level configuration set by `package(...)`, or
+    /// `PackageConfig::DEFAULT` if unset.
+    fn package_config(&self) -> &PackageConfig {
+        &PackageConfig::DEFAULT
+    }
 }
 
 /// Extension trait to add the methods `.context` and `.set_context` to the

@@ -14,7 +14,9 @@
 #include "gn/builder_record.h"
 #include "gn/commands.h"
 #include "gn/compatibility_level.h"
+#include "gn/ffi/session.h"
 #include "gn/filesystem_utils.h"
+#include "gn/scope_per_file_provider.h"
 #include "gn/switches.h"
 #include "gn/test_with_scheduler.h"
 #include "util/build_config.h"
@@ -1316,6 +1318,8 @@ phony_config = rule(
 )
 empty_config = rule(implementation = _empty_impl, parent = _config)
 )");
+  // //:consumer depends on //pkg:target across packages to verify BUILD.scl
+  // default private visibility.
   WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
 load(":config.scl", "action_config", "empty_config", "phony_config")
 
@@ -1411,6 +1415,8 @@ def _impl(ctx):
 
 tagged = rule(implementation = _impl, parent = _group)
 )scl");
+  // //:consumer depends on //pkg:target across packages to verify BUILD.scl
+  // default private visibility.
   WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
 load(":rules.scl", "tagged")
 
@@ -1503,4 +1509,103 @@ ok_rule("consumer") {
 )gn");
   EXPECT_TRUE(check_err.contains("Test-only dependency not allowed."))
       << check_err;
+}
+
+TEST(GenCommandTest, StarlarkPackageAndVisibility) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+def _ok(ctx):
+    return []
+
+ok_rule = rule(
+    implementation = _ok,
+    attrs = {"deps": attr.label_list()},
+)
+)scl");
+
+  // //:consumer depends on //pkg:target across packages to verify BUILD.scl
+  // default private visibility.
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
+toolchain("toolchain") {
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+
+group("consumer") {
+  deps = [ "//pkg:target" ]
+}
+)gn");
+
+  // Verify end-to-end cross-package visibility between //:consumer and
+  // //pkg:target.
+  base::CreateDirectory(in_path.Append(FILE_PATH_LITERAL("pkg")));
+  auto run_pkg_scl = [&](const char* out_dir, const char* pkg_scl,
+                         const char* expected_err) {
+    WriteFile(in_path.Append(FILE_PATH_LITERAL("pkg/BUILD.scl")), pkg_scl);
+    base::test::ScopedCommandLine global_cmdline;
+    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+    cmdline->AppendSwitchPath(switches::kRoot, in_path);
+    cmdline->AppendSwitch(switches::kQuiet);
+    MsgLoop msg_loop;
+    ScopedBufferedOutput buffered_out;
+    int exit_code =
+        commands::RunGen({FilePathToUTF8(in_path.AppendASCII(out_dir))});
+    std::string output;
+    for (const auto& item : buffered_out.GetItems())
+      output += item.output;
+    if (expected_err) {
+      EXPECT_NE(0, exit_code) << output;
+      EXPECT_TRUE(output.contains(expected_err)) << output;
+    } else {
+      EXPECT_EQ(0, exit_code) << output;
+    }
+  };
+
+  run_pkg_scl("out_twice", R"scl(
+load("//:rules.scl", "ok_rule")
+package(default_visibility = ["//visibility:public"])
+package(default_visibility = ["//visibility:private"])
+ok_rule(name = "target")
+)scl",
+              "package() can only be called once");
+
+  run_pkg_scl("out_after", R"scl(
+load("//:rules.scl", "ok_rule")
+ok_rule(name = "target")
+package(default_visibility = ["//visibility:public"])
+)scl",
+              "package() must be called before any rules");
+
+  // BUILD.scl targets default to private visibility ([":*"]) when neither
+  // visibility nor package(default_visibility = ...) is set.
+  run_pkg_scl("out_priv", R"scl(
+load("//:rules.scl", "ok_rule")
+ok_rule(name = "target")
+)scl",
+              "Dependency not allowed.");
+
+  // Positive visibility cases: package(default_visibility = ...) and explicit
+  // target visibility allow //:consumer to depend on //pkg:target.
+  run_pkg_scl("out_pkg_public", R"scl(
+load("//:rules.scl", "ok_rule")
+package(default_visibility = ["//visibility:public"])
+ok_rule(name = "target")
+)scl",
+              nullptr);
+
+  run_pkg_scl("out_pkg_root", R"scl(
+load("//:rules.scl", "ok_rule")
+package(default_visibility = ["//:__pkg__"])
+ok_rule(name = "target")
+)scl",
+              nullptr);
+
+  run_pkg_scl("out_target_public", R"scl(
+load("//:rules.scl", "ok_rule")
+ok_rule(name = "target", visibility = ["//visibility:public"])
+)scl",
+              nullptr);
 }

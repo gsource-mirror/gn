@@ -4,7 +4,6 @@
 
 load("//:dependencies.scl", "empty_rule")
 
-empty_rule(
-    name = "scl_only",
-    visibility = ["//visibility:public"],
-)
+package(default_visibility = ["//visibility:public"])
+
+empty_rule(name = "scl_only")

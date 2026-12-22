@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use attr::{Attr, LabelOrFile};
 use rule::Rule;
@@ -71,11 +71,20 @@ child_rule(
 "#,
     );
 
-    let mut unknown_attrs = HashMap::new();
-    unknown_attrs.insert(
-        "unknown".to_owned(),
-        starlark::const_frozen_string!("unknown").to_value(),
-    );
+    let assert_cxx_attrs = |target: &FakeTarget, extra: &[(&str, &str)]| {
+        assert_eq!(target.cxx_attrs.len(), 1 + extra.len());
+        assert_eq!(
+            target.cxx_attrs.get("visibility").map(|v| v.to_repr()),
+            Some("[\":*\"]".to_owned())
+        );
+        for (k, v) in extra {
+            assert_eq!(
+                target.cxx_attrs.get(*k).map(|v| v.to_repr()),
+                Some((*v).to_owned())
+            );
+        }
+        target.cxx_attrs.clone()
+    };
 
     let context = assert.context();
     let load = |name: &str| {
@@ -85,8 +94,9 @@ child_rule(
             .get_target(label.as_ref(), context.session.default_toolchain.as_ref())
     };
 
+    let shared_library = load("shared_library");
     assert_eq!(
-        *load("shared_library"),
+        *shared_library,
         FakeTarget {
             attrs: vec![
                 Attr::String("optional_val".to_owned()),
@@ -94,24 +104,26 @@ child_rule(
             ],
             output_type: Some(OutputType::SharedLibrary),
             rule: rule(&native, "custom_shared_library"),
-            cxx_attrs: unknown_attrs.clone(),
+            cxx_attrs: assert_cxx_attrs(&shared_library, &[("unknown", "\"unknown\"")]),
             ..FakeTarget::empty(&context.session, PackageRef::root(), "shared_library")
         }
     );
 
+    let static_library = load("static_library");
     assert_eq!(
-        *load("static_library"),
+        *static_library,
         FakeTarget {
             attrs: vec![Attr::String("optional_val".to_owned())],
             output_type: Some(OutputType::StaticLibrary),
             rule: rule(&native, "static_library"),
-            cxx_attrs: unknown_attrs.clone(),
+            cxx_attrs: assert_cxx_attrs(&static_library, &[("unknown", "\"unknown\"")]),
             ..FakeTarget::empty(&context.session, PackageRef::root(), "static_library")
         }
     );
 
+    let parent_defaulted = load("parent_defaulted");
     assert_eq!(
-        *load("parent_defaulted"),
+        *parent_defaulted,
         FakeTarget {
             attrs: vec![
                 Attr::String("p".to_owned()),
@@ -125,12 +137,14 @@ child_rule(
                 Label::new(PackageRef::root().to_owned(), "parent".to_owned()),
                 context.session.default_toolchain.clone(),
             )]),
+            cxx_attrs: assert_cxx_attrs(&parent_defaulted, &[]),
             ..FakeTarget::empty(&context.session, PackageRef::root(), "parent_defaulted")
         }
     );
 
+    let child_defaulted = load("child_defaulted");
     assert_eq!(
-        *load("child_defaulted"),
+        *child_defaulted,
         FakeTarget {
             attrs: vec![
                 Attr::String("p".to_owned()),
@@ -145,12 +159,14 @@ child_rule(
                 Label::new(PackageRef::root().to_owned(), "child".to_owned()),
                 context.session.default_toolchain.clone(),
             )]),
+            cxx_attrs: assert_cxx_attrs(&child_defaulted, &[]),
             ..FakeTarget::empty(&context.session, PackageRef::root(), "child_defaulted")
         }
     );
 
+    let child_override = load("child_override");
     assert_eq!(
-        *load("child_override"),
+        *child_override,
         FakeTarget {
             attrs: vec![
                 Attr::String("parent_val".to_owned()),
@@ -165,6 +181,7 @@ child_rule(
                 Label::new(PackageRef::root().to_owned(), "custom_val".to_owned()),
                 context.session.default_toolchain.clone(),
             )]),
+            cxx_attrs: assert_cxx_attrs(&child_override, &[]),
             ..FakeTarget::empty(&context.session, PackageRef::root(), "child_override")
         }
     );

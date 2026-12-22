@@ -56,6 +56,7 @@ impl Session {
         providers::globals::register_providers(&mut builder);
         depset::depset_globals!(&mut builder, crate::eval_context::EvalContext);
         rule::register_rule_globals!(&mut builder, crate::eval_context::EvalContext);
+        register_package_global(&mut builder);
 
         let mut loader: FileLoader = Default::default();
         let internal_rules = rule::register_builtin_rules::<crate::eval_context::EvalContext>();
@@ -270,5 +271,27 @@ impl TypesSession for Session {
             heap,
         );
         heap.alloc(vec![default_info])
+    }
+}
+
+#[starlark::starlark_module]
+fn register_package_global(builder: &mut starlark::environment::GlobalsBuilder) {
+    fn package<'v>(
+        #[starlark(require = named)] default_visibility: Option<
+            starlark::values::list::UnpackList<&'v str>,
+        >,
+        #[starlark(require = named)] default_testonly: Option<bool>,
+        eval: &mut starlark::eval::Evaluator<'v, '_, '_>,
+    ) -> starlark::Result<starlark::values::none::NoneType> {
+        use types::{EvaluatorContextExt as _, MacroOrigin, PackageConfig};
+        let default_visibility = default_visibility
+            .map(|vis| rule::rule::convert_visibility(vis.items, MacroOrigin::Starlark))
+            .transpose()?;
+        eval.context::<crate::eval_context::EvalContext>()
+            .set_package_config(PackageConfig {
+                default_visibility,
+                default_testonly: default_testonly.unwrap_or(false),
+            })?;
+        Ok(starlark::values::none::NoneType)
     }
 }

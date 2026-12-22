@@ -23,7 +23,7 @@ pub mod writable;
 pub use builtin_attr::BuiltinAttr;
 pub use ctx_state::{CtxState, Phony};
 pub(crate) use errors::Error;
-pub use eval_context::{CtxMethods, EvalContext, EvaluatorContextExt, MacroOrigin};
+pub use eval_context::{CtxMethods, EvalContext, EvaluatorContextExt, MacroOrigin, PackageConfig};
 pub use file::{File, intern_string};
 pub use label::Label;
 pub use label_ref::LabelRef;

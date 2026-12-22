@@ -2,11 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use std::{cell::RefCell, ptr::NonNull};
+use std::{
+    cell::{Cell, OnceCell, RefCell},
+    ptr::NonNull,
+};
 
 use allocative::Allocative;
 use starlark::values::ProvidesStaticType;
-use types::{CtxState, LabelRef, MacroOrigin, OutputType, PackageRef, PathResolver};
+use types::{CtxState, LabelRef, MacroOrigin, OutputType, PackageConfig, PackageRef, PathResolver};
 
 use crate::{Scope, TargetRef, errors::Error, target::Target};
 
@@ -17,6 +20,8 @@ enum EvalContextKind {
         origin: crate::bridge::ParseNodePtr,
         err: NonNull<crate::bridge::Err>,
         macro_origin: MacroOrigin,
+        target_created: Cell<bool>,
+        package_config: OnceCell<PackageConfig>,
     },
     RuleImpl {
         state: RefCell<CtxState<TargetRef>>,
@@ -70,6 +75,8 @@ impl EvalContext {
                 origin,
                 err,
                 macro_origin,
+                target_created: Cell::new(false),
+                package_config: OnceCell::new(),
             },
         }
     }
@@ -83,6 +90,24 @@ impl EvalContext {
                 state: RefCell::new(CtxState::new(target)),
             },
         }
+    }
+
+    pub fn set_package_config(&self, config: PackageConfig) -> starlark::Result<()> {
+        let EvalContextKind::Macro {
+            macro_origin: MacroOrigin::Starlark,
+            target_created,
+            package_config,
+            ..
+        } = &self.kind
+        else {
+            return Err(Error::PackageRequiresBuildScl.into());
+        };
+        if target_created.get() {
+            return Err(Error::PackageAfterRule.into());
+        }
+        package_config
+            .set(config)
+            .map_err(|_| Error::PackageCalledTwice.into())
     }
 }
 
@@ -151,6 +176,15 @@ impl types::EvalContext for EvalContext {
             _ => Err(Error::RequiresRuleImpl.into()),
         }
     }
+
+    fn package_config(&self) -> &PackageConfig {
+        match &self.kind {
+            EvalContextKind::Macro { package_config, .. } => {
+                package_config.get().unwrap_or(&PackageConfig::DEFAULT)
+            },
+            _ => &PackageConfig::DEFAULT,
+        }
+    }
 }
 
 impl attr::traits::EvalContextAttrExt for EvalContext {
@@ -168,7 +202,15 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
                 rule,
             )?;
         let (mut err_ptr, origin) = match &self.kind {
-            EvalContextKind::Macro { err, origin, .. } => (*err, *origin),
+            EvalContextKind::Macro {
+                err,
+                origin,
+                target_created,
+                ..
+            } => {
+                target_created.set(true);
+                (*err, *origin)
+            },
             _ => return Err(Error::RequiresMacro.into()),
         };
         // Safety: err_ptr is valid and pinned for evaluation duration.

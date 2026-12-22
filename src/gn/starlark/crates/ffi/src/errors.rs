@@ -23,6 +23,12 @@ pub(crate) enum Error {
     RuleRequiresTargetName,
     #[error("Unable to find provider {1} in target {0}")]
     MissingProvider(TargetRef, String),
+    #[error("package() can only be called in BUILD.scl files.")]
+    PackageRequiresBuildScl,
+    #[error("package() can only be called once per BUILD.scl file.")]
+    PackageCalledTwice,
+    #[error("package() must be called before any rules.")]
+    PackageAfterRule,
 }
 
 impl From<Error> for starlark::Error {

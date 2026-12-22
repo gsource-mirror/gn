@@ -13,7 +13,8 @@ use starlark::{
     eval::{Arguments, Evaluator, ParametersSpec, ParametersSpecParam},
     values::{
         AllocFrozenValue, AllocValue, Freeze, FreezeResult, Freezer, FrozenHeap, Heap, HeapEdge,
-        StarlarkValue, Trace, Value, ValueTyped, list::UnpackList, none::NoneOr,
+        StarlarkValue, Trace, Value, ValueTyped,
+        list::{AllocList, UnpackList},
     },
 };
 use starlark_derive::{NoSerialize, starlark_value};
@@ -332,6 +333,7 @@ pub(crate) fn build_signature(
             "visibility",
             ParametersSpecParam::Optional,
         )))
+        .chain(std::iter::once(("testonly", ParametersSpecParam::Optional)))
         .chain(
             schema
                 .attrs()
@@ -343,7 +345,8 @@ pub(crate) fn build_signature(
     ParametersSpec::new_parts(name, vec![], vec![], false, named_only, is_builtin)
 }
 
-fn convert_visibility(
+/// Converts Starlark visibility patterns to GN visibility patterns.
+pub fn convert_visibility(
     vis: Vec<&str>,
     macro_origin: types::MacroOrigin,
 ) -> starlark::Result<Vec<String>> {
@@ -428,15 +431,36 @@ where
 
         signature.parser(args, eval, |param_parser, eval| {
             let target_name: &str = param_parser.next()?;
-            let visibility: Option<Vec<&str>> = param_parser
-                .next_opt::<NoneOr<UnpackList<&str>>>()?
-                .and_then(NoneOr::into_option)
-                .map(|l| l.items);
 
             let context = eval.context::<C>();
             let (mut scope, macro_origin) = context.require_macro()?;
             let package = context.current_package();
             let path_resolver = context.path_resolver();
+
+            let visibility = param_parser
+                .next_opt::<UnpackList<&str>>()?
+                .map(|l| convert_visibility(l.items, macro_origin))
+                .transpose()?
+                .map(|v| eval.heap().alloc(AllocList(v)))
+                .or_else(|| match macro_origin {
+                    types::MacroOrigin::Starlark => {
+                        Some(match &context.package_config().default_visibility {
+                            Some(v) => eval.heap().alloc(AllocList(v.iter().map(String::as_str))),
+                            None => eval.heap().alloc(AllocList([":*"])),
+                        })
+                    },
+                    types::MacroOrigin::Gn => None,
+                })
+                .map(|v| ("visibility", v));
+
+            // Don't bother creating testonly = false in Starlark, only bother when it's true.
+            let testonly = param_parser
+                .next_opt::<bool>()?
+                .unwrap_or_else(|| match macro_origin {
+                    types::MacroOrigin::Starlark => context.package_config().default_testonly,
+                    types::MacroOrigin::Gn => false,
+                })
+                .then_some(("testonly", Value::new_bool(true)));
 
             let attrs = self
                 .schema
@@ -448,10 +472,6 @@ where
                 })
                 .collect::<Result<Vec<_>, _>>()?;
 
-            let visibility = visibility
-                .map(|v| convert_visibility(v, macro_origin))
-                .transpose()?
-                .map(|v| ("visibility", eval.heap().alloc(v)));
             let mut child_scope = if self.output_type.is_some() {
                 // Collect all the arguments we don't recognise and pass them to the native
                 // implementation.
@@ -460,10 +480,13 @@ where
                     kwargs
                         .iter()
                         .map(|(k, v)| (k.as_str(), *v))
-                        .chain(visibility),
+                        .chain(visibility)
+                        .chain(testonly),
                 )?
             } else {
-                scope.as_mut().copy_with(visibility.into_iter())?
+                scope
+                    .as_mut()
+                    .copy_with(visibility.into_iter().chain(testonly))?
             };
             self.finish_invoke(
                 me,

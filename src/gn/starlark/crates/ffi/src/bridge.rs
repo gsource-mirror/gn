@@ -38,6 +38,25 @@ impl OwnedFrozenValue {
         v1.equals(v2).unwrap_or(false)
     }
 
+    pub fn uses_target_block_scope(&self) -> bool {
+        self.0
+            .as_ref()
+            .value()
+            .downcast_ref::<rule::Rule<crate::eval_context::EvalContext>>()
+            .and_then(rule::Rule::output_type)
+            .is_some_and(|t| {
+                !matches!(
+                    t,
+                    // FillTargetBlockscope is called by ExecuteGenericTarget, which is called from
+                    // all GN Target types except Copy.
+                    types::OutputType::Config
+                        | types::OutputType::Pool
+                        | types::OutputType::Toolchain
+                        | types::OutputType::Copy
+                )
+            })
+    }
+
     pub fn invoke(
         &self,
         session: &'static Session,
@@ -61,8 +80,13 @@ impl OwnedFrozenValue {
         let mut err_ptr = unsafe { std::ptr::NonNull::new_unchecked(err.get_unchecked_mut()) };
         // Safety: The Scope pointer is valid and non-null.
         let settings = unsafe { scope_ptr.as_ref() }.settings();
-        let eval_context =
-            crate::eval_context::EvalContext::new_macro(session, scope_ptr, origin, err_ptr);
+        let eval_context = crate::eval_context::EvalContext::new_macro(
+            session,
+            scope_ptr,
+            origin,
+            err_ptr,
+            types::MacroOrigin::Gn,
+        );
         let res = (|| {
             let val = starlark::environment::Module::with_temp_heap(
                 |module| -> starlark::Result<Self> {
@@ -487,6 +511,7 @@ mod dummy {
         fn to_string(self: &OwnedFrozenValue) -> String;
         #[rust_name = "eq_cxx"]
         fn eq(self: &OwnedFrozenValue, other: &OwnedFrozenValue) -> bool;
+        fn uses_target_block_scope(self: &OwnedFrozenValue) -> bool;
         fn invoke(
             self: &OwnedFrozenValue,
             session: &'static Session,

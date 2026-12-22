@@ -46,6 +46,12 @@ class ParseNode;
 //    content is not final, meaning that its Item::OnResolved() method
 //    has not been called yet.
 //
+//  Resolving
+//    Only entered for items with non-built-in Starlark rules. Dependency
+//    pointers have been populated on the main thread while Item::OnResolved()
+//    (including Starlark rule execution) runs on a worker thread. Waiters
+//    are not notified of resolution until it transitions to Resolved.
+//
 //  Resolved
 //    The record's item's OnResolved() method has been called, and the
 //    item's state is now final and immutable.
@@ -154,6 +160,7 @@ class BuilderRecord {
   enum RecordState : unsigned char {
     STATE_INIT,
     STATE_DEFINED,
+    STATE_RESOLVING,
     STATE_RESOLVED,
     STATE_FINALIZED,
   };
@@ -221,8 +228,12 @@ class BuilderRecord {
     return state_ == STATE_DEFINED && unresolved_count_ == 0;
   }
 
+  // Change the record's state to Resolving while resolution executes
+  // asynchronously on a worker thread. This requires can_resolve() to be true.
+  void SetResolving();
+
   // Change the record's state to Resolved. This requires can_resolve()
-  // to be true.
+  // to be true, or the record to be in STATE_RESOLVING with no unresolved deps.
   void SetResolved();
 
   // Notify all dependents that the current record's item state
@@ -233,7 +244,10 @@ class BuilderRecord {
   template <typename UpdateDependent>
   bool NotifyDependentsOfStateChange(RecordState from_state,
                                      UpdateDependent update_dependent) {
-    if (from_state != state_) {
+    // Waiters only observe DEFINED, RESOLVED, and FINALIZED, so skip
+    // rescanning waiting_map_ when an already-defined item starts resolving.
+    if (from_state != state_ &&
+        !(from_state == STATE_DEFINED && state_ == STATE_RESOLVING)) {
       for (auto& [dependent, wait_info] : waiting_map_) {
         if (dependent->OnDepStateChange(this, from_state, state_, wait_info))
           if (!update_dependent(dependent))

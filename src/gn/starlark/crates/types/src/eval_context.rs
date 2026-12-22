@@ -6,6 +6,18 @@ use std::cell::RefCell;
 
 use crate::{CtxState, LabelRef, PackageRef, PathResolver, Scope, Session};
 
+/// Where a macro evaluation originated from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MacroOrigin {
+    /// Invoked (potentially transitively) from a BUILD.gn | *.gni file.
+    /// Eg. BUILD.gn -> gni template -> starlark macro -> starlark rule.
+    Gn,
+    /// Invoked from a Starlark (`BUILD.scl`) file.
+    /// This is called only when there is no BUILD.gn file involved in the
+    /// process.
+    Starlark,
+}
+
 /// The starlark Evaluator has an "extra" object that you can use to store
 /// whatever metadata you want, accessible to any custom functions you write
 /// in starlark.
@@ -40,7 +52,7 @@ pub trait EvalContext:
     /// `static_library` cannot be called inside rule evaluation).
     /// Returns the scope of the place the macro was called from.
     #[allow(clippy::mut_from_ref)]
-    fn require_macro(&self) -> starlark::Result<std::pin::Pin<&mut Self::Scope>>;
+    fn require_macro(&self) -> starlark::Result<(std::pin::Pin<&mut Self::Scope>, MacroOrigin)>;
 
     /// Asserts that the current evaluation context is a bzl file context.
     fn require_bzl(&self) -> starlark::Result<()>;

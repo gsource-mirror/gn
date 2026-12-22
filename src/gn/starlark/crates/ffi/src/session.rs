@@ -48,6 +48,7 @@ impl Session {
     /// Creates a new `Session`.
     pub fn from_resolver(path_resolver: PathResolver) -> Self {
         let mut builder = starlark::environment::GlobalsBuilder::extended_by(&[
+            starlark::environment::LibraryExtension::Json,
             starlark::environment::LibraryExtension::Print,
             starlark::environment::LibraryExtension::StructType,
         ]);
@@ -191,6 +192,7 @@ impl Session {
                             ptr: std::ptr::null(),
                         },
                         err_ptr,
+                        types::MacroOrigin::Starlark,
                     )
                 },
             )

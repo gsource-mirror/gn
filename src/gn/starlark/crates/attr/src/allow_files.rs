@@ -86,8 +86,9 @@ pub(crate) fn parse_label_like(
     relative_to: &PackageRef,
     path_resolver: &PathResolver,
 ) -> starlark::Result<LabelOrFile> {
+    let allow_shorthand = matches!(allow_files, AllowFiles::None);
     Ok(
-        if let Some(label) = Label::parse_maybe_label(s, relative_to)? {
+        if let Some(label) = Label::parse_maybe_label(s, relative_to, allow_shorthand)? {
             LabelOrFile::Label(label)
         } else {
             // It's a file.
@@ -175,5 +176,20 @@ mod tests {
                 "unexpected error: {err}"
             );
         });
+    }
+
+    #[test]
+    fn test_shorthand_label_only_for_label_attrs() {
+        let path_resolver = types::PathResolver::new_for_testing();
+        let pkg = PackageRef::new("//pkg").unwrap();
+
+        let label_only = parse_label_like("//foo/bar", &AllowFiles::None, pkg, &path_resolver)
+            .expect("label-only attr should accept //foo/bar shorthand");
+        assert!(matches!(
+            label_only,
+            LabelOrFile::Label(ref l) if l.to_string() == "//foo/bar:bar"
+        ));
+
+        assert!(parse_label_like("//foo/bar", &AllowFiles::All, pkg, &path_resolver).is_err());
     }
 }

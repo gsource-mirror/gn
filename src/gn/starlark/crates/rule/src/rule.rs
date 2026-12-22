@@ -13,7 +13,7 @@ use starlark::{
     eval::{Arguments, Evaluator, ParametersSpec, ParametersSpecParam},
     values::{
         AllocFrozenValue, AllocValue, Freeze, FreezeResult, Freezer, FrozenHeap, Heap, HeapEdge,
-        StarlarkValue, Trace, Value, ValueTyped,
+        StarlarkValue, Trace, Value, ValueTyped, list::UnpackList, none::NoneOr,
     },
 };
 use starlark_derive::{NoSerialize, starlark_value};
@@ -328,6 +328,10 @@ pub(crate) fn build_signature(
     is_builtin: bool,
 ) -> ParametersSpec<Value<'static>> {
     let named_only: Vec<_> = std::iter::once(("name", ParametersSpecParam::Required))
+        .chain(std::iter::once((
+            "visibility",
+            ParametersSpecParam::Optional,
+        )))
         .chain(
             schema
                 .attrs()
@@ -337,6 +341,50 @@ pub(crate) fn build_signature(
         .collect();
 
     ParametersSpec::new_parts(name, vec![], vec![], false, named_only, is_builtin)
+}
+
+fn convert_visibility(
+    vis: Vec<&str>,
+    macro_origin: types::MacroOrigin,
+) -> starlark::Result<Vec<String>> {
+    vis.into_iter()
+        .map(|s| {
+            if s.contains('*') {
+                return match macro_origin {
+                    types::MacroOrigin::Gn => Ok(s.to_owned()),
+                    types::MacroOrigin::Starlark => {
+                        Err(crate::Error::InvalidVisibilityWildcard(s.to_owned()).into())
+                    },
+                };
+            }
+            if s == "//visibility:public" {
+                return Ok("*".to_owned());
+            }
+            if s == "//visibility:private" {
+                return Ok(":*".to_owned());
+            }
+            if let Some(pkg) = s.strip_suffix(":__pkg__") {
+                return match pkg {
+                    "" => Ok(":*".to_owned()),
+                    _ => {
+                        types::PackageRef::new(pkg)?;
+                        Ok(format!("{pkg}:*"))
+                    },
+                };
+            }
+            if let Some(pkg) = s.strip_suffix(":__subpackages__") {
+                return match pkg {
+                    "" => Ok("./*".to_owned()),
+                    "//" => Ok("//*".to_owned()),
+                    _ => {
+                        types::PackageRef::new(pkg)?;
+                        Ok(format!("{pkg}/*"))
+                    },
+                };
+            }
+            Ok(s.to_owned())
+        })
+        .collect()
 }
 
 #[starlark_value(type = "rule")]
@@ -380,9 +428,13 @@ where
 
         signature.parser(args, eval, |param_parser, eval| {
             let target_name: &str = param_parser.next()?;
+            let visibility: Option<Vec<&str>> = param_parser
+                .next_opt::<NoneOr<UnpackList<&str>>>()?
+                .and_then(NoneOr::into_option)
+                .map(|l| l.items);
 
             let context = eval.context::<C>();
-            let mut scope = context.require_macro()?;
+            let (mut scope, macro_origin) = context.require_macro()?;
             let package = context.current_package();
             let path_resolver = context.path_resolver();
 
@@ -396,15 +448,22 @@ where
                 })
                 .collect::<Result<Vec<_>, _>>()?;
 
+            let visibility = visibility
+                .map(|v| convert_visibility(v, macro_origin))
+                .transpose()?
+                .map(|v| ("visibility", eval.heap().alloc(v)));
             let mut child_scope = if self.output_type.is_some() {
                 // Collect all the arguments we don't recognise and pass them to the native
                 // implementation.
                 let kwargs: SmallMap<String, Value<'v>> = param_parser.next()?;
-                scope
-                    .as_mut()
-                    .copy_with(kwargs.iter().map(|(k, v)| (k.as_str(), *v)))?
+                scope.as_mut().copy_with(
+                    kwargs
+                        .iter()
+                        .map(|(k, v)| (k.as_str(), *v))
+                        .chain(visibility),
+                )?
             } else {
-                scope.as_mut().copy_with(std::iter::empty())?
+                scope.as_mut().copy_with(visibility.into_iter())?
             };
             self.finish_invoke(
                 me,
@@ -472,5 +531,61 @@ impl<'v, C: EvalContextAttrExt> fmt::Display for Rule<'v, C> {
         } else {
             write!(f, "<anonymous rule>")
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_convert_visibility() {
+        assert_eq!(
+            convert_visibility(
+                vec![
+                    "//visibility:public",
+                    "//visibility:private",
+                    ":__pkg__",
+                    "//:__pkg__",
+                    "//foo/bar:__pkg__",
+                    ":__subpackages__",
+                    "//:__subpackages__",
+                    "//foo/bar:__subpackages__",
+                    "//foo/bar:baz",
+                    ":baz",
+                ],
+                types::MacroOrigin::Starlark,
+            )
+            .unwrap(),
+            vec![
+                "*",
+                ":*",
+                ":*",
+                "//:*",
+                "//foo/bar:*",
+                "./*",
+                "//*",
+                "//foo/bar/*",
+                "//foo/bar:baz",
+                ":baz",
+            ]
+        );
+
+        for invalid in ["*", ":*", "//foo:*", "//foo/*", "./*", "foo:__pkg__"] {
+            assert!(
+                convert_visibility(vec![invalid], types::MacroOrigin::Starlark).is_err(),
+                "expected invalid visibility: {invalid}"
+            );
+        }
+
+        // From GN, wildcards are allowed alongside Starlark visibility patterns.
+        assert_eq!(
+            convert_visibility(
+                vec!["*", "//foo:*", "//bar:__pkg__"],
+                types::MacroOrigin::Gn,
+            )
+            .unwrap(),
+            vec!["*", "//foo:*", "//bar:*"]
+        );
     }
 }

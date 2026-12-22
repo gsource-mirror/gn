@@ -47,6 +47,11 @@ pub enum Error {
         target: Label,
         provider: String,
     },
+    #[error(
+        "Invalid visibility pattern '{0}': '*' is not allowed in Starlark visibility; use \
+         __pkg__ or __subpackages__"
+    )]
+    InvalidVisibilityWildcard(String),
 }
 
 impl From<Error> for starlark::Error {

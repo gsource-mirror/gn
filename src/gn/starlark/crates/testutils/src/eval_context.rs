@@ -130,9 +130,12 @@ impl AttrEvalContext for FakeEvalContext {
     }
 
     #[allow(clippy::mut_from_ref)]
-    fn require_macro(&self) -> Result<std::pin::Pin<&mut FakeScope>> {
+    fn require_macro(&self) -> Result<(std::pin::Pin<&mut FakeScope>, types::MacroOrigin)> {
         // Safety: The Scope pointer is non-null and valid during macro evaluation.
-        Ok(std::pin::Pin::new(unsafe { &mut (*self.scope.get()) }))
+        Ok((
+            std::pin::Pin::new(unsafe { &mut (*self.scope.get()) }),
+            types::MacroOrigin::Starlark,
+        ))
     }
 
     fn require_bzl(&self) -> Result<()> {

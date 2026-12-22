@@ -6,7 +6,7 @@ use std::{cell::RefCell, ptr::NonNull};
 
 use allocative::Allocative;
 use starlark::values::ProvidesStaticType;
-use types::{CtxState, LabelRef, OutputType, PackageRef, PathResolver};
+use types::{CtxState, LabelRef, MacroOrigin, OutputType, PackageRef, PathResolver};
 
 use crate::{Scope, TargetRef, errors::Error, target::Target};
 
@@ -16,6 +16,7 @@ enum EvalContextKind {
         scope: NonNull<Scope>,
         origin: crate::bridge::ParseNodePtr,
         err: NonNull<crate::bridge::Err>,
+        macro_origin: MacroOrigin,
     },
     RuleImpl {
         state: RefCell<CtxState<TargetRef>>,
@@ -51,6 +52,7 @@ impl EvalContext {
         scope: NonNull<Scope>,
         origin: crate::bridge::ParseNodePtr,
         err: NonNull<crate::bridge::Err>,
+        macro_origin: MacroOrigin,
     ) -> Self {
         // Safety: The Scope pointer is valid and non-null for the duration of macro
         // evaluation.
@@ -63,7 +65,12 @@ impl EvalContext {
         Self {
             session,
             package,
-            kind: EvalContextKind::Macro { scope, origin, err },
+            kind: EvalContextKind::Macro {
+                scope,
+                origin,
+                err,
+                macro_origin,
+            },
         }
     }
 
@@ -114,12 +121,19 @@ impl types::EvalContext for EvalContext {
 
     // EvalContext uses interior mutability to provide access to the mutable scope.
     #[allow(clippy::mut_from_ref)]
-    fn require_macro(&self) -> starlark::Result<std::pin::Pin<&mut Self::Scope>> {
+    fn require_macro(&self) -> starlark::Result<(std::pin::Pin<&mut Self::Scope>, MacroOrigin)> {
         match &self.kind {
-            &EvalContextKind::Macro { mut scope, .. } => {
+            &EvalContextKind::Macro {
+                mut scope,
+                macro_origin,
+                ..
+            } => {
                 // Safety: The eval context is single-threaded, so we cannot have multiple
                 // references at the same time.
-                Ok(unsafe { std::pin::Pin::new_unchecked(scope.as_mut()) })
+                Ok((
+                    unsafe { std::pin::Pin::new_unchecked(scope.as_mut()) },
+                    macro_origin,
+                ))
             },
             _ => Err(Error::RequiresMacro.into()),
         }

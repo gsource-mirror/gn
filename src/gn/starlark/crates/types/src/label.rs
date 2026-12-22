@@ -105,9 +105,24 @@ impl Label {
     }
 
     /// Same as parse, but if it doesn't start with "//" or ":", returns None
-    /// instead of erroring out.
-    pub fn parse_maybe_label(s: &str, relative_to: &PackageRef) -> starlark::Result<Option<Self>> {
+    /// instead of erroring out. When `allow_shorthand` is true, `//foo/bar`
+    /// resolves to `//foo/bar:bar`.
+    pub fn parse_maybe_label(
+        s: &str,
+        relative_to: &PackageRef,
+        allow_shorthand: bool,
+    ) -> starlark::Result<Option<Self>> {
         Ok(if s.starts_with("//") {
+            if allow_shorthand
+                && !s.contains(':')
+                && let Some((_, name)) = s.rsplit_once('/')
+                && !name.is_empty()
+            {
+                return Ok(Some(Self {
+                    package: PackageRef::new(s)?.to_owned(),
+                    name: name.to_owned(),
+                }));
+            }
             Some(Self::parse_absolute(s)?)
         } else if s.starts_with(':') {
             Some(Self::parse_relative(s, relative_to)?)
@@ -198,6 +213,26 @@ mod tests {
         assert!(Label::parse("foo", current_pkg).is_err());
         assert!(Label::parse(":", current_pkg).is_err());
         assert!(Label::parse("//foo/bar:", current_pkg).is_err());
+    }
+
+    #[test]
+    fn test_shorthand_label_parsing() {
+        assert_eq!(
+            Label::parse_maybe_label("//foo/bar", PackageRef::root(), true)
+                .unwrap()
+                .unwrap()
+                .to_string(),
+            "//foo/bar:bar"
+        );
+        assert_eq!(
+            Label::parse_maybe_label("//foo", PackageRef::root(), true)
+                .unwrap()
+                .unwrap()
+                .to_string(),
+            "//foo:foo"
+        );
+        assert!(Label::parse_maybe_label("//foo/bar", PackageRef::root(), false).is_err());
+        assert!(Label::parse_maybe_label("//", PackageRef::root(), true).is_err());
     }
 
     #[test]

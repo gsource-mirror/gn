@@ -4,4 +4,7 @@
 
 load(":dependencies.scl", "empty_rule")
 
-empty_rule(name = "empty")
+empty_rule(
+    name = "empty",
+    visibility = ["//:__pkg__"],
+)

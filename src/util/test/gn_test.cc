@@ -24,6 +24,7 @@
 #include "gn/exec_process.h"
 #include "gn/standard_out.h"
 #include "gn/string_output_buffer.h"
+#include "gn/switches.h"
 #include "util/test/test.h"
 
 #if defined(OS_WIN)
@@ -205,6 +206,12 @@ struct ScopedEnableVTEscapeProcessing {
 
 int main(int argc, char** argv) {
   base::CommandLine::Init(argc, argv);
+  // Err::PrintToStdout tracks a process-wide error count across tests.
+  // If 20 different tests each output one error, and do assertions on the
+  // error message, then 10 of those error messages will be suppressed
+  // nondeterministically and the tests will fail.
+  base::CommandLine::ForCurrentProcess()->AppendSwitch(switches::kErrorLimit,
+                                                       "-1");
 
 #if defined(OS_WIN)
   ScopedEnableVTEscapeProcessing enable_vt_processing;

@@ -13,12 +13,14 @@
 #include "gn/config.h"
 #include "gn/deps_iterator.h"
 #include "gn/err.h"
+#include "gn/ffi/bridge.h"
 #include "gn/loader.h"
 #include "gn/pool.h"
 #include "gn/scheduler.h"
 #include "gn/settings.h"
 #include "gn/target.h"
 #include "gn/trace.h"
+#include "util/msg_loop.h"
 
 namespace {
 
@@ -579,11 +581,12 @@ void Builder::ScheduleItemLoadIfNecessary(BuilderRecord* record) {
 bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
   DCHECK(record->can_resolve() && !record->is_resolved());
 
-  if (!ResolveDeps(&record->item()->starlark_deps(), err))
+  Item* item = record->item();
+  if (!ResolveDeps(&item->starlark_deps(), err))
     return false;
 
   if (record->type() == BuilderRecord::ITEM_TARGET) {
-    Target* target = record->item()->AsTarget();
+    Target* target = item->AsTarget();
     // All deps must be resolved before OnResolved can be called.
     if (!ResolveDeps(&target->public_deps(), err) ||
         !ResolveDeps(&target->private_deps(), err) ||
@@ -597,31 +600,63 @@ bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
     if (target->output_type() == Target::GENERATED_FILE &&
         !ResolveValidationDeps(&target->walk_deps(), err))
       return false;
-
-    DEBUG_BUILDER_RECORD_LOG("BEGIN_RESOLVE %s\n",
-                             record->ToDebugString().c_str());
-
-    if (!target->OnResolvedWithoutChecks(err))
-      return false;
-
-    // Offload Target::RunChecksAfterResolution to a worker thread.
-    ScheduleBackgroundTargetChecks(record);
-    return CompleteItemResolution(record, err);
   } else if (record->type() == BuilderRecord::ITEM_CONFIG) {
-    Config* config = record->item()->AsConfig();
-    if (!ResolveConfigs(&config->configs(), err))
+    if (!ResolveConfigs(&item->AsConfig()->configs(), err))
       return false;
   } else if (record->type() == BuilderRecord::ITEM_TOOLCHAIN) {
-    Toolchain* toolchain = record->item()->AsToolchain();
-    if (!ResolveDeps(&toolchain->deps(), err))
-      return false;
-    if (!ResolvePools(toolchain, err))
+    Toolchain* toolchain = item->AsToolchain();
+    if (!ResolveDeps(&toolchain->deps(), err) || !ResolvePools(toolchain, err))
       return false;
   }
-  if (!record->item()->OnResolved(err))
+
+  DEBUG_BUILDER_RECORD_LOG("BEGIN_RESOLVE %s\n",
+                           record->ToDebugString().c_str());
+
+  if (!item->rust_target().is_builtin()) {
+    ScheduleAsyncResolution(record);
+    return true;
+  }
+
+  if (Target* target = item->AsTarget()) {
+    if (!target->OnResolvedWithoutChecks(err))
+      return false;
+    // Offload Target::RunChecksAfterResolution to a worker thread.
+    ScheduleBackgroundTargetChecks(record);
+  } else if (!item->OnResolved(err)) {
     return false;
+  }
 
   return CompleteItemResolution(record, err);
+}
+
+void Builder::ScheduleAsyncResolution(BuilderRecord* record) {
+  DCHECK(g_scheduler);
+  record->SetResolving();
+  // Keep work_count_ nonzero across both the worker task and the main-thread
+  // completion callback (matching ItemDefinedCallback in setup.cc).
+  g_scheduler->IncrementWorkCount();
+  g_scheduler->ScheduleWork([this, record]() {
+    Item* item = record->item();
+    Target* target = item->AsTarget();
+    Err err;
+    bool ok =
+        target ? target->OnResolvedWithoutChecks(&err) : item->OnResolved(&err);
+    if (!ok) {
+      g_scheduler->FailWithError(err);
+      g_scheduler->DecrementWorkCount();
+      return;
+    }
+    g_scheduler->task_runner()->PostTask([this, record]() {
+      Err err;
+      if (!CompleteItemResolution(record, &err) ||
+          !UpdateItem(record, BuilderRecord::STATE_RESOLVING, &err)) {
+        g_scheduler->FailWithError(err);
+      }
+      g_scheduler->DecrementWorkCount();
+    });
+    if (target && !target->RunChecksAfterResolution(&err))
+      g_scheduler->FailWithError(err);
+  });
 }
 
 void Builder::ScheduleBackgroundTargetChecks(BuilderRecord* record) {

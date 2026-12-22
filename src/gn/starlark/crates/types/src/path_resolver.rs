@@ -18,7 +18,7 @@ pub struct PathResolver {
     /// Path to the root source dir relative to the root_build_dir.
     /// *Must* end with a trailing slash.
     source_root_rel: String,
-    /// Cache mapping packages to whether their `BUILD.gn` exists on disk.
+    /// Cache mapping packages to whether their `BUILD.gn` or `BUILD.scl` exists on disk.
     package_exists_cache: RwLock<HashMap<Package, bool>>,
 }
 
@@ -46,8 +46,8 @@ impl PathResolver {
         )
     }
 
-    /// Returns `true` if `package` contains a `BUILD.gn` file on disk, caching
-    /// the result for future lookups.
+    /// Returns `true` if `package` contains a `BUILD.gn` or `BUILD.scl` file on disk,
+    /// caching the result for future lookups.
     fn package_exists(&self, package: &PackageRef) -> bool {
         if let Some(exists) = self
             .package_exists_cache
@@ -58,7 +58,8 @@ impl PathResolver {
         {
             return exists;
         }
-        let exists = self.absolute_path(package, "BUILD.gn").is_file();
+        let exists = self.absolute_path(package, "BUILD.gn").is_file()
+            || self.absolute_path(package, "BUILD.scl").is_file();
         self.package_exists_cache
             .write()
             .unwrap()
@@ -153,6 +154,8 @@ mod tests {
             "pkg/subpkg/BUILD.gn",
             "pkg/subpkg/direct.txt",
             "pkg/subpkg/nested/deep.txt",
+            "pkg/scl_subpkg/BUILD.scl",
+            "pkg/scl_subpkg/direct.txt",
             "root_subpkg/BUILD.gn",
             "root_subpkg/in_root_sub.txt",
         ] {
@@ -204,6 +207,7 @@ mod tests {
         existing_source_file(PackageRef::root(), "root_subpkg/in_root_sub.txt").unwrap_err();
         existing_source_file(pkg, "subpkg/direct.txt").unwrap_err();
         existing_source_file(pkg, "subpkg/nested/deep.txt").unwrap_err();
+        existing_source_file(pkg, "scl_subpkg/direct.txt").unwrap_err();
 
         // Reject unnormalized, absolute, directory, missing, and cross-subpackage paths.
         existing_source_file(pkg, "../other/file.cc").unwrap_err();

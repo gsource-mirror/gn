@@ -148,16 +148,53 @@ impl Session {
         }
     }
 
+    fn bzl_context(&'static self, pkg: &PackageRef) -> crate::eval_context::EvalContext {
+        // Safety: The package reference is guaranteed to live as long as the eval context.
+        crate::eval_context::EvalContext::new_bzl_file(self, unsafe { extend_lifetime(pkg) })
+    }
+
     pub(crate) fn load(&'static self, label: LabelRef<'_>) -> starlark::Result<FrozenModule> {
         let _trace = crate::scoped_trace!(crate::TraceType::StarlarkLoad, "{label}");
         self.loader
             .load(label, &self.path_resolver, &self.globals, &|pkg| {
-                // Safety: The package reference is guaranteed to live as long as the
-                // eval context.
-                crate::eval_context::EvalContext::new_bzl_file(self, unsafe {
-                    extend_lifetime(pkg)
-                })
+                self.bzl_context(pkg)
             })
+    }
+
+    /// Evaluates a `BUILD.scl` file in the given GN package scope.
+    pub fn eval_build_file(
+        &'static self,
+        package: &str,
+        filename: &str,
+        mut scope: Pin<&mut crate::bridge::Scope>,
+        mut err: Pin<&mut crate::bridge::Err>,
+    ) {
+        // Safety: `scope` and `err` are pinned for this single-threaded Starlark evaluation.
+        let scope_ptr = std::ptr::NonNull::from(unsafe { scope.as_mut().get_unchecked_mut() });
+        // Safety: see above.
+        let err_ptr = std::ptr::NonNull::from(unsafe { err.as_mut().get_unchecked_mut() });
+        err.as_mut().handle((|| -> starlark::Result<()> {
+            let package = PackageRef::new(package)?;
+            let _trace =
+                crate::scoped_trace!(crate::TraceType::StarlarkLoad, "{package}/{filename}");
+            self.loader.eval_build_file(
+                package,
+                filename,
+                &self.path_resolver,
+                &self.globals,
+                &|pkg| self.bzl_context(pkg),
+                |_| {
+                    crate::eval_context::EvalContext::new_macro(
+                        self,
+                        scope_ptr,
+                        crate::bridge::ParseNodePtr {
+                            ptr: std::ptr::null(),
+                        },
+                        err_ptr,
+                    )
+                },
+            )
+        })());
     }
 
     /// Loads a Starlark module and populates a scope with values by key.

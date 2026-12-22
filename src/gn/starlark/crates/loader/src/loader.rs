@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{HashMap, HashSet, hash_map::Entry},
     fs,
     pin::Pin,
     sync::{Arc, Condvar, Mutex, RwLock},
@@ -28,6 +28,14 @@ pub const BZL_FILE_DIALECT: Dialect = Dialect {
     enable_lambda: false,
     enable_load_reexport: false,
     ..Dialect::Standard
+};
+
+/// The Starlark compilation dialect used for `BUILD.scl` files.
+/// Matches Bazel BUILD files: disallows `def`, `lambda`, and top-level
+/// `if`/`for` statements.
+pub const BUILD_FILE_DIALECT: Dialect = Dialect {
+    enable_def: false,
+    ..BZL_FILE_DIALECT
 };
 
 enum FileStatus {
@@ -55,6 +63,7 @@ impl Default for FileStatus {
 #[derive(Default)]
 pub struct FileLoader {
     files: RwLock<HashMap<Label, Arc<Mutex<FileStatus>>>>,
+    build_files: RwLock<HashSet<Label>>,
     preloaded: Vec<Label>,
 }
 
@@ -148,6 +157,101 @@ impl FileLoader {
         self.set_complete(&file_status, result)
     }
 
+    fn parse_ast(
+        label: LabelRef<'_>,
+        dialect: &Dialect,
+        path_resolver: &PathResolver,
+    ) -> starlark::Result<AstModule> {
+        let absolute_path = path_resolver.absolute_path(label.package(), label.name());
+        let content =
+            fs::read_to_string(&absolute_path).map_err(|_| Error::ReadFailed(label.to_string()))?;
+        AstModule::parse(&label.to_string(), content, dialect)
+    }
+
+    fn load_deps<C: EvalContext, F: Fn(&PackageRef) -> C>(
+        &self,
+        ast: &AstModule,
+        package: &PackageRef,
+        file_status: Option<&Arc<Mutex<FileStatus>>>,
+        path_resolver: &PathResolver,
+        globals: &Globals,
+        make_eval_context: &F,
+    ) -> starlark::Result<Vec<(String, FrozenModule)>> {
+        ast.loads()
+            .into_iter()
+            .map(|load| {
+                let dep_label = types::Label::parse(load.module_id, package)?;
+                if let Some(status) = file_status
+                    && let Some(cycle) = self.find_cycle_path(status, &dep_label)
+                {
+                    return Err(Error::CycleDetected(
+                        cycle.into_iter().map(|l| l.to_string()).collect(),
+                    )
+                    .into());
+                }
+                let module = self.load(
+                    dep_label.as_ref(),
+                    path_resolver,
+                    globals,
+                    make_eval_context,
+                )?;
+                Ok((load.module_id.to_owned(), module))
+            })
+            .collect()
+    }
+
+    fn eval_with_deps<C: EvalContext, T>(
+        ast: AstModule,
+        deps: &[(String, FrozenModule)],
+        globals: &Globals,
+        context: &C,
+        finish: impl FnOnce(Module<'_>) -> starlark::Result<T>,
+    ) -> starlark::Result<T> {
+        let deps_map: SmallMap<&str, &FrozenModule> =
+            deps.iter().map(|(k, v)| (k.as_str(), v)).collect();
+        let loader = PreloadedLoader { modules: &deps_map };
+
+        Module::with_temp_heap(|module| {
+            {
+                let mut eval = Evaluator::new(&module);
+                eval.set_context(context);
+                eval.set_loader(&loader);
+                eval.eval_module(ast, globals)?;
+            }
+            finish(module)
+        })
+    }
+
+    /// Evaluates a `BUILD.scl` file in a macro context without caching it as a module.
+    pub fn eval_build_file<C: EvalContext, F: Fn(&PackageRef) -> C, M: FnOnce(&PackageRef) -> C>(
+        &self,
+        package: &PackageRef,
+        filename: &str,
+        path_resolver: &PathResolver,
+        globals: &Globals,
+        make_eval_context: &F,
+        make_macro_context: M,
+    ) -> starlark::Result<()> {
+        let label = Label::new(package.to_owned(), filename.to_owned());
+        self.build_files.write().unwrap().insert(label.clone());
+        let ast = Self::parse_ast(label.as_ref(), &BUILD_FILE_DIALECT, path_resolver)?;
+        let deps = self.load_deps(
+            &ast,
+            package,
+            None,
+            path_resolver,
+            globals,
+            make_eval_context,
+        )?;
+        Self::eval_with_deps(
+            ast,
+            &deps,
+            globals,
+            &make_macro_context(package),
+            |_| Ok(()),
+        )
+    }
+
     fn load_and_evaluate<'b, C: EvalContext, F: Fn(&PackageRef) -> C>(
         &self,
         label: LabelRef<'b>,
@@ -156,49 +260,22 @@ impl FileLoader {
         globals: &Globals,
         make_eval_context: &F,
     ) -> starlark::Result<FrozenModule> {
-        // Read and parse the file to get its dependencies.
-        let absolute_path = path_resolver.absolute_path(label.package(), label.name());
-        let content =
-            fs::read_to_string(&absolute_path).map_err(|_| Error::ReadFailed(label.to_string()))?;
-        let ast = AstModule::parse(&label.to_string(), content, &BZL_FILE_DIALECT)?;
-
-        let mut deps: Vec<(String, FrozenModule)> = Default::default();
-        if !ast.loads().is_empty() {
-            for load in ast.loads() {
-                let dep_label = types::Label::parse(load.module_id, label.package())?;
-                if let Some(cycle) = self.find_cycle_path(file_status, &dep_label) {
-                    return Err(Error::CycleDetected(
-                        cycle.into_iter().map(|l| l.to_string()).collect(),
-                    )
-                    .into());
-                }
-
-                deps.push((
-                    load.module_id.to_owned(),
-                    self.load(
-                        dep_label.as_ref(),
-                        path_resolver,
-                        globals,
-                        make_eval_context,
-                    )?,
-                ));
-            }
-        }
-
-        let deps_map: SmallMap<&str, &FrozenModule> =
-            deps.iter().map(|(k, v)| (k.as_str(), v)).collect();
-
-        let loader = PreloadedLoader { modules: &deps_map };
-        Module::with_temp_heap(|module| {
-            let extra = make_eval_context(label.package());
-            {
-                let mut eval = Evaluator::new(&module);
-                eval.set_context(&extra);
-                eval.set_loader(&loader);
-                eval.eval_module(ast, globals)?;
-            }
-            Ok(module.freeze_named(FrozenHeapName::user(label.to_string()))?)
-        })
+        let ast = Self::parse_ast(label, &BZL_FILE_DIALECT, path_resolver)?;
+        let deps = self.load_deps(
+            &ast,
+            label.package(),
+            Some(file_status),
+            path_resolver,
+            globals,
+            make_eval_context,
+        )?;
+        Self::eval_with_deps(
+            ast,
+            &deps,
+            globals,
+            &make_eval_context(label.package()),
+            |module| Ok(module.freeze_named(FrozenHeapName::user(label.to_string()))?),
+        )
     }
 
     fn find_cycle_path(
@@ -243,9 +320,11 @@ impl FileLoader {
     /// Returns a list of all labels explicitly loaded by the loader
     pub fn loaded(&self) -> Vec<Label> {
         let files = self.files.read().unwrap();
+        let build_files = self.build_files.read().unwrap();
         files
             .keys()
             .filter(|k| !self.preloaded.contains(k))
+            .chain(build_files.iter())
             .cloned()
             .collect()
     }

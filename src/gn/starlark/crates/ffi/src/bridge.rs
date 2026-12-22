@@ -458,6 +458,14 @@ mod dummy {
         #[Self = "Session"]
         fn new_for_testing() -> Box<Session>;
 
+        fn eval_build_file(
+            self: &'static Session,
+            package: &str,
+            filename: &str,
+            scope: Pin<&mut Scope>,
+            err: Pin<&mut Err>,
+        );
+
         fn load_values(
             self: &'static Session,
             label: &str,

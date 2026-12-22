@@ -30,10 +30,10 @@ pub(crate) enum Error {
     )]
     InvalidSourcePath(Package, String),
     /// The referenced source file is inside a subdirectory containing a
-    /// `BUILD.gn` file.
+    /// `BUILD.gn` or `BUILD.scl` file.
     #[error(
         "Source file {path:?} in {package} is inside subpackage {subpackage} (directory contains \
-         a BUILD.gn)"
+         a BUILD.gn or BUILD.scl)"
     )]
     SourceInSubpackage {
         package: Package,

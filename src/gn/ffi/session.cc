@@ -78,6 +78,16 @@ bool session_load(const Session& session,
   return !err.has_error();
 }
 
+bool session_eval_build_file(const Session& session,
+                             std::string_view package,
+                             std::string_view filename,
+                             Scope& dest_scope,
+                             Err& err) {
+  session.eval_build_file(rust::Str(package), rust::Str(filename), dest_scope,
+                          err);
+  return !err.has_error();
+}
+
 void add_all_loaded_files(const Session& session,
                           std::vector<base::FilePath>& files) {
   const auto& loaded = session.loaded();

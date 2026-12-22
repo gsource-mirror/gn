@@ -1200,6 +1200,7 @@ private:
 struct Session final : public ::rust::Opaque {
   static ::rust::Box<::Session> new_cxx(::rust::Str source_root, ::rust::Str build_root, ::rust::Str source_root_rel) noexcept;
   static ::rust::Box<::Session> new_for_testing() noexcept;
+  void eval_build_file(::rust::Str package, ::rust::Str filename, ::Scope &scope, ::Err &err) const noexcept;
   void load_values(::rust::Str label, ::rust::Str relative_to, ::rust::Slice<::rust::Str const> keys, ::Scope &scope, ::Settings const &settings, ::ParseNodePtr origin, ::Err &err) const noexcept;
   ::rust::Vec<::rust::Str> loaded() const noexcept;
   void write_all_rules(::StringOutputBuffer &buffer) const noexcept;
@@ -1722,6 +1723,8 @@ void cxxbridge1$196$write_trace_name(::StringOutputBuffer &out, ::std::uint8_t t
 
 ::Session *cxxbridge1$196$Session$new_for_testing() noexcept;
 
+void cxxbridge1$196$Session$eval_build_file(::Session const &self, ::rust::Str package, ::rust::Str filename, ::Scope &scope, ::Err &err) noexcept;
+
 void cxxbridge1$196$Session$load_values(::Session const &self, ::rust::Str label, ::rust::Str relative_to, ::rust::Slice<::rust::Str const> keys, ::Scope &scope, ::Settings const &settings, ::ParseNodePtr *origin, ::Err &err) noexcept;
 
 void cxxbridge1$196$Session$loaded(::Session const &self, ::rust::Vec<::rust::Str> *return$) noexcept;
@@ -1793,6 +1796,10 @@ void write_trace_name(::StringOutputBuffer &out, ::std::uint8_t trace_type) noex
 
 ::rust::Box<::Session> Session::new_for_testing() noexcept {
   return ::rust::Box<::Session>::from_raw(cxxbridge1$196$Session$new_for_testing());
+}
+
+void Session::eval_build_file(::rust::Str package, ::rust::Str filename, ::Scope &scope, ::Err &err) const noexcept {
+  cxxbridge1$196$Session$eval_build_file(*this, package, filename, scope, err);
 }
 
 void Session::load_values(::rust::Str label, ::rust::Str relative_to, ::rust::Slice<::rust::Str const> keys, ::Scope &scope, ::Settings const &settings, ::ParseNodePtr origin, ::Err &err) const noexcept {

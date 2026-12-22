@@ -223,6 +223,8 @@ base::FilePath BuildFileForItem(const Item* item) {
     } else if (name == "BUILD.gn") {
       build_gn = &build_file;
       break;
+    } else if (name == "BUILD.scl") {
+      build_gn = &build_file;
     }
   }
   if (!build_gn)

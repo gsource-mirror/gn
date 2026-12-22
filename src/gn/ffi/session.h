@@ -38,6 +38,13 @@ bool session_load(const Session& session,
                   ParseNodePtr parse_node,
                   Err& err);
 
+// Evaluates a BUILD.scl file in the given package scope.
+bool session_eval_build_file(const Session& session,
+                             std::string_view package,
+                             std::string_view filename,
+                             Scope& dest_scope,
+                             Err& err);
+
 // Collects all files loaded by the session and adds them to files.
 // Note that this specifically refers to *starlark* files.
 // Returned file paths will be relaltive and normalized to '/' separators.

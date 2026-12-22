@@ -6,8 +6,10 @@
 
 #include <memory>
 
+#include "base/files/file_util.h"
 #include "gn/build_settings.h"
 #include "gn/err.h"
+#include "gn/ffi/session.h"
 #include "gn/filesystem_utils.h"
 #include "gn/input_file_manager.h"
 #include "gn/parse_tree.h"
@@ -205,6 +207,19 @@ SourceFile LoaderImpl::BuildFileForLabel(const Label& label) const {
 void LoaderImpl::ScheduleLoadFile(const Settings* settings,
                                   const LocationRange& origin,
                                   const SourceFile& file) {
+  SourceFile build_scl_file(file.GetDir().value() + "BUILD" +
+                            build_file_extension_ + ".scl");
+  if (!async_load_file_ &&
+      !base::PathExists(settings->build_settings()->GetFullPath(file)) &&
+      base::PathExists(
+          settings->build_settings()->GetFullPath(build_scl_file))) {
+    pending_loads_++;
+    g_scheduler->ScheduleWork([this, settings, build_scl_file, origin]() {
+      BackgroundLoadFile(settings, build_scl_file, origin, nullptr);
+    });
+    return;
+  }
+
   Err err;
   pending_loads_++;
   if (!AsyncLoadFile(
@@ -239,7 +254,8 @@ void LoaderImpl::BackgroundLoadFile(const Settings* settings,
                                     const SourceFile& file_name,
                                     const LocationRange& origin,
                                     const ParseNode* root) {
-  if (!root) {
+  bool is_scl_only = !root && file_name.GetName().ends_with(".scl");
+  if (!root && !is_scl_only) {
     task_runner_->PostTask([this]() { DecrementPendingLoads(); });
     return;
   }
@@ -263,9 +279,25 @@ void LoaderImpl::BackgroundLoadFile(const Settings* settings,
   trace.SetToolchain(settings->toolchain_label());
 
   Err err;
-  root->Execute(&our_scope, &err);
-  if (!err.has_error())
-    our_scope.CheckForUnusedVars(&err);
+  if (root) {
+    root->Execute(&our_scope, &err);
+    if (!err.has_error())
+      our_scope.CheckForUnusedVars(&err);
+  }
+  if (!err.has_error()) {
+    SourceFile scl_file =
+        is_scl_only ? file_name
+                    : SourceFile(file_name.GetDir().value() + "BUILD" +
+                                 build_file_extension_ + ".scl");
+    if (is_scl_only ||
+        base::PathExists(settings->build_settings()->GetFullPath(scl_file))) {
+      if (!is_scl_only)
+        our_scope.AddBuildDependencyFile(scl_file);
+      session_eval_build_file(settings->build_settings()->starlark_session(),
+                              scl_file.GetDir().SourceWithNoTrailingSlash(),
+                              scl_file.GetName(), our_scope, err);
+    }
+  }
 
   if (err.has_error()) {
     if (!origin.is_null())

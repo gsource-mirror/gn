@@ -11,9 +11,17 @@ pub trait TargetAttrExt: TargetRef {
     /// Returns the resolved custom attributes of the target.
     fn attrs(&self) -> &[crate::Attr];
 
-    /// Returns an iterator over the resolved dependencies of this target in
-    /// attribute traversal order.
-    fn deps(&self) -> impl Iterator<Item = Self> + '_;
+    /// Returns an iterator over the resolved unconditional (non-`select`)
+    /// dependencies of this target in attribute traversal order.
+    fn unconditional_deps(&self) -> impl Iterator<Item = Self> + '_;
+
+    /// Returns an iterator over the resolved `select()` condition keys of this
+    /// target in attribute traversal order.
+    fn select_keys(&self) -> impl Iterator<Item = Self> + '_;
+
+    /// Returns an iterator over the resolved `select()` winning-branch values
+    /// of this target in attribute traversal order.
+    fn select_values(&self) -> impl Iterator<Item = Self> + '_;
 }
 
 /// Extension trait for EvalContext to support target creation.

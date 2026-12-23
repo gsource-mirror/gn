@@ -359,12 +359,20 @@ impl attr::TargetAttrExt for TargetRef {
         self.attrs.as_slice()
     }
 
-    fn deps(&self) -> impl Iterator<Item = Self> + '_ {
+    fn unconditional_deps(&self) -> impl Iterator<Item = Self> + '_ {
         self.0
             .starlark_deps()
             .iter()
             // Safety: Builder resolves `starlark_deps` before rule evaluation.
             .map(|pair| unsafe { pair.to_rust() })
+    }
+
+    fn select_keys(&self) -> impl Iterator<Item = Self> + '_ {
+        std::iter::empty()
+    }
+
+    fn select_values(&self) -> impl Iterator<Item = Self> + '_ {
+        std::iter::empty()
     }
 }
 

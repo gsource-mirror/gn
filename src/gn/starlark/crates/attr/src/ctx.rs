@@ -121,7 +121,9 @@ impl<'v> CtxAttrSchema<'v> {
     pub fn create_ctx_fields<T: providers::TargetRef>(
         &self,
         fields: &[Attr],
-        mut deps: impl Iterator<Item = T>,
+        mut non_select_deps: impl Iterator<Item = T>,
+        mut select_deps: impl Iterator<Item = T>,
+        mut select_conditions: impl Iterator<Item = T>,
         mut ctx_attr: Vec<Value<'v>>,
         mut ctx_files: Vec<Value<'v>>,
         heap: &Heap<'v>,
@@ -134,9 +136,13 @@ impl<'v> CtxAttrSchema<'v> {
 
         debug_assert!(fields.len() == self.attrs.len());
         for ((name, schema), attr) in self.attrs.iter().zip(fields.iter()) {
-            let AttrValue { attr, file, files } = attr
-                .to_value_from(schema, &mut deps, heap)
-                .map_err(|e| e.with_context(format!("for attribute `{name}`")))?;
+            let AttrValue { attr, file, files } = match attr {
+                Attr::Select(select) => select
+                    .resolve(&mut select_conditions)
+                    .and_then(|resolved| resolved.to_value_from(schema, &mut select_deps, heap)),
+                _ => attr.to_value_from(schema, &mut non_select_deps, heap),
+            }
+            .map_err(|e| e.with_context(format!("for attribute `{name}`")))?;
 
             ctx_attr.push(attr);
 
@@ -149,7 +155,9 @@ impl<'v> CtxAttrSchema<'v> {
             }
         }
 
-        debug_assert!(deps.next().is_none());
+        debug_assert!(non_select_deps.next().is_none());
+        debug_assert!(select_deps.next().is_none());
+        debug_assert!(select_conditions.next().is_none());
         debug_assert!(ctx_file.len() == self.file.len());
         debug_assert!(ctx_files.len() == self.files.len());
 
@@ -232,6 +240,8 @@ mod tests {
             let ctx = schema.create_ctx_fields(
                 &fields,
                 deps,
+                std::iter::empty(),
+                std::iter::empty(),
                 builtin_attrs.map(|l| l.items).unwrap_or_default(),
                 builtin_files.map(|l| l.items).unwrap_or_default(),
                 &eval.heap(),

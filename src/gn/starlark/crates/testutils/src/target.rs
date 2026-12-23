@@ -9,7 +9,7 @@ use std::{
 };
 
 use allocative::Allocative;
-use attr::Attr;
+use attr::{Attr, AttrDep, AttrsExt as _};
 use starlark::{
     starlark_simple_value,
     values::{Heap, OwnedFrozen, ProvidesStaticType, StarlarkValue, Value, ValueTyped},
@@ -212,16 +212,28 @@ impl attr::TargetAttrExt for FakeTargetRef {
         &self.get().attrs
     }
 
-    fn deps(&self) -> impl Iterator<Item = Self> + '_ {
+    fn unconditional_deps(&self) -> impl Iterator<Item = Self> + '_ {
         let session = self
             .get()
             .session
             .upgrade()
-            .expect("FakeSession dropped before FakeTargetRef::deps");
+            .expect("FakeSession dropped before FakeTargetRef::unconditional_deps");
         self.get()
             .attrs
-            .iter()
-            .flat_map(|attr| attr.dependencies(self.toolchain()))
-            .map(move |(label, toolchain)| session.get_target(label, toolchain))
+            .iter_deps(self.toolchain())
+            .filter_map(move |dep| match dep {
+                AttrDep::Unconditional(label, toolchain) => {
+                    Some(session.get_target(label, toolchain))
+                },
+                AttrDep::Select(_) => None,
+            })
+    }
+
+    fn select_keys(&self) -> impl Iterator<Item = Self> + '_ {
+        std::iter::empty()
+    }
+
+    fn select_values(&self) -> impl Iterator<Item = Self> + '_ {
+        std::iter::empty()
     }
 }

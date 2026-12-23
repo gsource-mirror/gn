@@ -8,6 +8,7 @@ use std::{
 };
 
 use allocative::Allocative;
+use attr::AttrsExt as _;
 use starlark::values::ProvidesStaticType;
 use types::{CtxState, LabelRef, MacroOrigin, OutputType, PackageConfig, PackageRef, PathResolver};
 
@@ -230,15 +231,20 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         // and lives for session.
         let mut cxx = unsafe { std::pin::Pin::new_unchecked(item_non_null.as_mut()) };
         let current_toolchain = types::EvalContext::current_toolchain(self);
-        for attr in &attrs {
-            for (label, toolchain) in attr.dependencies(current_toolchain) {
-                crate::bridge::append_label_item_pair(
-                    cxx.as_mut().starlark_deps_mut(),
-                    label.package().as_str(),
-                    label.name(),
-                    toolchain.package().as_str(),
-                    toolchain.name(),
-                );
+        for dep in attrs.iter_deps(current_toolchain) {
+            match dep {
+                attr::AttrDep::Select(_) => {
+                    unreachable!("select() is not yet registered in Session")
+                },
+                attr::AttrDep::Unconditional(label, toolchain) => {
+                    crate::bridge::append_label_item_pair(
+                        cxx.as_mut().starlark_deps_mut(),
+                        label.package().as_str(),
+                        label.name(),
+                        toolchain.package().as_str(),
+                        toolchain.name(),
+                    );
+                },
             }
         }
         // Safety: `create_item` was called with `init_rust = false`, leaving

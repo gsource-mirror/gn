@@ -383,7 +383,7 @@ impl Attr {
     /// Returns an iterator over every concrete dependency `(label, toolchain)`
     /// in this attribute in the same traversal order used when resolving
     /// attributes.
-    pub fn dependencies<'a>(
+    pub(crate) fn dependencies<'a>(
         &'a self,
         toolchain: LabelRef<'a>,
     ) -> impl Iterator<Item = (LabelRef<'a>, LabelRef<'a>)> + 'a {

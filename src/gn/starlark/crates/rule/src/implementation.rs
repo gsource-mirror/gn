@@ -80,7 +80,9 @@ where
             let (ctx_attr, ctx_files) = target.builtin_attrs(&eval.heap());
             let ctx_fields = rule.schema.create_ctx_fields(
                 target.attrs(),
-                target.deps(),
+                target.unconditional_deps(),
+                target.select_values(),
+                target.select_keys(),
                 ctx_attr,
                 ctx_files,
                 &eval.heap(),

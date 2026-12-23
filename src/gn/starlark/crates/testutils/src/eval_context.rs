@@ -7,7 +7,7 @@ use std::{
     sync::Arc,
 };
 
-use attr::{Attr, EvalContext as AttrEvalContext, EvalContextAttrExt};
+use attr::{Attr, AttrDep, AttrsExt as _, EvalContext as AttrEvalContext, EvalContextAttrExt};
 use starlark::{
     Result,
     values::{FrozenValueTyped, Heap, ProvidesStaticType, Value},
@@ -161,9 +161,13 @@ impl EvalContextAttrExt for FakeEvalContext {
         let typed = FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(rule)?;
         let toolchain = self.current_toolchain().to_owned();
         let dependencies = attrs
-            .iter()
-            .flat_map(|attr| attr.dependencies(toolchain.as_ref()))
-            .map(|(dep_label, dep_toolchain)| (dep_label.to_owned(), dep_toolchain.to_owned()))
+            .iter_deps(toolchain.as_ref())
+            .filter_map(|dep| match dep {
+                AttrDep::Unconditional(dep_label, dep_toolchain) => {
+                    Some((dep_label.to_owned(), dep_toolchain.to_owned()))
+                },
+                AttrDep::Select(_) => None,
+            })
             .collect();
         self.session.insert_target(FakeTarget {
             dependencies,

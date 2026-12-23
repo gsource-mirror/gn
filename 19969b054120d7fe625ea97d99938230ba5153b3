@@ -1,0 +1,112 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cdfdfb9a_2e91094a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:31Z",
+      "side": 1,
+      "message": "LGTM with nits (the state machine, `work_count_` accounting, lifetimes, and thread safety look solid). Two pre-existing follow-ups worth tracking now that rule implementations run in parallel, plus a landing-order note:\n\n- `Rule\u003c\u0027v, C\u003e` (`src/gn/starlark/crates/rule/src/rule.rs:33-53`) holds `once_named: OnceCell\u003c...\u003e` (`!Sync`) with `unsafe impl Send/Sync` citing only `PhantomData\u003cC\u003e`. No live race today because `Rule::freeze` rejects uninitialized `once_named` and `Rule::new_builtin` initializes it eagerly, so switching to `OnceLock` (matching `ProviderType::data`) and adding compile-time `Sync` assertions for `Session`/`Target`/`OwnedFrozenValue` in `crates/ffi` is a nice follow-up.\n- `CtxState::declare_file` (`src/gn/starlark/crates/types/src/ctx_state.rs:69-94`) maps `[\u003ctoolchain_name\u003e/]obj/\u003cpkg\u003e/\u003ctarget\u003e/\u003cname\u003e` without a cross-target uniqueness check, so distinct targets can collide (e.g. `//pkg:foo` declaring `bar/x.txt` vs `//pkg/foo:bar` declaring `x.txt`, or `//pkg:foo` in toolchain `//tc:obj` vs `//obj/pkg:foo` in the default toolchain). Under parallel execution, colliding `ctx.actions.write` calls can race on disk instead of silently overwriting.\n- Minor landing-order note: ps2 passed CQ on its own, though landing https://gn-review.googlesource.com/c/gn/+/30720 first gives headroom against the default 10-error print cap for the two new failing `RunGen` cases here.",
+      "isAi": true,
+      "revId": "19969b054120d7fe625ea97d99938230ba5153b3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fc5bc02c_41ea2c02",
+        "filename": "src/gn/builder.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 424,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:31Z",
+      "side": 1,
+      "message": "Nit (optional): Since `STATE_RESOLVING` now leaves `item()` non-null while a worker is mutating it, adding `DCHECK(record-\u003eis_resolved());` in `GetResolvedRecord` (all callers are standard deps; `ResolveValidationDeps` uses `GetRecord`) would guard that invariant directly.",
+      "isAi": true,
+      "revId": "19969b054120d7fe625ea97d99938230ba5153b3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "60d11723_41c8a045",
+        "filename": "src/gn/builder.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 657,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:31Z",
+      "side": 1,
+      "message": "Nit: Worth a brief comment here noting that posting completion before `RunChecksAfterResolution` is intentional (matching `ScheduleBackgroundTargetChecks`), and that `ScheduleWork`\u0027s own `work_count_` keeps `Scheduler::Run()` alive until checks finish and report any error even if the main-thread callback decrements first.",
+      "isAi": true,
+      "revId": "19969b054120d7fe625ea97d99938230ba5153b3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f521c8fb_b06a7567",
+        "filename": "src/gn/builder_record.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 182,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:31Z",
+      "side": 1,
+      "message": "Nit (optional): In `OnDepStateChange` (here and line 191), the `wait_validation_defined` and `wait_resolved` checks can be tightened to `state_ \u003c STATE_RESOLVING` (leaving the finalization checks at lines 200 and 209 as `state_ \u003c STATE_FINALIZED`), since `SetResolving()` requires `unresolved_count_ \u003d\u003d 0`.",
+      "isAi": true,
+      "revId": "19969b054120d7fe625ea97d99938230ba5153b3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e3c80c86_0d4fd4c7",
+        "filename": "src/gn/builder_record.h",
+        "patchSetId": 2
+      },
+      "lineNbr": 49,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:31Z",
+      "side": 1,
+      "message": "Nit: Consider updating the `Defined -\u003e Resolved` transition comment below (around line 71) to also mention the `Defined -\u003e Resolving -\u003e Resolved` path for non-built-in Starlark items, matching the new state description here.",
+      "isAi": true,
+      "revId": "19969b054120d7fe625ea97d99938230ba5153b3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c5672986_ea369e22",
+        "filename": "src/gn/setup_unittest.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 1397,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:31Z",
+      "side": 1,
+      "message": "Nit (optional): Adding a dependency-free validation target defined after `primary` would also cover the `STATE_INIT -\u003e STATE_RESOLVING` notification path for validation-definition waiters (here `validator` stays `STATE_DEFINED` because it depends on `primary`), and a failing non-built-in config rule in `AsyncStarlarkRuleErrors` would exercise the `!target` `item-\u003eOnResolved` error path.",
+      "isAi": true,
+      "revId": "19969b054120d7fe625ea97d99938230ba5153b3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

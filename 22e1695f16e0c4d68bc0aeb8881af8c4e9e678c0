@@ -1,0 +1,58 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "812bff61_6fb50651",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:34Z",
+      "side": 1,
+      "message": "LGTM with a couple of optional nits. Note that CQ (`infra/recipes/gn.py`) only runs `debug` and `release` without `--no-strip`, so assuming `build/gen.py --no-strip` (and `--use-lto --no-strip` if you use it) was verified locally, this looks good.",
+      "isAi": true,
+      "revId": "22e1695f16e0c4d68bc0aeb8881af8c4e9e678c0",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f421c380_eb790970",
+        "filename": "build/ninja_file.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 184,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:34Z",
+      "side": 1,
+      "message": "Nit (optional): Now that `rust_profile` is also passed to `--profile\u003d` above, a short comment noting that it returns the Cargo output dir name (so `\u0027debug\u0027` cannot be passed to `--profile\u003d`, which expects `dev`) would guard against future callers dropping the `if self.debug` check.",
+      "isAi": true,
+      "revId": "22e1695f16e0c4d68bc0aeb8881af8c4e9e678c0",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8c2f77d9_8e64bd4b",
+        "filename": "src/gn/starlark/Cargo.toml",
+        "patchSetId": 2
+      },
+      "lineNbr": 81,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:34Z",
+      "side": 1,
+      "message": "Nit (optional): Consider adding `strip \u003d \"none\"` here so this profile stays unstripped (e.g. for `rust_unittests`) even if `strip` is later configured on `[profile.release]`.",
+      "isAi": true,
+      "revId": "22e1695f16e0c4d68bc0aeb8881af8c4e9e678c0",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

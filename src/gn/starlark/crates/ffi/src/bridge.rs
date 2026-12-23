@@ -14,7 +14,7 @@ use types::EvaluatorContextExt as _;
 /// * The `cxxbridge` command generates shims to allow us to use C++ types in rust.
 use crate::{
     session::Session,
-    target::{Target, drop_ffi_target, execute_rule_impl},
+    target::{Target, add_conditional_deps, drop_ffi_target, execute_rule_impl},
     trace::write_trace_name,
 };
 
@@ -466,6 +466,13 @@ mod dummy {
             err: Pin<&mut Err>,
         ) -> &'static str;
         fn is_builtin(self: &Target) -> bool;
+        fn add_conditional_deps(
+            target: &Target,
+            select_keys: &CxxVector<LabelItemPair>,
+            starlark_deps: Pin<&mut CxxVector<LabelItemPair>>,
+            settings: &Settings,
+            err: Pin<&mut Err>,
+        ) -> bool;
         fn write_phonies(self: &Target, buffer: Pin<&mut StringOutputBuffer>);
         fn write_ninja(
             self: &Target,

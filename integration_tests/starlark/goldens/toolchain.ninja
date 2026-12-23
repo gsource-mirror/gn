@@ -34,7 +34,7 @@ build gen/another/third.txt: copy ../third.txt
 
 build phony/another_multi_output_copy: phony gen/another/second.txt gen/another/third.txt
 subninja obj/custom_shared.ninja
-build phony/$:dependencies_0: phony obj/dependencies/dependencies.txt obj/actions/actions.c phony/$:config_0 libcustom_shared.so ../first.txt phony/$:filegroups_0 phony/$:multiple_0 libnon_starlark.so override_nontemplate obj/liboverride_template.a phony/$:sub_config_0 ../first.txt
+build phony/$:dependencies_0: phony obj/dependencies/dependencies.txt obj/actions/actions.c phony/$:config_0 libcustom_shared.so ../first.txt phony/$:filegroups_0 phony/$:multiple_0 libnon_starlark.so override_nontemplate obj/liboverride_template.a phony/$:sub_config_0 ../first.txt phony/scl_only$:select_default_0 phony/scl_only$:select_match_0
 build phony/$:filegroups_0: phony ../first.txt phony/$:multiple_0
 build gen/first.txt: copy ../first.txt
 build gen/second.txt: copy ../second.txt
@@ -45,3 +45,5 @@ build phony/$:multiple_0: phony ../second.txt ../third.txt
 subninja obj/non_starlark.ninja
 subninja obj/override_nontemplate.ninja
 subninja obj/override_template.ninja
+build phony/scl_only$:select_default_0: phony obj/scl_only/select_default/select_default.txt phony/$:multiple_0
+build phony/scl_only$:select_match_0: phony obj/scl_only/select_match/select_match.txt ../first.txt

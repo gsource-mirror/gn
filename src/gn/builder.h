@@ -114,6 +114,10 @@ class Builder {
   bool AddValidationDeps(BuilderRecord* record,
                          const LabelTargetVector& targets,
                          Err* err);
+  // Evaluates `select()` attributes and registers winning-branch dependencies.
+  // Requires `record->can_add_conditional_deps()` (all condition targets in
+  // `starlark_select_conditions()` must already be resolved).
+  bool AddConditionalDeps(BuilderRecord* record, Err* err);
 
   // Given a target, sets the "should generate" bit and pushes it through the
   // dependency tree. Any time the bit it set, we ensure that the given item is

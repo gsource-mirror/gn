@@ -1609,3 +1609,133 @@ ok_rule(name = "target", visibility = ["//visibility:public"])
 )scl",
               nullptr);
 }
+
+TEST(GenCommandTest, StarlarkSelect) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+load("//builtins:providers.scl", "SelectableInfo")
+load("//builtins:rules.scl", _source_set = "source_set")
+
+def _cond_impl(ctx):
+    return [SelectableInfo(matched = ctx.attr.matched)]
+
+cond_rule = rule(
+    implementation = _cond_impl,
+    attrs = {"matched": attr.bool(mandatory = True)},
+)
+
+def _empty_impl(ctx):
+    return []
+
+consumer_rule = rule(
+    implementation = _empty_impl,
+    attrs = {"msg": attr.string()},
+)
+
+plain_rule = rule(implementation = _empty_impl)
+
+source_set_rule = rule(implementation = _empty_impl, parent = _source_set)
+my_select = select({"//:cond_true": ["//:not_a_cond"]})
+)scl");
+
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
+toolchain("toolchain") {
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+
+load(":rules.scl", "cond_rule", "plain_rule")
+
+cond_rule("cond_true") {
+  matched = true
+}
+
+cond_rule("cond_true_alt") {
+  matched = true
+}
+
+cond_rule("cond_false") {
+  matched = false
+}
+
+plain_rule("not_a_cond") {
+}
+
+group("root") {
+  deps = [ "//pkg:target" ]
+}
+)gn");
+
+  base::CreateDirectory(in_path.Append(FILE_PATH_LITERAL("pkg")));
+  auto run_gen_expect_err = [&](const char* out_dir, const char* expected_err) {
+    base::test::ScopedCommandLine global_cmdline;
+    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+    cmdline->AppendSwitchPath(switches::kRoot, in_path);
+    cmdline->AppendSwitch(switches::kQuiet);
+    MsgLoop msg_loop;
+    ScopedBufferedOutput buffered_out;
+    int exit_code =
+        commands::RunGen({FilePathToUTF8(in_path.AppendASCII(out_dir))});
+    std::string output;
+    for (const auto& item : buffered_out.GetItems())
+      output += item.output;
+    EXPECT_NE(0, exit_code) << output;
+    EXPECT_TRUE(output.contains(expected_err)) << output;
+  };
+
+  auto run_select_scl = [&](const char* out_dir, const char* attr_expr,
+                            const char* expected_err) {
+    WriteFile(
+        in_path.Append(FILE_PATH_LITERAL("pkg/BUILD.scl")), std::string(R"scl(
+load("//:rules.scl", "consumer_rule")
+package(default_visibility = ["//visibility:public"])
+consumer_rule(
+    name = "target",
+    )scl") + attr_expr + "\n)");
+    run_gen_expect_err(out_dir, expected_err);
+  };
+
+  // Multiple matching conditions error as ambiguous.
+  run_select_scl("out_ambig",
+                 R"scl(msg = select({
+        "//:cond_true": "a",
+        "//:cond_true_alt": "b",
+    }))scl",
+                 "Multiple select() conditions matched");
+
+  // Condition targets without SelectableInfo error.
+  run_select_scl("out_missing_info",
+                 R"scl(msg = select({"//:not_a_cond": "a"}))scl",
+                 "does not provide SelectableInfo");
+
+  // No match without //conditions:default reports no_match_error.
+  run_select_scl(
+      "out_no_match",
+      R"scl(msg = select({"//:cond_false": "a"}, no_match_error = "custom no match"))scl",
+      "custom no match");
+
+  // Built-in GN passthrough attributes (visibility, testonly, kwargs) do not
+  // support select().
+  run_select_scl(
+      "out_visibility",
+      R"scl(visibility = select({"//:cond_true": ["//visibility:public"]}))scl",
+      "visibility");
+
+  run_select_scl("out_testonly",
+                 R"scl(testonly = select({"//:cond_true": True}))scl",
+                 "testonly");
+
+  // Passthrough GN kwargs (e.g., deps on a source_set) do not support
+  // select().
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("pkg/BUILD.scl")), "");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("pkg/BUILD.gn")), R"gn(
+load("//:rules.scl", "my_select", "source_set_rule")
+source_set_rule("target") {
+  deps = my_select
+}
+)gn");
+  run_gen_expect_err("out_deps_passthrough", "This is not a list.");
+}

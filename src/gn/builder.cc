@@ -94,6 +94,16 @@ void Builder::ItemDefined(std::unique_ptr<Item> item) {
   }
 
   record->SetDefined(std::move(item));
+  for (const LabelItemPair& cond :
+       record->item()->starlark_select_conditions()) {
+    BuilderRecord* dep_record = GetOrCreateRecordOfType(
+        cond.label, cond.origin, BuilderRecord::ITEM_UNKNOWN, &err);
+    if (!dep_record) {
+      g_scheduler->FailWithError(err);
+      return;
+    }
+    record->AddSelectConditionDep(dep_record);
+  }
 
   if (!AddDeps(record, record->item()->starlark_deps(), &err)) {
     g_scheduler->FailWithError(err);
@@ -133,6 +143,10 @@ bool Builder::UpdateItem(BuilderRecord* record,
                          Err* err) {
   DCHECK(record->is_defined());
 
+  if (record->can_add_conditional_deps()) {
+    if (!AddConditionalDeps(record, err))
+      return false;
+  }
   if (record->can_resolve()) {
     if (!ResolveItem(record, err))
       return false;
@@ -576,6 +590,30 @@ void Builder::RecursiveSetShouldGenerate(BuilderRecord* record, bool force) {
 void Builder::ScheduleItemLoadIfNecessary(BuilderRecord* record) {
   const ParseNode* origin = record->originally_referenced_from();
   loader_->Load(record->label(), origin ? origin->GetRange() : LocationRange());
+}
+
+bool Builder::AddConditionalDeps(BuilderRecord* record, Err* err) {
+  DCHECK(record->can_add_conditional_deps());
+
+  Item* item = record->item();
+  if (!ResolveDeps(&item->starlark_select_conditions(), err) ||
+      !add_conditional_deps(item->rust_target(),
+                            item->starlark_select_conditions(),
+                            item->starlark_deps(), *item->settings(), *err) ||
+      !AddDeps(record,
+               std::span(item->starlark_deps())
+                   .subspan(item->unconditional_starlark_deps_size()),
+               err)) {
+    return false;
+  }
+
+  if (item->starlark_deps().size() > item->unconditional_starlark_deps_size() &&
+      record->should_generate()) {
+    RecursiveSetShouldGenerate(record, true);
+  }
+
+  record->conditional_deps_added();
+  return true;
 }
 
 bool Builder::ResolveItem(BuilderRecord* record, Err* err) {

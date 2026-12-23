@@ -1161,6 +1161,8 @@ void drop_ffi_target(::FfiTarget *ptr) noexcept;
 
 ::rust::Str execute_rule_impl(::Item const &item, ::Session const &session, ::Err &err) noexcept;
 
+bool add_conditional_deps(::FfiTarget const &target, ::std::vector<::LabelItemPair> const &select_keys, ::std::vector<::LabelItemPair> &starlark_deps, ::Settings const &settings, ::Err &err) noexcept;
+
 void write_trace_name(::StringOutputBuffer &out, ::std::uint8_t trace_type) noexcept;
 
 #ifdef __clang__

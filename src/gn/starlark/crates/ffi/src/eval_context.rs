@@ -231,22 +231,37 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         // and lives for session.
         let mut cxx = unsafe { std::pin::Pin::new_unchecked(item_non_null.as_mut()) };
         let current_toolchain = types::EvalContext::current_toolchain(self);
+        let register = |deps: std::pin::Pin<&mut cxx::CxxVector<crate::bridge::LabelItemPair>>,
+                        label: types::LabelRef<'_>,
+                        toolchain: types::LabelRef<'_>| {
+            crate::bridge::append_label_item_pair(
+                deps,
+                label.package().as_str(),
+                label.name(),
+                toolchain.package().as_str(),
+                toolchain.name(),
+            );
+        };
         for dep in attrs.iter_deps(current_toolchain) {
             match dep {
-                attr::AttrDep::Select(_) => {
-                    unreachable!("select() is not yet registered in Session")
+                attr::AttrDep::Select(select) => {
+                    // `select()` condition keys are evaluated in the target's
+                    // configuration (`current_toolchain`), not the attribute's
+                    // `cfg` transition (matching Bazel).
+                    for label in select.condition_labels() {
+                        register(
+                            cxx.as_mut().starlark_select_conditions_mut(),
+                            label,
+                            current_toolchain,
+                        );
+                    }
                 },
                 attr::AttrDep::Unconditional(label, toolchain) => {
-                    crate::bridge::append_label_item_pair(
-                        cxx.as_mut().starlark_deps_mut(),
-                        label.package().as_str(),
-                        label.name(),
-                        toolchain.package().as_str(),
-                        toolchain.name(),
-                    );
+                    register(cxx.as_mut().starlark_deps_mut(), label, toolchain);
                 },
             }
         }
+        cxx.as_mut().unconditional_starlark_deps_registered();
         // Safety: `create_item` was called with `init_rust = false`, leaving
         // `rust_target_storage_` uninitialized after already pushing the
         // `Item` into the scope's item collector. There must be no early

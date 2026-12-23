@@ -2,7 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-load("//:dependencies.scl", "empty_rule")
+load("//:dependencies.scl", "dependencies", "empty_rule")
 load("//:select.scl", "bool_setting")
 
 package(default_visibility = ["//visibility:public"])
@@ -17,4 +17,22 @@ bool_setting(
 bool_setting(
     name = "cond_false",
     value = False,
+)
+
+dependencies(
+    name = "select_match",
+    deps = select({
+        ":cond_true": ["//:filegroup"],
+        # This is fine - it's lazy.
+        ":cond_false": ["//:does_not_exist"],
+    }),
+)
+
+dependencies(
+    name = "select_default",
+    deps = select({
+        ":cond_false": ["//:does_not_exist"],
+        # This is fine - it's lazy.
+        "//conditions:default": ["//:multiple"],
+    }),
 )

@@ -53,6 +53,7 @@ impl Session {
             starlark::environment::LibraryExtension::StructType,
         ]);
         builder.set("attr", attr::AttrModule { make_attr_schema });
+        attr::select_globals!(&mut builder, crate::eval_context::EvalContext);
         providers::globals::register_providers(&mut builder);
         depset::depset_globals!(&mut builder, crate::eval_context::EvalContext);
         rule::register_rule_globals!(&mut builder, crate::eval_context::EvalContext);

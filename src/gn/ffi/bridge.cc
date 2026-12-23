@@ -1735,6 +1735,8 @@ void cxxbridge1$196$drop_ffi_target(::FfiTarget *ptr) noexcept;
 
 bool cxxbridge1$196$FfiTarget$is_builtin(::FfiTarget const &self) noexcept;
 
+bool cxxbridge1$196$add_conditional_deps(::FfiTarget const &target, ::std::vector<::LabelItemPair> const &select_keys, ::std::vector<::LabelItemPair> &starlark_deps, ::Settings const &settings, ::Err &err) noexcept;
+
 void cxxbridge1$196$FfiTarget$write_phonies(::FfiTarget const &self, ::StringOutputBuffer &buffer) noexcept;
 
 void cxxbridge1$196$FfiTarget$write_ninja(::FfiTarget const &self, ::StringOutputBuffer &buffer, ::EscapingPlatform platform, ::Err &err) noexcept;
@@ -1792,6 +1794,10 @@ void drop_ffi_target(::FfiTarget *ptr) noexcept {
 
 bool FfiTarget::is_builtin() const noexcept {
   return cxxbridge1$196$FfiTarget$is_builtin(*this);
+}
+
+bool add_conditional_deps(::FfiTarget const &target, ::std::vector<::LabelItemPair> const &select_keys, ::std::vector<::LabelItemPair> &starlark_deps, ::Settings const &settings, ::Err &err) noexcept {
+  return cxxbridge1$196$add_conditional_deps(target, select_keys, starlark_deps, settings, err);
 }
 
 void FfiTarget::write_phonies(::StringOutputBuffer &buffer) const noexcept {

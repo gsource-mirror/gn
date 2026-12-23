@@ -4,6 +4,7 @@
 
 use std::sync::OnceLock;
 
+use attr::AttrsExt as _;
 use starlark::{
     collections::SmallSet,
     values::{HeapEdge, OwnedFrozen, ValueTyped},
@@ -266,4 +267,50 @@ fn write_ninja_for_platform<'v>(
         ),
         _ => unreachable!(),
     }
+}
+
+/// Evaluates all `Attr::Select` attributes on `target` in attribute order and
+/// appends each winning branch's dependencies to `starlark_deps`.
+///
+/// Invariant: all condition targets in `select_keys` must already be resolved.
+pub fn add_conditional_deps(
+    target: &Target,
+    select_keys: &cxx::CxxVector<crate::bridge::LabelItemPair>,
+    mut starlark_deps: std::pin::Pin<&mut cxx::CxxVector<crate::bridge::LabelItemPair>>,
+    settings: &crate::Settings,
+    mut err: std::pin::Pin<&mut crate::Err>,
+) -> bool {
+    err.as_mut()
+        .handle((|| -> starlark::Result<()> {
+            let mut cond_iter = select_keys.iter().map(|pair| {
+                // Safety: `Builder::AddConditionalDeps` resolved all
+                // `starlark_select_conditions` entries before calling us.
+                unsafe { pair.to_rust() }
+            });
+            let toolchain = settings.toolchain_label().as_ref();
+            for dep in target.attrs.iter_deps(toolchain) {
+                if let attr::AttrDep::Select(select) = dep {
+                    let resolved = select.resolve(&mut cond_iter)?;
+                    for dep in std::slice::from_ref(resolved).iter_deps(toolchain) {
+                        match dep {
+                            attr::AttrDep::Unconditional(label, tc) => {
+                                crate::bridge::append_label_item_pair(
+                                    starlark_deps.as_mut(),
+                                    label.package().as_str(),
+                                    label.name(),
+                                    tc.package().as_str(),
+                                    tc.name(),
+                                );
+                            },
+                            attr::AttrDep::Select(_) => {
+                                unreachable!("nested select() is rejected during construction")
+                            },
+                        }
+                    }
+                }
+            }
+            debug_assert!(cond_iter.next().is_none());
+            Ok(())
+        })())
+        .is_some()
 }

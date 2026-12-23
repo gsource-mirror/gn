@@ -363,16 +363,26 @@ impl attr::TargetAttrExt for TargetRef {
         self.0
             .starlark_deps()
             .iter()
+            .take(self.0.unconditional_starlark_deps_size())
             // Safety: Builder resolves `starlark_deps` before rule evaluation.
             .map(|pair| unsafe { pair.to_rust() })
     }
 
     fn select_keys(&self) -> impl Iterator<Item = Self> + '_ {
-        std::iter::empty()
+        self.0
+            .starlark_select_conditions()
+            .iter()
+            // Safety: Builder resolves `starlark_select_conditions` before rule evaluation.
+            .map(|pair| unsafe { pair.to_rust() })
     }
 
     fn select_values(&self) -> impl Iterator<Item = Self> + '_ {
-        std::iter::empty()
+        self.0
+            .starlark_deps()
+            .iter()
+            .skip(self.0.unconditional_starlark_deps_size())
+            // Safety: Builder resolves `starlark_deps` before rule evaluation.
+            .map(|pair| unsafe { pair.to_rust() })
     }
 }
 

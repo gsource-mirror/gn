@@ -1,19 +1,8 @@
 # Building and running code
 
 * Prefer to run `build/gen.py --debug` unless you need a release build.
-* **NEVER** run `ninja` without an explicit list of targets to build
-  * Build `gn_unittests` if you want to run unittests
-    * You can manually run them with a filter in the hot-path of the
-      development loop (eg. `./out/gn_unittests --gtest_filter=Functions.*`)
-  * Build `gn` if you want to run gn itself (but if you want to run it on
-    chromium, prefer building GN in a separate output directory with
-    `--release`, as the debug build is very slow on a project of chromium's
-    size).
-* Before uploading code, make sure to:
-  * Run the *full* test suite via building the target `run_tests`
-  * Run `tools/run_formatter.sh` to format the code
-  * Run `tools/update_reference.sh` to ensure documentation is up to date.
-  * If you changed rust code, also run `tools/run_linter.sh`
+* You can run targeted builds/tests in the hot-path of a development loop (eg. `ninja -C out gn_unittests && ./out/gn_unittests --gtest_filter=Functions.*`), or build `gn` with `--release` in a separate output directory if you need to run benchmarks or run on a large project like chromium.
+* Before declaring code as done or uploading, make sure to run `ninja -C out` (which runs all tests, linter, formatter checks, etc.)
 * **NEVER** delete the build output directory without permission to fix build
   errors. If you feel the need to do so, there is likely a *far* more
   fundamental issue.

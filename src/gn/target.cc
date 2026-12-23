@@ -1236,6 +1236,12 @@ bool Target::CheckVisibility(Err* err) const {
     if (!Visibility::CheckItemVisibility(this, pair.ptr, err))
       return false;
   }
+  for (const auto& pair : starlark_deps()) {
+    if (!pair.ptr->AsPool() &&
+        !Visibility::CheckItemVisibility(this, pair.ptr, err)) {
+      return false;
+    }
+  }
   return true;
 }
 
@@ -1284,6 +1290,20 @@ bool Target::CheckTestonly(Err* err) const {
   // Verify no configs have "testonly" set.
   for (ConfigValuesIterator iter(this); !iter.done(); iter.Next()) {
     if (const Config* config = iter.GetCurrentConfig()) {
+      if (config->testonly()) {
+        *err = MakeTestOnlyError(this, config);
+        return false;
+      }
+    }
+  }
+
+  for (const auto& pair : starlark_deps()) {
+    if (const Target* target = pair.ptr->AsTarget()) {
+      if (target->testonly()) {
+        *err = MakeTestOnlyError(this, target);
+        return false;
+      }
+    } else if (const Config* config = pair.ptr->AsConfig()) {
       if (config->testonly()) {
         *err = MakeTestOnlyError(this, config);
         return false;

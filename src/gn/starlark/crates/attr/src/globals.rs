@@ -36,6 +36,7 @@ pub struct AttrSpecArgs<'v> {
     pub(crate) cfg: Option<AttrCfg>,
     pub(crate) doc: Option<NoneOr<String>>,
     pub(crate) providers: Option<ProvidersArg<'v>>,
+    pub(crate) override_builtin: bool,
 }
 
 /// The Starlark `attr` module containing functions to declare rule attributes.
@@ -72,6 +73,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         #[starlark(require = named)] default: Option<Value<'v>>,
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -80,6 +82,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 default,
                 doc,
                 mandatory,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -92,6 +95,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
         values: Option<UnpackList<i32>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -102,6 +106,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 default,
                 doc,
                 mandatory,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -114,6 +119,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
         allow_empty: Option<bool>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -123,6 +129,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 doc,
                 mandatory,
                 allow_empty,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -138,6 +145,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         allow_single_file: Option<AllowFiles>,
         cfg: Option<AttrCfg>,
         providers: Option<ProvidersArg<'v>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -150,6 +158,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 allow_single_file,
                 cfg,
                 providers,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -164,6 +173,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         allow_empty: Option<bool>,
         allow_files: Option<AllowFiles>,
         providers: Option<ProvidersArg<'v>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -175,6 +185,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 allow_empty,
                 allow_files,
                 providers,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -190,6 +201,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         allow_files: Option<AllowFiles>,
         cfg: Option<AttrCfg>,
         providers: Option<ProvidersArg<'v>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -202,6 +214,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 allow_files,
                 cfg,
                 providers,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -217,6 +230,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         allow_files: Option<AllowFiles>,
         cfg: Option<AttrCfg>,
         providers: Option<ProvidersArg<'v>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -229,6 +243,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 allow_files,
                 cfg,
                 providers,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -241,6 +256,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
         values: Option<UnpackList<String>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -251,6 +267,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 default,
                 doc,
                 mandatory,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -263,6 +280,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
         allow_empty: Option<bool>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -272,6 +290,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 doc,
                 mandatory,
                 allow_empty,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -287,6 +306,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         allow_files: Option<AllowFiles>,
         cfg: Option<AttrCfg>,
         providers: Option<ProvidersArg<'v>>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -299,6 +319,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 allow_files,
                 cfg,
                 providers,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -311,6 +332,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
         allow_empty: Option<bool>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -320,6 +342,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 doc,
                 mandatory,
                 allow_empty,
+                override_builtin,
                 ..Default::default()
             },
             eval,
@@ -332,6 +355,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
         doc: Option<NoneOr<String>>,
         mandatory: Option<bool>,
         allow_empty: Option<bool>,
+        #[starlark(require = named, default = false)] override_builtin: bool,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
         (this.make_attr_schema)(
@@ -341,6 +365,7 @@ pub fn attr_methods(builder: &mut MethodsBuilder) {
                 doc,
                 mandatory,
                 allow_empty,
+                override_builtin,
                 ..Default::default()
             },
             eval,

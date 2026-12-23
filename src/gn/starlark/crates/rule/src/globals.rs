@@ -303,4 +303,50 @@ pure_default(name = "e")
 "#,
         );
     }
+
+    #[test]
+    fn test_override_builtin() {
+        let mut a = new_assert();
+        a.fail(
+            r#"
+load("//builtins:rules.scl", "source_set")
+rule(
+    implementation = None,
+    parent = source_set,
+    attrs = {"defines": attr.string_list()},
+)
+"#,
+            "Attribute 'defines' is reserved",
+        );
+        a.fail(
+            r#"
+load("//builtins:rules.scl", "source_set")
+rule(
+    implementation = None,
+    parent = source_set,
+    attrs = {"custom": attr.string(override_builtin = True)},
+)
+"#,
+            "Attribute 'custom' sets override_builtin = True, which is only valid for built-in GN attributes",
+        );
+        a.fail(
+            r#"
+rule(
+    implementation = None,
+    attrs = {"defines": attr.string_list(override_builtin = True)},
+)
+"#,
+            "Attribute 'defines' sets override_builtin = True, but this rule does not inherit from a built-in GN rule",
+        );
+        a.pass(
+            r#"
+load("//builtins:rules.scl", "source_set")
+r = rule(
+    implementation = None,
+    parent = source_set,
+    attrs = {"defines": attr.string_list(override_builtin = True)},
+)
+"#,
+        );
+    }
 }

@@ -124,6 +124,7 @@ mod tests {
                     cfg: AttrCfg::CurrentToolchain,
                     providers: Default::default(),
                     doc: String::new(),
+                    override_builtin: false,
                 };
                 Attr::create(
                     &schema,
@@ -163,6 +164,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             doc: String::new(),
             providers: Default::default(),
+            override_builtin: false,
         };
 
         starlark::values::Heap::temp(|heap| {

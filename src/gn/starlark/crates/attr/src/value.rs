@@ -271,6 +271,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Vec::new(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         Module::with_temp_heap(|module| {
@@ -304,6 +305,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Vec::new(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         Module::with_temp_heap(|module| {
@@ -369,6 +371,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Vec::new(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         Module::with_temp_heap(|module| {
@@ -431,6 +434,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Vec::new(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         Module::with_temp_heap(|module| {
@@ -535,6 +539,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Vec::new(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         Module::with_temp_heap(|module| {
@@ -584,6 +589,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Vec::new(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         Module::with_temp_heap(|module| {

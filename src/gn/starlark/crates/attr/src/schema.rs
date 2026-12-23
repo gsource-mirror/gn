@@ -64,6 +64,7 @@ pub struct AttrSchema<'v> {
     // The outer layer represents ANY while the inner layer represents ALL.
     pub(crate) providers: Vec<Vec<ValueTyped<'v, ProviderType<'v>>>>,
     pub(crate) doc: String,
+    pub(crate) override_builtin: bool,
 }
 
 starlark_complex_value!(pub AttrSchema);
@@ -126,6 +127,7 @@ impl<'v> AttrSchema<'v> {
                 None | Some(NoneOr::None) => String::new(),
                 Some(NoneOr::Other(s)) => s,
             },
+            override_builtin: args.override_builtin,
         };
 
         // Unify explicit and implicit none specifically for labels.
@@ -201,10 +203,16 @@ impl<'v> AttrSchema<'v> {
             || self.allow_files != child.allow_files
             || self.cfg != child.cfg
             || self.providers != child.providers
+            || self.override_builtin != child.override_builtin
         {
             return Err(crate::Error::AttributeTypeMismatch(name.to_owned()).into());
         }
         Ok(())
+    }
+
+    /// Returns whether this attribute explicitly overrides a built-in GN attribute.
+    pub fn override_builtin(&self) -> bool {
+        self.override_builtin
     }
 
     /// Returns the default value of this attribute, if any.
@@ -270,6 +278,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
 
@@ -291,6 +300,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: "An integer".to_string(),
+                override_builtin: false,
             },
         );
 
@@ -317,6 +327,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
 
@@ -346,6 +357,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
 
@@ -360,6 +372,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
     }
@@ -379,6 +392,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
 
@@ -407,6 +421,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
     }
@@ -456,6 +471,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Vec::new(),
                 doc: String::new(),
+                override_builtin: false,
             },
         );
     }

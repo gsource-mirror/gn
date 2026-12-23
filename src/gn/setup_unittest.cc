@@ -1739,3 +1739,64 @@ source_set_rule("target") {
 )gn");
   run_gen_expect_err("out_deps_passthrough", "This is not a list.");
 }
+
+TEST(GenCommandTest, StarlarkOverrideBuiltin) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+load("//builtins:rules.scl", _source_set = "source_set")
+
+def _impl(ctx):
+    if ctx.attr.defines != ["STARLARK_ONLY_DEFINE"]:
+        fail("unexpected defines: %r" % (ctx.attr.defines,))
+    return []
+
+override_defines_rule = rule(
+    implementation = _impl,
+    parent = _source_set,
+    attrs = {"defines": attr.string_list(override_builtin = True)},
+)
+)scl");
+
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
+toolchain("toolchain") {
+  tool("cxx") {
+    command = "cxx {{source}} -o {{output}}"
+    outputs = ["{{source_out_dir}}/{{label_name}}.{{source_name_part}}.o"]
+  }
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+
+load(":rules.scl", "override_defines_rule")
+
+override_defines_rule("target") {
+  sources = [ "foo.cc" ]
+  defines = [ "STARLARK_ONLY_DEFINE" ]
+}
+)gn");
+
+  base::test::ScopedCommandLine global_cmdline;
+  base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+  cmdline->AppendSwitchPath(switches::kRoot, in_path);
+  cmdline->AppendSwitch(switches::kQuiet);
+  MsgLoop msg_loop;
+  {
+    ScopedBufferedOutput buffered_out;
+    int exit_code =
+        commands::RunGen({FilePathToUTF8(in_path.AppendASCII("out"))});
+    std::string output;
+    for (const auto& item : buffered_out.GetItems())
+      output += item.output;
+    EXPECT_EQ(0, exit_code) << output;
+  }
+
+  std::string ninja_contents;
+  ASSERT_TRUE(base::ReadFileToString(
+      in_path.Append(FILE_PATH_LITERAL("out/obj/target.ninja")),
+      &ninja_contents));
+  EXPECT_FALSE(ninja_contents.contains("STARLARK_ONLY_DEFINE"))
+      << ninja_contents;
+}

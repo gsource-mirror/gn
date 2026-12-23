@@ -159,16 +159,33 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
                 let output_type = p.as_ref().output_type;
                 if let Some(output_type) = output_type {
                     debug_assert!(output_type.is_creatable());
-                    for name in attrs.keys() {
-                        if BuiltinAttr::from_str(name).is_ok() {
+                    for (name, schema) in &attrs {
+                        let is_builtin = BuiltinAttr::from_str(name).is_ok();
+                        if is_builtin && !schema.override_builtin() {
                             return Err(crate::Error::ReservedAttribute(name.clone()).into());
                         }
+                        if !is_builtin && schema.override_builtin() {
+                            return Err(
+                                crate::Error::OverrideBuiltinNotBuiltin(name.clone()).into()
+                            );
+                        }
                     }
+                } else if let Some((name, _)) = attrs.iter().find(|(_, s)| s.override_builtin()) {
+                    return Err(
+                        crate::Error::OverrideBuiltinWithoutBuiltinParent(name.clone()).into(),
+                    );
                 }
                 provides.extend_from_slice(&p.as_ref().provides);
                 (output_type, merge_attrs(p.as_ref().schema.attrs(), attrs)?)
             },
-            None => (None, attrs),
+            None => {
+                if let Some((name, _)) = attrs.iter().find(|(_, s)| s.override_builtin()) {
+                    return Err(
+                        crate::Error::OverrideBuiltinWithoutBuiltinParent(name.clone()).into(),
+                    );
+                }
+                (None, attrs)
+            },
         };
         uniquify_small_vec(&mut provides);
 

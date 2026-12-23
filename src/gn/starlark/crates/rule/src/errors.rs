@@ -28,6 +28,14 @@ pub enum Error {
     RuleCannotBeCalledFromStarlarkWithReason(String, &'static str),
     #[error("Attribute '{0}' is reserved")]
     ReservedAttribute(String),
+    #[error(
+        "Attribute '{0}' sets override_builtin = True, which is only valid for built-in GN attributes"
+    )]
+    OverrideBuiltinNotBuiltin(String),
+    #[error(
+        "Attribute '{0}' sets override_builtin = True, but this rule does not inherit from a built-in GN rule"
+    )]
+    OverrideBuiltinWithoutBuiltinParent(String),
     #[error("Rule does not have a parent rule")]
     NoParentRule,
     #[error(

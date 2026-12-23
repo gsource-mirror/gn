@@ -421,6 +421,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Default::default(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         starlark::values::Heap::temp(|heap| {
@@ -470,6 +471,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Default::default(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         starlark::values::Heap::temp(|heap| {
@@ -528,6 +530,7 @@ mod tests {
             cfg: AttrCfg::CurrentToolchain,
             providers: Default::default(),
             doc: String::new(),
+            override_builtin: false,
         };
 
         starlark::values::Heap::temp(|heap| {
@@ -595,6 +598,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Default::default(),
                 doc: String::new(),
+                override_builtin: false,
             };
 
             // Test same string label duplicate
@@ -643,6 +647,7 @@ mod tests {
                 cfg: AttrCfg::CurrentToolchain,
                 providers: Default::default(),
                 doc: String::new(),
+                override_builtin: false,
             };
 
             // Test different string keys resolving to same Label

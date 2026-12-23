@@ -54,6 +54,8 @@ pub struct CtxAttrSchema<'v> {
     attr: FrozenValueTyped<'v, FrozenRecordType<'v>>,
     files: FrozenValueTyped<'v, FrozenRecordType<'v>>,
     file: FrozenValueTyped<'v, FrozenRecordType<'v>>,
+    overridden_attr_indices: Vec<usize>,
+    overridden_file_indices: Vec<usize>,
 }
 
 impl<'v> CtxAttrSchema<'v> {
@@ -73,12 +75,28 @@ impl<'v> CtxAttrSchema<'v> {
         let any = || Field::new(starlark::values::typing::TypeCompiled::any(), None);
 
         // Builtin attrs populate *one of* ctx.files or ctx.attr (see BuiltinAttr).
+        // Skip any builtin attr overridden by a Starlark attr (override_builtin = True)
+        // and record its slot index so create_ctx_fields drops the GN slot.
+        let mut overridden_attr_indices = Vec::new();
+        let mut overridden_file_indices = Vec::new();
+        let mut attr_idx = 0usize;
+        let mut file_idx = 0usize;
         for attr in builtin.into_iter().flat_map(OutputType::attrs) {
             let name: &'static str = attr.into();
             if attr.has_files() {
-                files_fields.insert(name.to_string(), any());
+                if attrs.contains_key(name) {
+                    overridden_file_indices.push(file_idx);
+                } else {
+                    files_fields.insert(name.to_string(), any());
+                }
+                file_idx += 1;
             } else {
-                attrs_fields.insert(name.to_string(), any());
+                if attrs.contains_key(name) {
+                    overridden_attr_indices.push(attr_idx);
+                } else {
+                    attrs_fields.insert(name.to_string(), any());
+                }
+                attr_idx += 1;
             }
         }
 
@@ -113,6 +131,8 @@ impl<'v> CtxAttrSchema<'v> {
             attr: alloc_record("rule_attr", attrs_fields, id),
             files: alloc_record("rule_files", files_fields, id + 1),
             file: alloc_record("rule_file", file_fields, id + 2),
+            overridden_attr_indices,
+            overridden_file_indices,
         }
     }
 
@@ -128,6 +148,12 @@ impl<'v> CtxAttrSchema<'v> {
         mut ctx_files: Vec<Value<'v>>,
         heap: &Heap<'v>,
     ) -> starlark::Result<CtxAttr<'v>> {
+        for &idx in self.overridden_attr_indices.iter().rev() {
+            ctx_attr.remove(idx);
+        }
+        for &idx in self.overridden_file_indices.iter().rev() {
+            ctx_files.remove(idx);
+        }
         debug_assert_eq!(ctx_attr.len() + self.attrs.len(), self.attr.len());
         debug_assert!(ctx_files.len() <= self.files.len());
         ctx_attr.reserve_exact(self.attr.len() - ctx_attr.len());

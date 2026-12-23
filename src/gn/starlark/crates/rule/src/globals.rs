@@ -5,7 +5,7 @@
 use attr::{TargetAttrExt, traits::EvalContextAttrExt};
 use starlark::{
     environment::{FrozenModule, Module},
-    values::{FrozenHeapName, HeapEdge, OwnedFrozen, ValueTyped},
+    values::{FrozenHeapName, OwnedFrozen, ValueTyped},
 };
 use strum::IntoEnumIterator as _;
 
@@ -17,16 +17,11 @@ pub fn register_builtin_rules<C: EvalContextAttrExt + crate::CtxMethods>() -> Fr
 where
     <C::Session as types::Session>::TargetRef: TargetAttrExt,
 {
-    let builtin_impl = C::builtin_impl();
     Module::with_temp_heap(|module| {
         module.frozen_heap(|heap, edge| {
             for output_type in OutputType::iter() {
                 let name = output_type.to_string();
-                let rule = Rule::<C>::new_builtin(
-                    output_type,
-                    HeapEdge::immortal().rebrand(builtin_impl),
-                    &heap,
-                );
+                let rule = Rule::<C>::new_builtin(output_type, &heap);
                 let frozen_value = heap.alloc(rule);
                 module.set(&name, edge.rebrand(frozen_value.to_value()));
             }
@@ -87,6 +82,38 @@ pub fn extract_builtin_rules<C: EvalContextAttrExt>(
     // Output types start at 1, while indexes start at 0
     rules.insert(0, rules[0].clone());
     rules
+}
+
+/// Registers the built-in `alias(name, actual, ...)` rule as a global.
+pub fn register_alias_global<C: EvalContextAttrExt + crate::CtxMethods>(
+    builder: &mut starlark::environment::GlobalsBuilder,
+) where
+    <C::Session as types::Session>::TargetRef: TargetAttrExt,
+{
+    let frozen_module = starlark::environment::Module::with_temp_heap(|module| {
+        module.frozen_heap(|heap, edge| {
+            let mut attrs = starlark::collections::SmallMap::new();
+            attrs.insert("actual".to_owned(), attr::AttrSchema::mandatory_label());
+            let mut rule = Rule::<C>::new(
+                attrs,
+                None,
+                starlark::values::Value::new_none(),
+                Vec::new(),
+                Some(true),
+                &heap,
+                starlark::values::HeapEdge::identity(),
+            )
+            .unwrap();
+            rule.implementation = crate::rule::RuleImplementation::Alias;
+            rule.set_name("alias");
+            let frozen_value = heap.alloc(rule);
+            module.set("alias", edge.rebrand(frozen_value.to_value()));
+        });
+        module
+            .freeze_named(starlark::values::FrozenHeapName::user("//builtins:alias"))
+            .unwrap()
+    });
+    builder.set("alias", frozen_module.get("alias").unwrap());
 }
 
 /// Registers standard target rules in the session.
@@ -347,6 +374,17 @@ r = rule(
     attrs = {"defines": attr.string_list(override_builtin = True)},
 )
 "#,
+        );
+    }
+
+    #[test]
+    fn test_alias_cannot_be_parent() {
+        let mut a = new_assert();
+        a.fail(
+            r#"
+rule(implementation = None, parent = alias)
+"#,
+            "Cannot inherit from alias()",
         );
     }
 }

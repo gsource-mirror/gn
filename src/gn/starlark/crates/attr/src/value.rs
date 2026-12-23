@@ -167,7 +167,6 @@ impl Attr {
         match lf {
             crate::LabelOrFile::Label(lbl) => {
                 let target = deps.next().expect("Missing resolved dependency");
-                debug_assert_eq!(target.label(), lbl.as_ref());
                 verify_providers(&target, &schema.providers)?;
                 if let Some(matcher) = schema.file_matcher()
                     && let crate::allow_files::AllowFiles::Some(exts) = matcher

@@ -15,7 +15,9 @@ pub use ctx::Ctx;
 pub use depset;
 pub use either;
 pub use errors::Error;
-pub use globals::{extract_builtin_rules, public_builtin_rules, register_builtin_rules};
+pub use globals::{
+    extract_builtin_rules, public_builtin_rules, register_alias_global, register_builtin_rules,
+};
 pub use implementation::{EvaluatedTarget, run};
 pub use providers;
 pub use rule::{OutputType, Rule};

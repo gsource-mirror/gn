@@ -57,6 +57,7 @@ impl Session {
         providers::globals::register_providers(&mut builder);
         depset::depset_globals!(&mut builder, crate::eval_context::EvalContext);
         rule::register_rule_globals!(&mut builder, crate::eval_context::EvalContext);
+        rule::register_alias_global::<crate::eval_context::EvalContext>(&mut builder);
         register_package_global(&mut builder);
 
         let mut loader: FileLoader = Default::default();

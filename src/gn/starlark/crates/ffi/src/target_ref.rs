@@ -444,7 +444,19 @@ impl crate::bridge::LabelItemPair {
     /// `self.ptr` is non-null.
     pub(crate) unsafe fn to_rust(&self) -> TargetRef {
         // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
-        TargetRef(unsafe { crate::bridge::label_item_pair_item(self) })
+        let mut target = TargetRef(unsafe { crate::bridge::label_item_pair_item(self) });
+        // Transparently dereference alias() targets to their `actual` target.
+        while target.as_target().is_some()
+            && target.output_type().is_none()
+            && let Some(actual) = target.evaluated().by_ref(|evaluated| {
+                evaluated
+                    .alias_actual
+                    .and_then(|v| v.downcast_ref::<TargetRef>().copied())
+            })
+        {
+            target = actual;
+        }
+        target
     }
 }
 

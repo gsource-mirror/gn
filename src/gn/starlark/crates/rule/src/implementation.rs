@@ -27,6 +27,8 @@ pub struct EvaluatedTarget<'v> {
     pub actions: Vec<crate::action::Action<'v>>,
     /// The providers returned by the target's rule implementation.
     pub providers: Providers<'v>,
+    /// For `alias()` targets, the resolved `actual` target value.
+    pub alias_actual: Option<starlark::values::Value<'v>>,
 }
 
 impl<'v> fmt::Display for EvaluatedTarget<'v> {
@@ -55,61 +57,72 @@ where
     let rule_context = create_context(target);
 
     Module::with_temp_heap(|module| {
-        let (res, actions) = if rule.is_builtin() {
-            // The other branch would also work, but this allows us to skip several
-            // allocations (eg. ctx.attr.*) and spinning up a starlark
-            // interpreter.
-            let eval = Evaluator::new(&module);
-            let heap = eval.heap();
-            let mut state = rule_context.require_rule_impl()?.borrow_mut();
-            (
-                rule_context
+        let rule = HeapEdge::immortal().rebrand_ref(rule);
+        let (actions, providers, alias_actual) = match rule.implementation {
+            crate::rule::RuleImplementation::Builtin => {
+                // The other branch would also work, but this allows us to skip several
+                // allocations (eg. ctx.attr.*) and spinning up a starlark
+                // interpreter.
+                let eval = Evaluator::new(&module);
+                let heap = eval.heap();
+                let mut state = rule_context.require_rule_impl()?.borrow_mut();
+                let res = rule_context
                     .session()
-                    .run_builtin_rule(&heap, target, &mut state),
-                Vec::new(),
-            )
-        } else {
-            // When the module is frozen, only things transitively required by extra_value
-            // are kept.
-            let mut eval = Evaluator::new(&module);
-            eval.set_context(&rule_context);
-            let rule = HeapEdge::immortal().rebrand_ref(rule);
-            let actions = eval
-                .heap()
-                .alloc_typed(crate::actions::Actions::<C>::default());
-            let (ctx_attr, ctx_files) = target.builtin_attrs(&eval.heap());
-            let ctx_fields = rule.schema.create_ctx_fields(
-                target.attrs(),
-                target.unconditional_deps(),
-                target.select_values(),
-                target.select_keys(),
-                ctx_attr,
-                ctx_files,
-                &eval.heap(),
-            )?;
-            let ctx = eval.heap().alloc(Ctx::<C>::new(
-                ctx_fields,
-                rule,
-                eval.heap().alloc(target.label().to_owned()),
-                actions.to_value(),
-            ));
-            (
-                eval.eval_function(rule.implementation, &[ctx], &[])?,
-                actions.take_actions(),
-            )
-        };
-
-        let providers = Providers::unpack_value_err(res)?;
-        for provider in &rule.provides {
-            if !providers.contains(provider) {
-                return Err(crate::Error::MissingProvider {
-                    rule: rule.name().to_string(),
-                    target: target.label().to_owned(),
-                    provider: provider.as_ref().to_string(),
+                    .run_builtin_rule(&heap, target, &mut state);
+                (Vec::new(), Providers::unpack_value_err(res)?, None)
+            },
+            crate::rule::RuleImplementation::Alias => {
+                let actual = target
+                    .unconditional_deps()
+                    .next()
+                    .or_else(|| target.select_values().next())
+                    .expect("alias missing actual dep");
+                let eval = Evaluator::new(&module);
+                (
+                    Vec::new(),
+                    Providers::default(),
+                    Some(eval.heap().alloc(actual)),
+                )
+            },
+            crate::rule::RuleImplementation::Starlark(impl_fn) => {
+                // When the module is frozen, only things transitively required by extra_value
+                // are kept.
+                let mut eval = Evaluator::new(&module);
+                eval.set_context(&rule_context);
+                let actions = eval
+                    .heap()
+                    .alloc_typed(crate::actions::Actions::<C>::default());
+                let (ctx_attr, ctx_files) = target.builtin_attrs(&eval.heap());
+                let ctx_fields = rule.schema.create_ctx_fields(
+                    target.attrs(),
+                    target.unconditional_deps(),
+                    target.select_values(),
+                    target.select_keys(),
+                    ctx_attr,
+                    ctx_files,
+                    &eval.heap(),
+                )?;
+                let ctx = eval.heap().alloc(Ctx::<C>::new(
+                    ctx_fields,
+                    rule,
+                    eval.heap().alloc(target.label().to_owned()),
+                    actions.to_value(),
+                ));
+                let res = eval.eval_function(impl_fn, &[ctx], &[])?;
+                let providers = Providers::unpack_value_err(res)?;
+                for provider in &rule.provides {
+                    if !providers.contains(provider) {
+                        return Err(crate::Error::MissingProvider {
+                            rule: rule.name().to_string(),
+                            target: target.label().to_owned(),
+                            provider: provider.as_ref().to_string(),
+                        }
+                        .into());
+                    }
                 }
-                .into());
-            }
-        }
+                (actions.take_actions(), providers, None)
+            },
+        };
 
         module.set_extra_value(
             module.heap().alloc_complex(EvaluatedTarget {
@@ -119,6 +132,7 @@ where
                     .rule_impl_complete()?,
                 actions,
                 providers,
+                alias_actual,
             }),
         );
 

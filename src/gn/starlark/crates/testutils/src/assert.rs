@@ -65,6 +65,7 @@ impl Assert {
         let mut assert = Self::default();
         assert.modify_globals(|builder| {
             rule::register_rule_globals!(builder, FakeEvalContext);
+            rule::register_alias_global::<FakeEvalContext>(builder);
             providers::register_providers(builder);
 
             fn make_attr_schema<'v>(

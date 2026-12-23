@@ -1800,3 +1800,135 @@ override_defines_rule("target") {
   EXPECT_FALSE(ninja_contents.contains("STARLARK_ONLY_DEFINE"))
       << ninja_contents;
 }
+
+TEST(GenCommandTest, StarlarkAlias) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("rules.scl")), R"scl(
+load("//builtins:providers.scl", "SelectableInfo")
+
+MyInfo = provider(fields = ["val"])
+
+def _prov_impl(ctx):
+    return [MyInfo(val = "hello"), SelectableInfo(matched = True)]
+
+prov_rule = rule(implementation = _prov_impl)
+
+def _check_impl(ctx):
+    if ctx.attr.dep[MyInfo].val != "hello":
+        fail("unexpected val: %r" % (ctx.attr.dep[MyInfo].val,))
+    if str(ctx.attr.dep.label) != "//real:target":
+        fail("unexpected label: %r" % (str(ctx.attr.dep.label),))
+    if ctx.attr.selected != "yes":
+        fail("unexpected selected: %r" % (ctx.attr.selected,))
+    return []
+
+check_rule = rule(
+    implementation = _check_impl,
+    attrs = {
+        "dep": attr.label(mandatory = True),
+        "selected": attr.string(mandatory = True),
+    },
+)
+)scl");
+
+  base::CreateDirectory(in_path.Append(FILE_PATH_LITERAL("real")));
+  base::CreateDirectory(in_path.Append(FILE_PATH_LITERAL("aliases")));
+  base::CreateDirectory(in_path.Append(FILE_PATH_LITERAL("consumer")));
+
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
+toolchain("toolchain") {
+  tool("stamp") {
+    command = "touch {{output}}"
+  }
+}
+
+group("root") {
+  deps = [ "//consumer:c" ]
+}
+)gn");
+
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("consumer/BUILD.scl")), R"scl(
+load("//:rules.scl", "check_rule")
+package(default_visibility = ["//visibility:public"])
+
+check_rule(
+    name = "c",
+    dep = "//aliases:chained",
+    selected = select({"//aliases:selected": "yes", "//conditions:default": "no"}),
+)
+)scl");
+
+  auto run_case = [&](const char* out_dir, const char* real_scl,
+                      const char* aliases_scl, const char* expected_err) {
+    WriteFile(in_path.Append(FILE_PATH_LITERAL("real/BUILD.scl")), real_scl);
+    WriteFile(in_path.Append(FILE_PATH_LITERAL("aliases/BUILD.scl")),
+              aliases_scl);
+    base::test::ScopedCommandLine global_cmdline;
+    base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+    cmdline->AppendSwitchPath(switches::kRoot, in_path);
+    cmdline->AppendSwitch(switches::kQuiet);
+    MsgLoop msg_loop;
+    ScopedBufferedOutput buffered_out;
+    int exit_code =
+        commands::RunGen({FilePathToUTF8(in_path.AppendASCII(out_dir))});
+    std::string output;
+    for (const auto& item : buffered_out.GetItems())
+      output += item.output;
+    if (expected_err) {
+      EXPECT_NE(0, exit_code) << output;
+      EXPECT_TRUE(output.contains(expected_err)) << output;
+    } else {
+      EXPECT_EQ(0, exit_code) << output;
+    }
+  };
+
+  const char* public_real = R"scl(
+load("//:rules.scl", "prov_rule")
+package(default_visibility = ["//visibility:public"])
+prov_rule(name = "target")
+)scl";
+
+  const char* public_aliases = R"scl(
+package(default_visibility = ["//visibility:public"])
+alias(name = "direct", actual = "//real:target")
+alias(name = "chained", actual = ":direct")
+alias(name = "selected", actual = select({":direct": "//real:target"}))
+)scl";
+
+  // Direct, chained, select()-valued, and condition-key aliases all resolve.
+  run_case("out_ok", public_real, public_aliases, nullptr);
+
+  // caller -> alias visibility violation.
+  run_case("out_vis_caller", public_real, R"scl(
+alias(name = "direct", actual = "//real:target", visibility = ["//aliases:__pkg__"])
+alias(name = "chained", actual = ":direct", visibility = ["//visibility:public"])
+alias(name = "selected", actual = "//real:target", visibility = ["//aliases:__pkg__"])
+)scl",
+           "Dependency not allowed");
+
+  // alias -> actual visibility violation.
+  run_case("out_vis_actual", R"scl(
+load("//:rules.scl", "prov_rule")
+prov_rule(name = "target")
+)scl",
+           public_aliases, "Dependency not allowed");
+
+  // caller (non-testonly) -> alias (testonly) violation.
+  run_case("out_testonly_caller", public_real, R"scl(
+package(default_visibility = ["//visibility:public"])
+alias(name = "direct", actual = "//real:target", testonly = True)
+alias(name = "chained", actual = ":direct", testonly = True)
+alias(name = "selected", actual = "//real:target")
+)scl",
+           "testonly");
+
+  // alias (non-testonly) -> actual (testonly) violation.
+  run_case("out_testonly_actual", R"scl(
+load("//:rules.scl", "prov_rule")
+package(default_visibility = ["//visibility:public"])
+prov_rule(name = "target", testonly = True)
+)scl",
+           public_aliases, "testonly");
+}

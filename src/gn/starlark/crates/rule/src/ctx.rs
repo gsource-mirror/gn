@@ -12,7 +12,7 @@ use starlark::{
     values::{AllocValue, Freeze, FreezeResult, Freezer, Heap, StarlarkValue, Value},
 };
 use starlark_derive::{NoSerialize, starlark_value};
-use types::{CtxMethods, Session};
+use types::{CtxMethods, EvaluatorContextExt as _, Session};
 
 use crate::Rule;
 
@@ -61,7 +61,23 @@ impl<'v, C: EvalContextAttrExt> Ctx<'v, C> {
             }
         };
         self.rule_stack.borrow_mut().push(parent);
-        let res = eval.eval_function(parent.implementation, &[this], &[]);
+        let res = match parent.implementation {
+            crate::rule::RuleImplementation::Starlark(func) => {
+                eval.eval_function(func, &[this], &[])
+            },
+            crate::rule::RuleImplementation::Builtin => {
+                let ctx = eval.context::<C>();
+                let state_cell = ctx.require_rule_impl()?;
+                let mut state = state_cell.borrow_mut();
+                let target = state.target.clone();
+                Ok(ctx
+                    .session()
+                    .run_builtin_rule(&eval.heap(), &target, &mut state))
+            },
+            crate::rule::RuleImplementation::Alias => {
+                unreachable!("alias cannot be a parent rule")
+            },
+        };
         self.rule_stack.borrow_mut().pop();
         res
     }
@@ -167,23 +183,6 @@ macro_rules! impl_ctx_methods {
 
         $crate::impl_actions_methods!($ctx_type);
 
-        /// The singleton starlark function for the rule implementation for builtin functions.
-        #[starlark_derive::starlark_module]
-        pub fn builtin_impl_module(builder: &mut starlark::environment::GlobalsBuilder) {
-            fn _builtin_impl<'v>(
-                _ctx: starlark::values::Value<'v>,
-                eval: &mut starlark::eval::Evaluator<'v, '_, '_>,
-            ) -> starlark::Result<starlark::values::Value<'v>> {
-                use types::{EvalContext as _, EvaluatorContextExt as _, Session as _};
-                let ctx = eval.context::<$ctx_type>();
-                let state_cell = ctx.require_rule_impl()?;
-                let mut state = state_cell.borrow_mut();
-                let target = state.target.clone();
-                let heap = eval.heap();
-                Ok(ctx.session().run_builtin_rule(&heap, &target, &mut state))
-            }
-        }
-
         impl $crate::CtxMethods for $ctx_type {
             fn methods() -> &'static starlark::environment::Methods {
                 starlark::methods_static!(RES = ctx_methods);
@@ -193,11 +192,6 @@ macro_rules! impl_ctx_methods {
             fn actions_methods() -> &'static starlark::environment::Methods {
                 starlark::methods_static!(RES = actions_methods);
                 RES.methods()
-            }
-
-            fn builtin_impl() -> starlark::values::Value<'static> {
-                starlark::globals_static!(RES = builtin_impl_module);
-                RES.function()
             }
         }
     };

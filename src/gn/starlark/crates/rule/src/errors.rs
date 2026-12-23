@@ -22,6 +22,8 @@ pub enum Error {
     },
     #[error("Parent must be a rule")]
     ParentMustBeARule,
+    #[error("Cannot inherit from alias()")]
+    CannotInheritFromAlias,
     #[error("Rule '{0}' cannot be called from Starlark")]
     RuleCannotBeCalledFromStarlark(String),
     #[error("Rule '{0}' cannot be called from Starlark: {1}")]

@@ -21,6 +21,14 @@ use starlark_derive::{NoSerialize, starlark_value};
 pub use types::OutputType;
 use types::{BuiltinAttr, EvaluatorContextExt as _, Scope as _, util::uniquify_small_vec};
 
+/// How a rule's implementation is executed.
+#[derive(Allocative, Debug, Freeze, NoSerialize, Trace)]
+pub(crate) enum RuleImplementation<'v> {
+    Builtin,
+    Starlark(Value<'v>),
+    Alias,
+}
+
 /// Representation of a Starlark rule object.
 ///
 /// Rules represent target definitions in GN (e.g., `executable`, `source_set`,
@@ -41,7 +49,7 @@ pub struct Rule<'v, C: EvalContextAttrExt + 'static> {
     // Eg. if a rule's chain of parents eventually resolves to static_library, then this will be
     // static_library.
     pub(crate) output_type: Option<OutputType>,
-    pub(crate) implementation: Value<'v>,
+    pub(crate) implementation: RuleImplementation<'v>,
     pub(crate) parent: Option<ValueTyped<'v, Self>>,
     pub(crate) provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
     callable_from_starlark: bool,
@@ -156,6 +164,9 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
 
         let (output_type, attrs) = match parent {
             Some(p) => {
+                if matches!(p.as_ref().implementation, RuleImplementation::Alias) {
+                    return Err(crate::Error::CannotInheritFromAlias.into());
+                }
                 let output_type = p.as_ref().output_type;
                 if let Some(output_type) = output_type {
                     debug_assert!(output_type.is_creatable());
@@ -200,7 +211,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             schema,
             once_named: Default::default(),
             output_type,
-            implementation,
+            implementation: RuleImplementation::Starlark(implementation),
             parent,
             provides,
             callable_from_starlark,
@@ -209,11 +220,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
     }
 
     /// Creates a new `Rule` for a built-in rule.
-    pub fn new_builtin(
-        builtin: OutputType,
-        implementation: Value<'v>,
-        frozen_heap: &FrozenHeap<'v>,
-    ) -> Self {
+    pub fn new_builtin(builtin: OutputType, frozen_heap: &FrozenHeap<'v>) -> Self {
         let schema = CtxAttrSchema::new(
             SmallMap::new(),
             Some(builtin),
@@ -228,7 +235,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             schema,
             once_named,
             output_type: Some(builtin),
-            implementation,
+            implementation: RuleImplementation::Builtin,
             parent: None,
             provides: Vec::new(),
             callable_from_starlark: false,
@@ -244,6 +251,13 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
     /// If this rule is not a pure starlark rule, returns the underlying GN target type.
     pub fn output_type(&self) -> Option<OutputType> {
         self.output_type
+    }
+
+    /// Sets the rule's name and builds its call signature (used for built-in
+    /// rules not exported via Starlark global assignment).
+    pub(crate) fn set_name(&self, name: &str) {
+        let signature = build_signature(name, &self.schema, self.output_type.is_some());
+        drop(self.once_named.set((name.to_owned(), signature)));
     }
 
     /// Returns the name of the rule. Can only be called if it has been named already

@@ -21,11 +21,7 @@ bool_setting(
 
 dependencies(
     name = "select_match",
-    deps = select({
-        ":cond_true": ["//:filegroup"],
-        # This is fine - it's lazy.
-        ":cond_false": ["//:does_not_exist"],
-    }),
+    deps = [":alias"],
 )
 
 dependencies(
@@ -35,4 +31,13 @@ dependencies(
         # This is fine - it's lazy.
         "//conditions:default": ["//:multiple"],
     }),
+)
+
+alias(
+    name = "alias",
+    actual = select({
+        ":cond_true": "//:filegroup",
+        # This is fine - it's lazy.
+        ":cond_false": "//:does_not_exist",
+    })
 )

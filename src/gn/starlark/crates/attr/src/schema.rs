@@ -86,6 +86,20 @@ impl<'v> StarlarkValue<'v> for AttrSchema<'v> {
 }
 
 impl<'v> AttrSchema<'v> {
+    /// Creates a mandatory `attr.label()` schema for built-in rules like `alias`.
+    pub fn mandatory_label() -> Self {
+        Self {
+            kind: AttrKind::Label,
+            default: None,
+            disallow_empty: false,
+            allow_files: AllowFilesSchema::None,
+            cfg: AttrCfg::CurrentToolchain,
+            providers: Vec::new(),
+            doc: String::new(),
+            override_builtin: false,
+        }
+    }
+
     /// Creates an `AttrSchema` from validation attributes and registers it.
     pub fn create(
         kind: AttrKind,

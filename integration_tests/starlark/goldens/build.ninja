@@ -45,6 +45,8 @@ build multiple: phony phony/$:multiple_0
 build non_starlark: phony ./libnon_starlark.so
 build override_template: phony obj/liboverride_template.a
 build scl_only: phony
+build cond_false: phony
+build cond_true: phony
 build $:actions: phony obj/actions/actions.c
 build $:another_multi_output_copy: phony phony/another_multi_output_copy
 build $:custom_shared: phony ./libcustom_shared.so
@@ -58,6 +60,8 @@ build $:multiple: phony phony/$:multiple_0
 build $:non_starlark: phony ./libnon_starlark.so
 build $:override_nontemplate: phony override_nontemplate
 build $:override_template: phony obj/liboverride_template.a
+build scl_only$:cond_false: phony
+build scl_only$:cond_true: phony
 build scl_only$:scl_only: phony
 
 build all: phony $

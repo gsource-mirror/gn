@@ -1,0 +1,15 @@
+# Copyright 2026 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load("//builtins:providers.scl", "SelectableInfo")
+
+def _select_condition_impl(ctx):
+  return [SelectableInfo(matched = ctx.attr.value)]
+
+bool_setting = rule(
+  implementation = _select_condition_impl,
+  attrs = {
+    "value": attr.bool(mandatory = True),
+  },
+)

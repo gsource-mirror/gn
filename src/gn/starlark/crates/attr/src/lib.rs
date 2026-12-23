@@ -14,7 +14,7 @@ pub mod traits;
 pub mod value;
 
 pub use allow_files::AllowFiles;
-pub use attr::{Attr, LabelOrFile};
+pub use attr::{Attr, AttrDep, AttrsExt, LabelOrFile, SelectAttr};
 pub use cfg::AttrCfg;
 pub use ctx::{CtxAttr, CtxAttrSchema};
 pub use errors::Error;

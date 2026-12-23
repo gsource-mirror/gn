@@ -147,6 +147,9 @@ impl Attr {
                 }
                 Ok(heap.alloc(Dict::new(res)))
             },
+            Self::Select(_) => {
+                unreachable!("select() attributes must be resolved before rule evaluation")
+            },
         }
     }
 

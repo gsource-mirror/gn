@@ -62,6 +62,12 @@ pub enum Error {
     DuplicateSelectCondition(Label),
     #[error("select() cannot be used in attribute default values")]
     SelectInDefault,
+    #[error("select() condition target `{0}` does not provide SelectableInfo")]
+    MissingSelectableInfo(Label),
+    #[error("Multiple select() conditions matched: `{0}` and `{1}`")]
+    AmbiguousSelectMatch(Label, Label),
+    #[error("{0}")]
+    NoMatchingSelectCondition(String),
 }
 
 impl From<Error> for starlark::Error {

@@ -48,6 +48,93 @@ impl std::fmt::Display for LabelOrFile {
     }
 }
 
+/// An unconditional dependency `(label, toolchain)` or `SelectAttr` yielded
+/// when traversing attributes in canonical registration order.
+pub enum AttrDep<'a> {
+    /// An unconditional dependency `(label, toolchain)`.
+    Unconditional(LabelRef<'a>, LabelRef<'a>),
+    /// A `select(...)` attribute.
+    Select(&'a SelectAttr),
+}
+
+/// Extension trait for iterating canonical dependencies across a slice of
+/// attributes.
+pub trait AttrsExt {
+    /// Iterates over all unconditional dependencies and `SelectAttr`s in
+    /// canonical registration order.
+    fn iter_deps<'a>(&'a self, toolchain: LabelRef<'a>) -> impl Iterator<Item = AttrDep<'a>> + 'a;
+}
+
+impl AttrsExt for [Attr] {
+    fn iter_deps<'a>(&'a self, toolchain: LabelRef<'a>) -> impl Iterator<Item = AttrDep<'a>> + 'a {
+        self.iter().flat_map(move |attr| match attr {
+            Attr::Select(select) => Either::Left(std::iter::once(AttrDep::Select(select))),
+            _ => Either::Right(
+                attr.dependencies(toolchain)
+                    .map(|(label, tc)| AttrDep::Unconditional(label, tc)),
+            ),
+        })
+    }
+}
+
+/// A coerced `select(...)` attribute mapping condition target labels (and an
+/// optional `//conditions:default` fallback) to coerced branch attributes.
+#[derive(Allocative, Clone, Debug, Eq, Freeze, PartialEq)]
+pub struct SelectAttr {
+    conditions: Vec<(Label, Attr)>,
+    default: Option<Box<Attr>>,
+    no_match_error: Option<String>,
+}
+
+impl SelectAttr {
+    /// Returns an iterator over the condition target labels in insertion order.
+    pub fn condition_labels(&self) -> impl Iterator<Item = LabelRef<'_>> + '_ {
+        self.conditions.iter().map(|(label, _)| label.as_ref())
+    }
+
+    /// Evaluates this `select(...)` by consuming its condition targets from
+    /// `deps` in condition insertion order, returning the winning branch.
+    pub fn resolve(
+        &self,
+        deps: &mut impl Iterator<Item = impl types::TargetRef>,
+    ) -> starlark::Result<&Attr> {
+        let mut matched: Option<(&Label, &Attr)> = None;
+        for (cond_label, branch_attr) in &self.conditions {
+            let dep = deps
+                .next()
+                .expect("condition target missing from starlark_select_conditions");
+            if dep
+                .selectable_matched()
+                .ok_or_else(|| crate::Error::MissingSelectableInfo(cond_label.clone()))?
+            {
+                if let Some((prev_label, _)) = matched {
+                    return Err(crate::Error::AmbiguousSelectMatch(
+                        prev_label.clone(),
+                        cond_label.clone(),
+                    )
+                    .into());
+                }
+                matched = Some((cond_label, branch_attr));
+            }
+        }
+        if let Some((_, branch_attr)) = matched {
+            Ok(branch_attr)
+        } else if let Some(default_attr) = &self.default {
+            Ok(default_attr)
+        } else {
+            Err(crate::Error::NoMatchingSelectCondition(
+                self.no_match_error
+                    .as_deref()
+                    .unwrap_or(
+                        "No matching select() condition and no //conditions:default fallback",
+                    )
+                    .to_owned(),
+            )
+            .into())
+        }
+    }
+}
+
 /// Represents an actual attribute passed to a target.
 ///
 /// For example, sources = ["foo.cc"] => Attr::LabelList(vec![file for foo.cc])
@@ -70,6 +157,7 @@ pub enum Attr {
     LabelKeyedStringDict(SmallMap<LabelOrFile, String>),
     StringKeyedLabelDict(SmallMap<String, LabelOrFile>),
     LabelListDict(SmallMap<String, Vec<LabelOrFile>>),
+    Select(SelectAttr),
 }
 
 impl std::fmt::Display for Attr {
@@ -108,6 +196,43 @@ impl Attr {
         path_resolver: &PathResolver,
         macro_origin: types::MacroOrigin,
     ) -> starlark::Result<Self> {
+        if let Some(selector) = crate::Selector::from_value(value) {
+            let conditions = selector
+                .conditions
+                .iter()
+                .map(|(cond, v)| {
+                    Ok((
+                        cond.clone(),
+                        Self::create(
+                            schema,
+                            (!v.is_none()).then_some(*v),
+                            package,
+                            path_resolver,
+                            macro_origin,
+                        )?,
+                    ))
+                })
+                .collect::<starlark::Result<Vec<_>>>()?;
+            let default = selector
+                .default
+                .map(|v| {
+                    Self::create(
+                        schema,
+                        (!v.is_none()).then_some(v),
+                        package,
+                        path_resolver,
+                        macro_origin,
+                    )
+                })
+                .transpose()?
+                .map(Box::new);
+            return Ok(Self::Select(SelectAttr {
+                conditions,
+                default,
+                no_match_error: selector.no_match_error.clone(),
+            }));
+        }
+
         let parse_label = |s: &str| -> starlark::Result<LabelOrFile> {
             crate::allow_files::parse_label_like(
                 s,
@@ -255,8 +380,9 @@ impl Attr {
         }
     }
 
-    /// Returns an iterator over every dependency `(label, toolchain)` in this
-    /// attribute in the same traversal order used when resolving attributes.
+    /// Returns an iterator over every concrete dependency `(label, toolchain)`
+    /// in this attribute in the same traversal order used when resolving
+    /// attributes.
     pub fn dependencies<'a>(
         &'a self,
         toolchain: LabelRef<'a>,

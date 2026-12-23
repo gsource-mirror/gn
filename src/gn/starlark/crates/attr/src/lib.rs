@@ -9,6 +9,7 @@ pub mod ctx;
 pub mod errors;
 pub mod globals;
 pub mod schema;
+pub mod select;
 pub mod traits;
 pub mod value;
 
@@ -19,4 +20,5 @@ pub use ctx::{CtxAttr, CtxAttrSchema};
 pub use errors::Error;
 pub use globals::{AttrModule, AttrSpecArgs};
 pub use schema::{AllowFilesSchema, AttrKind, AttrSchema};
+pub use select::Selector;
 pub use traits::{EvalContext, EvalContextAttrExt, Session, TargetAttrExt, TargetRef};

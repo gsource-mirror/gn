@@ -166,6 +166,10 @@ impl<'v> AttrSchema<'v> {
                 AttrKind::Label => Attr::Label(None),
             }),
             (false, Some(v)) => {
+                // TODO: When we implement + on selects, we'll need to fix this.
+                if crate::Selector::from_value(v).is_some() {
+                    return Err(crate::Error::SelectInDefault.into());
+                }
                 // We provide an empty param name because you can write the following code:
                 // p = attr.string(default = 1)
                 // rule(..., attrs = {"foo": p})

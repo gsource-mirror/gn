@@ -50,6 +50,18 @@ pub enum Error {
     AttributeTypeMismatch(String),
     #[error("provider group cannot be empty")]
     EmptyProviderGroup,
+    #[error("select() cannot be called with an empty dict")]
+    EmptySelect,
+    #[error("select() must have at least one non-default condition")]
+    DefaultOnlySelect,
+    #[error("select() dict keys must be strings, got {0}")]
+    SelectKeyMustBeString(String),
+    #[error("select() cannot be nested")]
+    NestedSelect,
+    #[error("Duplicate select() condition: {0}")]
+    DuplicateSelectCondition(Label),
+    #[error("select() cannot be used in attribute default values")]
+    SelectInDefault,
 }
 
 impl From<Error> for starlark::Error {

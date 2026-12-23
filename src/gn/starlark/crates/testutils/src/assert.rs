@@ -82,6 +82,7 @@ impl Assert {
                 )
             }
             builder.set("attr", attr::AttrModule { make_attr_schema });
+            attr::select_globals!(builder, FakeEvalContext);
         });
         let builtins =
             rule::public_builtin_rules(&rule::register_builtin_rules::<FakeEvalContext>());

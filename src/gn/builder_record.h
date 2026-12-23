@@ -212,6 +212,7 @@ class BuilderRecord {
   // After a call to SetDefined()call these methods for each dependency
   // based on its type. This is later used to control state changes.
   void AddDep(BuilderRecord* dep_record);
+  void AddSelectConditionDep(BuilderRecord* dep_record);
   void AddGenDep(BuilderRecord* dep_record);
   void AddValidationDep(BuilderRecord* dep_record);
 
@@ -221,11 +222,22 @@ class BuilderRecord {
   // Returns true if the items has been resolved.
   bool is_resolved() const { return state_ >= STATE_RESOLVED; }
 
+  // Returns true if the item has select() attributes whose condition targets
+  // have all finished resolving and conditional deps have not yet been added.
+  bool can_add_conditional_deps() const {
+    return state_ == STATE_DEFINED && unresolved_select_conditions_count_ == 1;
+  }
+  void conditional_deps_added() {
+    DCHECK_EQ(1u, unresolved_select_conditions_count_);
+    unresolved_select_conditions_count_ = 0;
+  }
+
   // Returns true if the item can be resolved. This requires all its
-  // standard dependencies to be resolved, and all its validations to
-  // be defined.
+  // standard dependencies to be resolved, all its validations to
+  // be defined, and all its select() attributes to be resolved.
   bool can_resolve() const {
-    return state_ == STATE_DEFINED && unresolved_count_ == 0;
+    return state_ == STATE_DEFINED &&
+           unresolved_select_conditions_count_ == 0 && unresolved_count_ == 0;
   }
 
   // Change the record's state to Resolving while resolution executes
@@ -314,6 +326,11 @@ class BuilderRecord {
   RecordState state_ = STATE_INIT;
   ItemType type_;
   bool should_generate_ = false;
+  // n + 1 => n unresolved select conditions.
+  // 1 => All select keys have been resolved, but have yet to add conditional
+  // dependencies.
+  // 0 => non-blocking. Nothing left to do.
+  size_t unresolved_select_conditions_count_ = 0;
   Label label_;
   std::unique_ptr<Item> item_;
   const ParseNode* originally_referenced_from_ = nullptr;
@@ -352,6 +369,7 @@ class BuilderRecord {
     bool wait_finalized = false;
     bool wait_validation_defined = false;
     bool wait_validation_resolved = false;
+    bool wait_select_condition_resolved = false;
   };
 
   // Transparent hash and equality functors to allow heterogeneous lookup with

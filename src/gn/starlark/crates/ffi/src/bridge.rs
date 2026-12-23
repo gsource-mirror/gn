@@ -316,6 +316,13 @@ mod dummy {
         fn starlark_deps(self: &CxxItem) -> &CxxVector<LabelItemPair>;
         #[rust_name = "starlark_deps_mut"]
         fn starlark_deps(self: Pin<&mut CxxItem>) -> Pin<&mut CxxVector<LabelItemPair>>;
+        fn starlark_select_conditions(self: &CxxItem) -> &CxxVector<LabelItemPair>;
+        #[rust_name = "starlark_select_conditions_mut"]
+        fn starlark_select_conditions(
+            self: Pin<&mut CxxItem>,
+        ) -> Pin<&mut CxxVector<LabelItemPair>>;
+        fn unconditional_starlark_deps_size(self: &CxxItem) -> usize;
+        fn unconditional_starlark_deps_registered(self: Pin<&mut CxxItem>);
 
         // Safety comment is dropped in cxx macro expansion.
         #[allow(clippy::missing_safety_doc)]

@@ -6,7 +6,6 @@
 #define TOOLS_GN_ITEM_H_
 
 #include <cstddef>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -88,6 +87,20 @@ class Item {
   const LabelItemVector& starlark_deps() const { return starlark_deps_; }
   LabelItemVector& starlark_deps() { return starlark_deps_; }
 
+  const LabelItemVector& starlark_select_conditions() const {
+    return starlark_select_conditions_;
+  }
+  LabelItemVector& starlark_select_conditions() {
+    return starlark_select_conditions_;
+  }
+
+  size_t unconditional_starlark_deps_size() const {
+    return unconditional_starlark_deps_size_;
+  }
+  void unconditional_starlark_deps_registered() {
+    unconditional_starlark_deps_size_ = starlark_deps_.size();
+  }
+
   static constexpr size_t kRustTargetSize = 56;
 
   const FfiTarget& rust_target() const;
@@ -115,7 +128,38 @@ class Item {
 
   bool testonly_ = false;
   Visibility visibility_;
+  // This works in phases. Consider the following:
+  // my_rule(
+  //     name = "target",
+  //     normal = [":n1"],
+  //     first = select({
+  //         ":c1a": [":f1", ":f2"],   # c1a -> True
+  //         ":c1b": [":f3", ":f4"],   # c1b -> False
+  //     }),
+  //     second = select({
+  //         ":c2a": [":s1", ":s2"],   # c2a -> False
+  //         ":c2b": [":s3", ":s4"],   # c2b -> True
+  //     }),
+  // )
+  // Phase 1: We add the unconditional dependencies
+  //   starlark_deps = [":n1"]
+  //   unconditional_starlark_deps_size = starlark_deps.size()
+  //   starlark_select_conditions = [":c1a", ":c1b", ":c2a", ":c2b"]
+  //   builder_record.unresolved_select_conditions_count = 4
+  // Phase 2: Wait for builder_record.unresolved_select_conditions_count = 0
+  //   Then we call ffi::resolve_selects, which sets (assuming c1a & c2b).
+  //   starlark_deps.extend([":f1, ":f2", ":s3", ":s4"])
+  //   AddDeps(starlark_deps[unconditional_starlark_deps_size:])
+  // Phase 3: We wait for all starlark_deps to resolve.
+  //   By using deterministic ordering between appending to starlark_deps
+  //   and resolve_attr, we can ensure correct ordering.
+  //   ffi::resolve_attr(
+  //     attrs = starlark_deps[:unconditional_starlark_deps_size],
+  //     select_values = starlark_deps[unconditional_starlark_deps_size:]
+  //   )
   LabelItemVector starlark_deps_;
+  LabelItemVector starlark_select_conditions_;
+  size_t unconditional_starlark_deps_size_ = 0;
 
   // Stored on `Item` rather than `Target` because in starlark, a config /
   // toolchain is just a target with some custom providers that returns an empty

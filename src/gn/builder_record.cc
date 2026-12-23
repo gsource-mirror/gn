@@ -120,6 +120,20 @@ void BuilderRecord::AddDep(BuilderRecord* dep) {
   }
 }
 
+void BuilderRecord::AddSelectConditionDep(BuilderRecord* dep) {
+  // See the documentation on the variable in the header file.
+  if (unresolved_select_conditions_count_ == 0)
+    unresolved_select_conditions_count_ = 1;
+  AddDep(dep);
+  if (!dep->is_resolved()) {
+    WaitInfo& info = dep->waiting_map_[this];
+    if (!info.wait_select_condition_resolved) {
+      info.wait_select_condition_resolved = true;
+      unresolved_select_conditions_count_++;
+    }
+  }
+}
+
 void BuilderRecord::AddGenDep(BuilderRecord* dep) {
   DCHECK(state_ == STATE_DEFINED);
   all_deps_.insert(dep);
@@ -183,6 +197,15 @@ bool BuilderRecord::OnDepStateChange(BuilderRecord* dep,
     DCHECK(unresolved_count_ > 0);
     if (--unresolved_count_ == 0) {
       DEBUG_BUILDER_RECORD_LOG("    CAN RESOLVE (validation)\n");
+      result = true;
+    }
+  }
+  if (to_state >= STATE_RESOLVED && info.wait_select_condition_resolved) {
+    info.wait_select_condition_resolved = false;
+    DCHECK(state_ < STATE_RESOLVED);
+    DCHECK(unresolved_select_conditions_count_ > 1);
+    if (--unresolved_select_conditions_count_ == 1) {
+      DEBUG_BUILDER_RECORD_LOG("    CAN ADD CONDITIONAL DEPS\n");
       result = true;
     }
   }

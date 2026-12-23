@@ -1455,6 +1455,26 @@ void cxxbridge1$196$Item$starlark_deps_mut(::Item &self, ::std::vector<::LabelIt
   new (return$) ::std::vector<::LabelItemPair> *(&(self.*starlark_deps_mut$)());
 }
 
+void cxxbridge1$196$Item$starlark_select_conditions(::Item const &self, ::std::vector<::LabelItemPair> const **return$) noexcept {
+  ::std::vector<::LabelItemPair> const &(::Item::*starlark_select_conditions$)() const = &::Item::starlark_select_conditions;
+  new (return$) ::std::vector<::LabelItemPair> const *(&(self.*starlark_select_conditions$)());
+}
+
+void cxxbridge1$196$Item$starlark_select_conditions_mut(::Item &self, ::std::vector<::LabelItemPair> **return$) noexcept {
+  ::std::vector<::LabelItemPair> &(::Item::*starlark_select_conditions_mut$)() = &::Item::starlark_select_conditions;
+  new (return$) ::std::vector<::LabelItemPair> *(&(self.*starlark_select_conditions_mut$)());
+}
+
+::std::size_t cxxbridge1$196$Item$unconditional_starlark_deps_size(::Item const &self) noexcept {
+  ::std::size_t (::Item::*unconditional_starlark_deps_size$)() const = &::Item::unconditional_starlark_deps_size;
+  return (self.*unconditional_starlark_deps_size$)();
+}
+
+void cxxbridge1$196$Item$unconditional_starlark_deps_registered(::Item &self) noexcept {
+  void (::Item::*unconditional_starlark_deps_registered$)() = &::Item::unconditional_starlark_deps_registered;
+  (self.*unconditional_starlark_deps_registered$)();
+}
+
 ::FfiTarget *cxxbridge1$196$Item$claim_rust_target_storage(::Item &self) noexcept {
   ::FfiTarget *(::Item::*claim_rust_target_storage$)() = &::Item::claim_rust_target_storage;
   return (self.*claim_rust_target_storage$)();

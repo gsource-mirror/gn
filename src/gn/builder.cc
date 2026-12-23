@@ -471,7 +471,7 @@ bool Builder::AddDeps(BuilderRecord* record,
 }
 
 bool Builder::AddDeps(BuilderRecord* record,
-                      const LabelItemVector& items,
+                      std::span<const LabelItemPair> items,
                       Err* err) {
   for (const auto& item : items) {
     BuilderRecord* dep_record = GetOrCreateRecordOfType(

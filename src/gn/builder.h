@@ -7,6 +7,7 @@
 
 #include <functional>
 #include <memory>
+#include <span>
 #include <unordered_map>
 
 #include "gn/builder_record.h"
@@ -99,7 +100,9 @@ class Builder {
   bool AddDeps(BuilderRecord* record,
                const UniqueVector<LabelConfigPair>& configs,
                Err* err);
-  bool AddDeps(BuilderRecord* record, const LabelItemVector& items, Err* err);
+  bool AddDeps(BuilderRecord* record,
+               std::span<const LabelItemPair> items,
+               Err* err);
   bool AddDeps(BuilderRecord* record,
                const LabelTargetVector& targets,
                Err* err);

@@ -1,0 +1,148 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d5299a09_7b75cc25",
+        "filename": "src/gn/ffi/trace.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Nit: `std::string_view(name)` works directly here (matching `target.cc` and `escape.h`), and a `DCHECK(item);` in `FinishTraceItem` plus brief doc comments in `trace.h` would match the rest of `src/gn/ffi/`.",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e8c97b32_8629b5c6",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 152,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Note that `FileLoader::load` is cached and may wait on another thread\u0027s load, so placing the trace here emits a `starlark_load` span on every cached `load()` from `BUILD.gn` and folds `Condvar` wait time into `starlark_load` (unlike `ImportManager`, which only traces uncached imports and separately logs `TRACE_IMPORT_BLOCK` waits \u003e 20 ms). Transitive `load()` calls inside `.scl` files also recurse directly into `FileLoader::load`, so they won\u0027t get their own spans. Is that intentional for a first pass (fine if so, just flagging since it will add many tiny spans and skew `starlark_load` totals under contention)?",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "15a2cedc_4e91de77",
+        "filename": "src/gn/starlark/crates/ffi/src/target.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 145,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Nit: `item.label().as_ref()` omits the toolchain, matching C++ `ScopedTrace(Type, const Label\u0026)`, where callers separately call `SetToolchain`. For targets this is nested inside `TRACE_ON_RESOLVED`, though `Config::OnResolved` has no enclosing trace. Fine as a follow-up.",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "343ffa35_707b9e50",
+        "filename": "src/gn/starlark/crates/ffi/src/trace.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 20,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Nit: `write_trace_name` is only used by `bridge.rs`, so it can be `pub(crate)` (and similarly `trace`/`TraceType`/`scoped_trace!` can be `pub(crate)` if nothing outside `ffi` is expected to call them).",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b94f60ff_14bd7e66",
+        "filename": "src/gn/starlark/crates/ffi/src/trace.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Consider wrapping `Option\u003ccxx::UniquePtr\u003cbridge::TraceItem\u003e\u003e` here instead of using a null `UniquePtr` sentinel. Without cross-language LTO (debug, macOS, and Windows MSVC builds; see `build/run_cargo.py:290-293`), `UniquePtr::null()`, `is_null()`, and `UniquePtr`\u0027s own `Drop` each cross FFI into the generated `cxxbridge1$unique_ptr$TraceItem$*` shims, so the disabled path makes 4 FFI calls instead of 1 (and the enabled `Drop` also creates/drops a temporary null `UniquePtr`). With `Option`, `Drop` simplifies to `if let Some(item) \u003d self.0.take() { bridge::FinishTraceItem(item); }` and avoids those calls when `None`.",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1f8ca867_e6f2c829",
+        "filename": "src/gn/starlark/crates/ffi/src/trace.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Nit: Add `#[must_use \u003d \"ScopedTrace ends when dropped; bind it to a local variable\"]` so an accidental bare `scoped_trace!(...);` produces a warning (`let_underscore_drop` only catches `let _ \u003d ...`).",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "373ec8b4_39373faa",
+        "filename": "src/gn/starlark/crates/ffi/src/trace.rs",
+        "patchSetId": 3
+      },
+      "lineNbr": 69,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Could we add a small `#[cfg(test)] mod tests` module covering `write_trace_name` (each `TraceType` variant and an out-of-range value -\u003e `\"unknown\"`) and confirming `scoped_trace!` does not evaluate its arguments when tracing is disabled? (Best to avoid calling `EnableTracing()` in parallel Rust tests since `trace_log` is a non-atomic process-global pointer that cannot be disabled.)",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5c2f22c9_a9bd0b9d",
+        "filename": "src/gn/trace.cc",
+        "patchSetId": 3
+      },
+      "lineNbr": 340,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:46Z",
+      "side": 1,
+      "message": "Adding `default:` here (and at line 225) disables `-Wswitch` exhaustiveness checking. If a new `TraceItem::Type` is added after `TRACE_WALK_METADATA` (e.g. during a `main` merge) without updating `MAX_CXX` in `trace.rs`, it will compile cleanly, collide with `TraceType::StarlarkLoad` (16), and be emitted as `\"starlark_load\"`.\n\nIf we want to keep the separate Rust enum rather than adding the three variants directly to `TraceItem::Type`, could we branch on `static_cast\u003cuint8_t\u003e(item.type()) \u003e TraceItem::TRACE_WALK_METADATA` before the `switch` (so `-Wswitch` still catches new C++ enumerators), and optionally reserve a higher base offset or add a compile-time check against a sentinel?",
+      "isAi": true,
+      "revId": "a546c3c5cf686e85b90b50ba04ea66839f8dc5f3",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

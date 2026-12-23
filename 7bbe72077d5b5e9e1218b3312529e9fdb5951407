@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d1a963fb_368ef34e",
+        "filename": "integration_tests/starlark/override.scl",
+        "patchSetId": 6
+      },
+      "lineNbr": 34,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:25Z",
+      "side": 1,
+      "message": "Nit: Dropping `_static_library_impl` means `set_defaults_flag` and `template_flag` are now only checked for presence (`mandatory \u003d True`) rather than being `True`; consider checking `if not ctx.attr.set_defaults_flag: fail(...)` in `_cc_impl` if you want to keep verifying the propagated value.",
+      "isAi": true,
+      "revId": "7bbe72077d5b5e9e1218b3312529e9fdb5951407",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "800f2856_1cd5f2a6",
+        "filename": "src/gn/functions.cc",
+        "patchSetId": 6
+      },
+      "lineNbr": 183,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:25Z",
+      "side": 1,
+      "message": "Nit: s/`RequireSingleStringArg`/`EnsureSingleStringArg`/, and note that `FillTargetBlockScope` also requires a `{}` block (via `FillNeedsBlockError`). Also slightly more precise to say \"target-inheriting rules\" since pure Starlark rules, `config`, and `copy` are excluded.",
+      "isAi": true,
+      "revId": "7bbe72077d5b5e9e1218b3312529e9fdb5951407",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "37505db0_9abe9a8c",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:25Z",
+      "side": 1,
+      "message": "Nit: Add a brief `///` docstring to match `.agents/AGENTS.md` (optional since the sibling methods on `OwnedFrozenValue` omit them too).",
+      "isAi": true,
+      "revId": "7bbe72077d5b5e9e1218b3312529e9fdb5951407",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a7a5117f_d61ba37d",
+        "filename": "src/gn/starlark/crates/ffi/src/bridge.rs",
+        "patchSetId": 6
+      },
+      "lineNbr": 49,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:25Z",
+      "side": 1,
+      "message": "Nit: s/`FillTargetBlockscope`/`FillTargetBlockScope`/.",
+      "isAi": true,
+      "revId": "7bbe72077d5b5e9e1218b3312529e9fdb5951407",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

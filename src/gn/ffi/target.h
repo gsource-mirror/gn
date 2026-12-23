@@ -10,10 +10,10 @@
 #include <vector>
 
 #include "cxx.h"
+#include "gn/item.h"
 #include "gn/label_ptr.h"
 
 class Err;
-class Item;
 class Scope;
 class Target;
 struct Session;
@@ -37,13 +37,12 @@ Item* create_item(Scope& scope,
                   rust::Str output_type,
                   Err& err);
 
-// Enforces that `item` cannot be resolved until the item for the label has
-// been resolved.
-void register_dependency(Item& item,
-                         rust::Str package,
-                         rust::Str name,
-                         rust::Str toolchain_package,
-                         rust::Str toolchain_name);
+// Appends a dependency label pair to `deps`.
+void append_label_item_pair(std::vector<LabelItemPair>& deps,
+                            rust::Str package,
+                            rust::Str name,
+                            rust::Str toolchain_package,
+                            rust::Str toolchain_name);
 
 // Returns the resolved item from a LabelItemPair.
 // Must only be called if the item is already resolved.

@@ -232,8 +232,8 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         let current_toolchain = types::EvalContext::current_toolchain(self);
         for attr in &attrs {
             for (label, toolchain) in attr.dependencies(current_toolchain) {
-                crate::bridge::register_dependency(
-                    cxx.as_mut(),
+                crate::bridge::append_label_item_pair(
+                    cxx.as_mut().starlark_deps_mut(),
                     label.package().as_str(),
                     label.name(),
                     toolchain.package().as_str(),

@@ -314,6 +314,8 @@ mod dummy {
         #[rust_name = "settings_cxx"]
         fn settings(self: &CxxItem) -> *const Settings;
         fn starlark_deps(self: &CxxItem) -> &CxxVector<LabelItemPair>;
+        #[rust_name = "starlark_deps_mut"]
+        fn starlark_deps(self: Pin<&mut CxxItem>) -> Pin<&mut CxxVector<LabelItemPair>>;
 
         // Safety comment is dropped in cxx macro expansion.
         #[allow(clippy::missing_safety_doc)]
@@ -327,8 +329,8 @@ mod dummy {
             output_type: &str,
             err: Pin<&mut Err>,
         ) -> *mut CxxItem;
-        fn register_dependency(
-            item: Pin<&mut CxxItem>,
+        fn append_label_item_pair(
+            deps: Pin<&mut CxxVector<LabelItemPair>>,
             package: &str,
             name: &str,
             toolchain_package: &str,

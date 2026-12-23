@@ -1450,6 +1450,11 @@ void cxxbridge1$196$Item$starlark_deps(::Item const &self, ::std::vector<::Label
   new (return$) ::std::vector<::LabelItemPair> const *(&(self.*starlark_deps$)());
 }
 
+void cxxbridge1$196$Item$starlark_deps_mut(::Item &self, ::std::vector<::LabelItemPair> **return$) noexcept {
+  ::std::vector<::LabelItemPair> &(::Item::*starlark_deps_mut$)() = &::Item::starlark_deps;
+  new (return$) ::std::vector<::LabelItemPair> *(&(self.*starlark_deps_mut$)());
+}
+
 ::FfiTarget *cxxbridge1$196$Item$claim_rust_target_storage(::Item &self) noexcept {
   ::FfiTarget *(::Item::*claim_rust_target_storage$)() = &::Item::claim_rust_target_storage;
   return (self.*claim_rust_target_storage$)();
@@ -1460,9 +1465,9 @@ void cxxbridge1$196$Item$starlark_deps(::Item const &self, ::std::vector<::Label
   return create_item$(scope, ::std::move(*origin), name, output_type, err);
 }
 
-void cxxbridge1$196$register_dependency(::Item &item, ::rust::Str package, ::rust::Str name, ::rust::Str toolchain_package, ::rust::Str toolchain_name) noexcept {
-  void (*register_dependency$)(::Item &, ::rust::Str, ::rust::Str, ::rust::Str, ::rust::Str) = ::register_dependency;
-  register_dependency$(item, package, name, toolchain_package, toolchain_name);
+void cxxbridge1$196$append_label_item_pair(::std::vector<::LabelItemPair> &deps, ::rust::Str package, ::rust::Str name, ::rust::Str toolchain_package, ::rust::Str toolchain_name) noexcept {
+  void (*append_label_item_pair$)(::std::vector<::LabelItemPair> &, ::rust::Str, ::rust::Str, ::rust::Str, ::rust::Str) = ::append_label_item_pair;
+  append_label_item_pair$(deps, package, name, toolchain_package, toolchain_name);
 }
 
 void cxxbridge1$196$Target$private_deps(::Target const &self, ::std::vector<::LabelTargetPair> const **return$) noexcept {

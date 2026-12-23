@@ -52,15 +52,15 @@ Item* create_item(Scope& scope,
                                          /*init_rust=*/false);
 }
 
-void register_dependency(Item& item,
-                         rust::Str package,
-                         rust::Str name,
-                         rust::Str toolchain_package,
-                         rust::Str toolchain_name) {
-  item.starlark_deps().emplace_back(
-      Label(SourceDir(std::string_view(package)), std::string_view(name),
-            SourceDir(std::string_view(toolchain_package)),
-            std::string_view(toolchain_name)));
+void append_label_item_pair(std::vector<LabelItemPair>& deps,
+                            rust::Str package,
+                            rust::Str name,
+                            rust::Str toolchain_package,
+                            rust::Str toolchain_name) {
+  deps.emplace_back(Label(SourceDir(std::string_view(package)),
+                          std::string_view(name),
+                          SourceDir(std::string_view(toolchain_package)),
+                          std::string_view(toolchain_name)));
 }
 
 const Item& label_item_pair_item(const LabelItemPair& pair) {

@@ -1,0 +1,40 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8b7a7d03_cff546c1",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:38Z",
+      "side": 1,
+      "message": "Nit: s/that flag/this module/ (plus trailing period). Also worth briefly noting if you care that `starlark-rust`\u0027s `LibraryExtension::Json` differs slightly from Bazel\u0027s `json` module (no `encode_indent`/`indent`, no `default` arg on `decode`, positional-only `x`, insertion-ordered `dict`/`struct` encoding, non-finite floats encoded as `null`, and `serde_json` stringifying `bool`/`int`/finite-`float` dict keys).",
+      "isAi": true,
+      "revId": "8fee2577a502be12e065907f47de577872fc6663",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1bea8f22_0ee750a9",
+        "filename": "src/gn/starlark/crates/ffi/src/session.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 51,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:38Z",
+      "side": 1,
+      "message": "Non-blocking follow-up note: unlike Bazel, `starlark-rust`\u0027s `json.encode` emits `dict` and `struct` keys in `SmallMap` insertion order rather than sorted order. Because `GetScopeItems` (`src/gn/ffi/scope.cc`) iterates `Scope::values_` (`std::unordered_map`) without sorting when converting GN scopes to `struct` (and passing macro `kwargs`), calling `json.encode` on a scope or `**kwargs` from `BUILD.gn` will depend on `std::unordered_map` iteration order (varying across stdlibs and rehash history). That\u0027s pre-existing, so fine to address in a follow-up if we want deterministic cross-platform JSON output (e.g. sorting in `GetScopeItems` or `Scope::get_kv`).",
+      "isAi": true,
+      "revId": "8fee2577a502be12e065907f47de577872fc6663",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

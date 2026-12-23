@@ -1,0 +1,76 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "48664012_46c68c26",
+        "filename": "src/gn/starlark/crates/types/src/label.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 73,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:48Z",
+      "side": 1,
+      "message": "Nit: Consider noting here that `parse_maybe_label` allows shorthand `//foo/bar` when `allow_shorthand` is `true` (or folding the shorthand branch into `parse_absolute` so the policy lives in one place).",
+      "isAi": true,
+      "revId": "3b76c77d77ec56da7f9becb4d2bfd7c31d43eb45",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bf8de745_7752fc47",
+        "filename": "src/gn/starlark/crates/types/src/label.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:48Z",
+      "side": 1,
+      "message": "`PackageRef::new` only checks `starts_with(\"//\")`, so this newly accepts unnormalized shorthand paths and toolchain-like suffixes that were previously rejected:\n- `///foo` -\u003e `///foo:foo` (in debug builds this reaches `FilePath::Append` with `\"/foo/BUILD.gn\"` via `ResolvePath` and hits `DCHECK(!IsPathAbsolute(appended))`)\n- `//foo/..`, `//..`, `//foo/.`, `//foo/../bar`, `//foo/./bar`, `//foo//bar`, `//foo\\bar` (e.g. `//foo/..` produces target name `..`, and `//foo//bar` bypasses duplicate detection against `//foo/bar`)\n- `//foo/bar(//tc)` -\u003e `//foo/bar(//tc):tc)`, `//foo/bar()` -\u003e `//foo/bar():bar()` (since `Label` does not include toolchains)\n\nCould we reuse `crate::util::is_normalized_relative_path` on `s.strip_prefix(\"//\")` (plus `!rest.contains(\u0027(\u0027)`)? That replaces the `contains(\u0027:\u0027)` and `!name.is_empty()` checks cleanly:\n\n```rust\nif let Some(rest) \u003d s.strip_prefix(\"//\") {\n    if allow_shorthand\n        \u0026\u0026 crate::util::is_normalized_relative_path(rest)\n        \u0026\u0026 !rest.contains(\u0027(\u0027)\n    {\n        return Ok(Some(Self {\n            package: PackageRef::new(s)?.to_owned(),\n            name: rest.rsplit_once(\u0027/\u0027).map_or(rest, |(_, name)| name).to_owned(),\n        }));\n    }\n    Some(Self::parse_absolute(s)?)\n}\n```\n\n(I realize `parse_absolute` already has a similar gap for `///foo:bar`, `//..:bar`, `//foo:bar(//tc)`, and `//foo/bar(//tc:linux)`; fine to leave that for a follow-up.)",
+      "isAi": true,
+      "revId": "3b76c77d77ec56da7f9becb4d2bfd7c31d43eb45",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a55f00ec_c2007c89",
+        "filename": "src/gn/starlark/crates/types/src/label.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 126,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:48Z",
+      "side": 1,
+      "message": "Nit: When `allow_shorthand` is `true`, rejected inputs like `\"//\"` or `\"//foo/bar/\"` (and `\"//foo/../bar\"` if normalized-path validation is added) fall through to `parse_absolute` and report `\"Invalid absolute label, must contain exactly one colon: ...\"`, which is misleading when shorthand is allowed. Worth either returning a shorthand-aware error when `allow_shorthand \u0026\u0026 !s.contains(\u0027:\u0027)` or softening the `InvalidAbsoluteLabel` message.",
+      "isAi": true,
+      "revId": "3b76c77d77ec56da7f9becb4d2bfd7c31d43eb45",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "681b9e85_915f74bf",
+        "filename": "src/gn/starlark/crates/types/src/label.rs",
+        "patchSetId": 1
+      },
+      "lineNbr": 235,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:48Z",
+      "side": 1,
+      "message": "Nit: Let\u0027s also cover `\"//foo/bar/\"` and `\"//foo:\"` here (plus the rejected unnormalized/toolchain cases if gated above), and `AllowFiles::Some(vec![\".cc\".to_owned()])` in `test_shorthand_label_only_for_label_attrs`.",
+      "isAi": true,
+      "revId": "3b76c77d77ec56da7f9becb4d2bfd7c31d43eb45",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}

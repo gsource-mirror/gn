@@ -1,0 +1,40 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "20c848ad_1be15e46",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 9,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:06Z",
+      "side": 1,
+      "message": "Nit: Please wrap the body at ~72 characters and insert a blank line before `Change-Id:` -- without the blank line, both Gerrit and `git interpret-trailers` parse the body as a footer (`Err: :PrintToStdout ...`) because it starts with `Err:`. Optionally add a `Bug:` trailer (e.g. `Bug: 528225104` or `Bug: None`) to match recent commits on this branch.",
+      "isAi": true,
+      "revId": "216a0d2793e2d2715db2bd8c8f6c109a2b4f32e5",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9ff1f48c_9c7f4c6f",
+        "filename": "src/util/test/gn_test.cc",
+        "patchSetId": 1
+      },
+      "lineNbr": 213,
+      "author": {
+        "id": 1002137
+      },
+      "writtenOn": "2026-12-23T12:02:06Z",
+      "side": 1,
+      "message": "Nit (optional): Appending `--error-limit\u003d-1` to the global `CommandLine` means `GetSelfInvocationCommandLine()` (which does not skip `kErrorLimit` in `SkipSwitchForSelfInvocation()`) will include it in generated regeneration commands during tests, and it also overrides any explicit `--error-limit\u003d...` passed to `gn_unittests` (since `GetSwitchValueNative()` returns the last value). Fine as-is to avoid adding a test hook to `src/gn/err.{h,cc}`; if you want to preserve command-line overrides, you can guard with `HasSwitch(switches::kErrorLimit)`.",
+      "isAi": true,
+      "revId": "216a0d2793e2d2715db2bd8c8f6c109a2b4f32e5",
+      "serverId": "c360c8e5-7aa8-3905-a7a0-810934766dac"
+    }
+  ]
+}
